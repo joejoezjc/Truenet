@@ -1,0 +1,4785 @@
+/* Truenet 的全部逻辑：数据、计算、各页的展示和操作、手机版、云同步、自动备份。
+   界面模板在 index.html 里，由 support.js 渲染。这个文件是 build.py 从 src/Truenet.dc.html 生成的，不要直接改。 */
+window.__dcPre = function (DCLogic, StreamableLogic, React) {
+class Component extends DCLogic {
+  K = 'fp_planner_v2';
+  C = { FED:[[12400,.10],[38000,.12],[55300,.22],[96075,.24],[54450,.32],[384375,.35],[Infinity,.37]],
+        FED_SD:16100, SS:184500, L401:24500, LHSA:4400, LHSA_FAM:8750, LFSA:3400, LFSA_DC:5000 };
+  STATES = [
+    { id:"AL", name:"Alabama（AL）", type:"br", sd:3000, br:[[500,.02],[2500,.04],[Infinity,.05]] },
+    { id:"AK", name:"Alaska（AK · 无州税）", type:"none" },
+    { id:"AZ", name:"Arizona（AZ）", type:"flat", rate:.025, sd:16100 },
+    { id:"AR", name:"Arkansas（AR）", type:"flat", rate:.038, sd:2340 },
+    { id:"CA", name:"California（CA · HSA 不可税前抵扣）", type:"br", sd:5540, noHsa:true,
+      br:[[10756,.01],[14743,.02],[14746,.04],[15621,.06],[14740,.08],[290053,.093],[72128,.103],[288527,.113],[Infinity,.123]] },
+    { id:"CO", name:"Colorado（CO）", type:"flat", rate:.044, sd:16100 },
+    { id:"CT", name:"Connecticut（CT）", type:"br", sd:0,
+      br:[[10000,.02],[40000,.045],[50000,.055],[100000,.06],[200000,.065],[100000,.069],[Infinity,.0699]] },
+    { id:"DE", name:"Delaware（DE）", type:"br", sd:3250,
+      br:[[2000,0],[3000,.022],[5000,.039],[10000,.048],[5000,.052],[35000,.0555],[Infinity,.066]] },
+    { id:"DC", name:"Washington D.C.（DC）", type:"br", sd:16100,
+      br:[[10000,.04],[30000,.06],[20000,.065],[190000,.085],[250000,.0925],[500000,.0975],[Infinity,.1075]] },
+    { id:"FL", name:"Florida（FL · 无州税）", type:"none" },
+    { id:"GA", name:"Georgia（GA）", type:"flat", rate:.0499, sd:12000 },
+    { id:"HI", name:"Hawaii（HI）", type:"br", sd:12000,
+      br:[[24000,.02],[24000,.055],[48000,.076],[Infinity,.0825]] },
+    { id:"ID", name:"Idaho（ID）", type:"flat", rate:.053, sd:16100 },
+    { id:"IL", name:"Illinois（IL）", type:"flat", rate:.0495, sd:2850 },
+    { id:"IN", name:"Indiana（IN · 另有县税）", type:"flat", rate:.0295, sd:1000 },
+    { id:"IA", name:"Iowa（IA）", type:"flat", rate:.038, sd:15000 },
+    { id:"KS", name:"Kansas（KS）", type:"br", sd:3605, br:[[23000,.052],[Infinity,.0558]] },
+    { id:"KY", name:"Kentucky（KY）", type:"flat", rate:.035, sd:3400 },
+    { id:"LA", name:"Louisiana（LA）", type:"flat", rate:.03, sd:12500 },
+    { id:"ME", name:"Maine（ME）", type:"br", sd:16100, br:[[26800,.058],[36600,.0675],[Infinity,.0715]] },
+    { id:"MD", name:"Maryland（MD · 含 3.2% 县税）", type:"br", sd:2700, local:.032,
+      br:[[1000,.02],[1000,.03],[1000,.04],[97000,.0475],[25000,.05],[25000,.0525],[100000,.055],[Infinity,.0575]] },
+    { id:"MA", name:"Massachusetts（MA）", type:"flat", rate:.05, sd:4400 },
+    { id:"MI", name:"Michigan（MI）", type:"flat", rate:.0425, sd:5800 },
+    { id:"MN", name:"Minnesota（MN）", type:"br", sd:14950, br:[[32570,.0535],[74400,.068],[76000,.0785],[Infinity,.0985]] },
+    { id:"MS", name:"Mississippi（MS）", type:"flat", rate:.04, sd:8300 },
+    { id:"MO", name:"Missouri（MO）", type:"br", sd:16100, br:[[1300,0],[10000,.02],[Infinity,.047]] },
+    { id:"MT", name:"Montana（MT）", type:"br", sd:15400, br:[[21100,.047],[Infinity,.0565]] },
+    { id:"NE", name:"Nebraska（NE）", type:"br", sd:8300, br:[[3900,.0246],[19670,.0351],[Infinity,.0455]] },
+    { id:"NV", name:"Nevada（NV · 无州税）", type:"none" },
+    { id:"NH", name:"New Hampshire（NH · 无州税）", type:"none" },
+    { id:"NJ", name:"New Jersey（NJ · HSA 不可税前抵扣）", type:"br", sd:1000, noHsa:true,
+      br:[[20000,.014],[15000,.0175],[5000,.035],[35000,.05525],[425000,.0637],[500000,.0897],[Infinity,.1075]] },
+    { id:"NM", name:"New Mexico（NM）", type:"br", sd:16100, br:[[5500,.015],[11000,.032],[16000,.043],[177500,.049],[Infinity,.059]] },
+    { id:"NY", name:"New York 州（不含 NYC）", type:"br", sd:8000,
+      br:[[8500,.04],[3200,.045],[2200,.0525],[66750,.055],[134750,.06],[862150,.0685],[Infinity,.0965]] },
+    { id:"NYC", name:"NYC（纽约市，州+市税）", type:"br", sd:8000, local:.03876,
+      br:[[8500,.04],[3200,.045],[2200,.0525],[66750,.055],[134750,.06],[862150,.0685],[Infinity,.0965]] },
+    { id:"NC", name:"North Carolina（NC）", type:"flat", rate:.0399, sd:12750 },
+    { id:"ND", name:"North Dakota（ND）", type:"br", sd:16100, br:[[48475,0],[195725,.0195],[Infinity,.025]] },
+    { id:"OH", name:"Ohio（OH）", type:"br", sd:0, br:[[26050,0],[Infinity,.0275]] },
+    { id:"OK", name:"Oklahoma（OK）", type:"br", sd:6350, br:[[10000,.025],[15000,.035],[Infinity,.045]] },
+    { id:"OR", name:"Oregon（OR）", type:"br", sd:2905, br:[[4400,.0475],[7000,.0675],[113100,.0875],[Infinity,.099]] },
+    { id:"PA", name:"Pennsylvania（PA · 401k 不可税前抵扣）", type:"flat", rate:.0307, sd:0, no401:true },
+    { id:"RI", name:"Rhode Island（RI）", type:"br", sd:11500, br:[[79900,.0375],[102050,.0475],[Infinity,.0599]] },
+    { id:"SC", name:"South Carolina（SC）", type:"br", sd:16100, br:[[3560,.0199],[Infinity,.0521]] },
+    { id:"SD", name:"South Dakota（SD · 无州税）", type:"none" },
+    { id:"TN", name:"Tennessee（TN · 无州税）", type:"none" },
+    { id:"TX", name:"Texas（TX · 无州税）", type:"none" },
+    { id:"UT", name:"Utah（UT）", type:"flat", rate:.045, sd:0 },
+    { id:"VT", name:"Vermont（VT）", type:"br", sd:7400, br:[[47900,.0335],[68300,.066],[128500,.076],[Infinity,.0875]] },
+    { id:"VA", name:"Virginia（VA）", type:"br", sd:8500, br:[[3000,.02],[2000,.03],[12000,.05],[Infinity,.0575]] },
+    { id:"WA", name:"Washington（WA · 无工资税）", type:"none" },
+    { id:"WV", name:"West Virginia（WV）", type:"br", sd:0, br:[[10000,.0222],[15000,.0296],[15000,.0333],[20000,.0424],[Infinity,.0482]] },
+    { id:"WI", name:"Wisconsin（WI）", type:"br", sd:13230, br:[[14680,.035],[14680,.044],[275000,.053],[Infinity,.0765]] },
+    { id:"WY", name:"Wyoming（WY · 无州税）", type:"none" },
+    { id:"CUSTOM", name:"自定义税率", type:"custom" },
+  ];
+  ST_EN = { f1_le5:"F-1 student / OPT · CPT (≤5 calendar years in the US)", f1_gt5:"F-1 student / OPT (>5 calendar years)", j1_stu:"J-1 student (≤5 calendar years)", j1_sch:"J-1 scholar / researcher (≤2 calendar years)", h1b:"H-1B work visa", l1:"L-1 intracompany transfer", o1:"O-1 extraordinary ability", tn:"TN (Canada / Mexico)", e3:"E-3 (Australia)", gc:"Green card holder", cit:"US citizen" };
+  TR_EN = { none:"None / not applicable", cn:"China · Art.20(c) student $5,000 exempt", in:"India · Art.21(2) student may use standard deduction", kr:"Korea · student $2,000 exempt", custom:"Custom exemption" };
+  STATE_EN = { AK:"Alaska (AK · no state tax)", FL:"Florida (FL · no state tax)", NV:"Nevada (NV · no state tax)", NH:"New Hampshire (NH · no state tax)", SD:"South Dakota (SD · no state tax)", TN:"Tennessee (TN · no state tax)", TX:"Texas (TX · no state tax)", WY:"Wyoming (WY · no state tax)", WA:"Washington (WA · no payroll tax)", IN:"Indiana (IN · county tax extra)", MD:"Maryland (MD · incl. 3.2% county)", NY:"New York State (excl. NYC)", NYC:"New York City (state + city)", PA:"Pennsylvania (PA · 401k not pre-tax deductible)", CUSTOM:"Custom rate" };
+  STATUSES = [
+    { id:"f1_le5", label:"F-1 学生 / OPT · CPT（在美 ≤5 个日历年）", nra:true, fica:false,
+      note:"非居民外国人（1040-NR），免 Social Security + Medicare（FICA），一般不可用标准扣除。" },
+    { id:"f1_gt5", label:"F-1 学生 / OPT（在美 >5 个日历年）", nra:false, fica:true,
+      note:"已成为税务居民：需缴 FICA，可用标准扣除。中国学生协定 $5,000 因保留条款例外仍可用。" },
+    { id:"j1_stu", label:"J-1 学生（≤5 个日历年）", nra:true, fica:false, note:"同 F-1 非居民待遇，免 FICA。" },
+    { id:"j1_sch", label:"J-1 学者 / 研究员（≤2 个日历年）", nra:true, fica:false, note:"非居民，免 FICA；部分国家有教师/研究协定免税。" },
+    { id:"h1b", label:"H-1B 工作签证", nra:false, fica:true, note:"按全年税务居民估算（首年可能为双重身份）；需缴 FICA。学生协定通常不再适用。" },
+    { id:"l1", label:"L-1 跨国公司调动", nra:false, fica:true, note:"税务居民待遇，需缴 FICA。" },
+    { id:"o1", label:"O-1 杰出人才", nra:false, fica:true, note:"税务居民待遇，需缴 FICA。" },
+    { id:"tn", label:"TN（加拿大 / 墨西哥）", nra:false, fica:true, note:"税务居民待遇，需缴 FICA。" },
+    { id:"e3", label:"E-3（澳大利亚）", nra:false, fica:true, note:"税务居民待遇，需缴 FICA。" },
+    { id:"gc", label:"绿卡持有者", nra:false, fica:true, note:"税务居民，需缴 FICA。" },
+    { id:"cit", label:"美国公民", nra:false, fica:true, note:"需缴 FICA。" },
+  ];
+  TREATIES = [
+    { id:"none", label:"无 / 不适用" },
+    { id:"cn", label:"中国 · Art.20(c) 学生 $5,000 免税", amt:5000 },
+    { id:"in", label:"印度 · Art.21(2) 学生可用标准扣除", indiaSd:true },
+    { id:"kr", label:"韩国 · 学生 $2,000 免税", amt:2000 },
+    { id:"custom", label:"自定义金额" },
+  ];
+  MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  STR = {
+    exp:["导出","Export"],
+    imp:["导入","Import"],
+    wipeBtn:["清空","Reset"],
+    helpTitle:["说明","Guide"],
+    incPay:["实收记账","Actual pay"],
+    incCalc:["到手测算","Estimator"],
+    payList:["每笔实收","Each paycheck"],
+    payDate:["到账日","Date"],
+    payDesc:["说明","Note"],
+    payType:["类型","Type"],
+    payAmt:["到手金额","Net amount"],
+    payPh:["",""],
+    payEmpty:["本月还没有记录。","No paychecks this month."],
+    payAdd:["＋ 记一笔到账","＋ Add a paycheck"],
+    payTotal:["本月实收合计","Actual pay this month"],
+    payVs:["实收 vs 测算","Actual vs estimate"],
+    estNetM:["测算到手 / 月","Estimated net / mo"],
+    diff:["差额","Difference"],
+    ytd:["今年累计实收","Actual YTD"],
+    calcCta:["还没发薪、或想试算涨薪？","Not paid yet, or testing a raise?"],
+    calcOpen:["打开到手测算 →","Open the estimator →"],
+    comp:["薪资构成","Compensation"],
+    compHint:["金额按「年」填写 · 时薪除外","Annual amounts · except hourly"],
+    incNamePh:["收入名称","Income name"],
+    payoutM:["月薪","Monthly"],
+    payoutSM:["半月薪","Semi-monthly"],
+    payoutBW:["双周薪","Bi-weekly"],
+    payoutW:["周薪","Weekly"],
+    payoutD:["日薪","Daily"],
+    payoutH:["时薪","Hourly"],
+    payoutL:["单笔","One-off"],
+    hrRate:["时薪","Rate"],
+    hrPer:["/小时 ×","/hr ×"],
+    hrWk:["小时/周 ×","hrs/wk ×"],
+    hrYr:["周/年","wks/yr"],
+    addInc:["＋ 添加收入项（RSU / 签字费 / 副业）","＋ Add income (RSU / signing / side gig)"],
+    pretaxTitle:["税前扣除与雇主福利","Pre-tax & employer benefits"],
+    pretaxHint:["扣在薪资上，按年","Deducted from salary · annual"],
+    ret401:["退休账户 401(k)","Retirement 401(k)"],
+    units:["填写口径","Units"],
+    unitPct:["% 薪资","% of salary"],
+    unitAmt:["$ 金额","$ amount"],
+    trad:["Traditional（税前）","Traditional (pre-tax)"],
+    rothL:["Roth（税后）","Roth (after-tax)"],
+    tradHint:["现在不缴税，取出时按收入缴税","No tax now; taxed as income when withdrawn"],
+    rothHint:["现在照常缴税，将来取出免税","Taxed now; withdrawals later are tax-free"],
+    unitNote:["两格都是自己从工资里存的部分，按上方「填写口径」填 % 或金额；公司配比在下一行单独填，不用算进来。不确定就先只填 Traditional。","Both boxes are what you defer from your own paycheck, in the unit picked above; the employer match goes in the row below. If unsure, fill Traditional only."],
+    matchRateL:["公司配比 %","Employer match %"],
+    matchCapL:["计入上限（%薪资）","Match cap (% salary)"],
+    vestL:["已归属 vesting %","Vested %"],
+    healthT:["医疗账户 HSA / FSA","Health HSA / FSA"],
+    hsaL:["HSA 自缴（$/年）","HSA employee ($/yr)"],
+    hsaErL:["HSA 雇主缴存（$/年）","HSA employer ($/yr)"],
+    hsaCapL:["HSA 额度口径","HSA coverage"],
+    hsaSelfL:["自保","Self"],
+    hsaFamL:["家庭","Family"],
+    premL:["医保保费（税前，$/年）","Health premium (pre-tax, $/yr)"],
+    fsaDepL:["Dependent Care FSA（$/年）","Dependent Care FSA ($/yr)"],
+    rowFsa:["专款扣款 FSA / 保费","Earmarked FSA / premium"],
+    rowPkg:["Package 税前总值","Total package (pre-tax)"],
+    fsaL:["医疗 FSA（$/年）","Medical FSA ($/yr)"],
+    esppT:["员工持股 ESPP","ESPP"],
+    esppC:["扣款（%薪资）","Contribution (% salary)"],
+    esppD:["折扣率（%）","Discount (%)"],
+    locT:["地区与身份","Location & status"],
+    stateL:["工作所在州","Work state"],
+    statusL:["签证 / 税务身份","Visa / tax status"],
+    treatyL:["税收协定（Tax Treaty）","Tax treaty"],
+    treatyAmtL:["自定义免税额（$/年）","Custom exemption ($/yr)"],
+    cRateL:["自定义州税率（%）","Custom state rate (%)"],
+    cSdL:["州标准扣除（$）","State standard deduction ($)"],
+    realNet:["真实到手（测算）","Real take-home (estimate)"],
+    netMo:["每月真实到手","Real net / month"],
+    netMoNote:["薪资发放部分，单笔入账单独计","Salary portion · one-offs land separately"],
+    netYr:["全年到手现金","Net cash / year"],
+    intoAcctT:["进入账户（非现金）","Into accounts (non-cash)"],
+    colItem:["项目","Item"],
+    colYear:["每年","Per year"],
+    colMonthAvg:["每月（均摊）","Per month (avg)"],
+    rowGross:["总收入 Gross","Gross income"],
+    rowPretax:["税前扣除 401(k)/HSA","Pre-tax 401(k)/HSA"],
+    rowFed:["联邦税","Federal tax"],
+    rowState:["州（+市）税","State (+local) tax"],
+    rowEff:["有效税率","Effective rate"],
+    annualBasis:["全年口径","annual basis"],
+    perIncome:["每笔收入的税后","After-tax by income"],
+    perIncomeNote:["单笔收入按叠加在薪资之上的边际税率单独计税","One-off income is taxed at the marginal rate stacked on salary"],
+    colInc:["收入项","Income"],
+    colGross:["税前","Gross"],
+    colTax:["税","Tax"],
+    colNet:["到手","Net"],
+    resetPlanBtn:["恢复为上月","Restore last month"],
+    secMonthly:["每月","MONTHLY"],
+    fixedTitle:["固定支出","Fixed costs"],
+    fixedSub:["按「月」· 小计","Monthly · subtotal"],
+    fixedPh:["支出名称","Expense name"],
+    fixTermPh:["∞","∞"],
+    addFixedBtn:["＋ 添加固定支出","＋ Add fixed cost"],
+    envTitle:["月度预算信封","Monthly envelopes"],
+    dispL:["可支配","Disposable"],
+    perMo:["/月","/mo"],
+    envPh:["用途","Purpose"],
+    catSpend:["消费","Spending"],
+    catInvest:["投资","Investing"],
+    catSave:["储蓄","Saving"],
+    envGoalNone:["不绑目标","No goal"],
+    addEnvBtn:["＋ 添加信封","＋ Add envelope"],
+    secProjects:["项目","PROJECTS"],
+    newPjBtn:["＋ 新建项目","＋ New project"],
+    pjNamePh:["项目名称","Project name"],
+    pjDescPh:["项目描述","Description"],
+    pjBudgetPh:["总预算","Budget"],
+    used:["已用","Used"],
+    left:["剩余","Left"],
+    pjSubPh:["子项","Sub-item"],
+    addSubBtn:["＋ 添加子项","＋ Add sub-item"],
+    secLump:["单笔入账","ONE-OFF"],
+    lmWhen:["到账月份","Lands in"],
+    addLumpBtn:["＋ 新建入账","＋ New one-off"],
+    lmNew:["新建单笔入账","New one-off"],
+    lmNewDesc:["单笔入账（年终奖、RSU、退税等）单独一个池子分配，不占月度信封额度。","A one-off (bonus, RSU, a refund) gets its own pool to allocate, outside the monthly envelopes."],
+    lmSrcL:["来源","Source"],
+    lmSrcPay:["实收的一笔","An actual paycheck"],
+    lmSrcCalc:["测算里的单笔收入","From the estimator"],
+    lmPayL:["选择实收记录","Pick the paycheck"],
+    lmPayPh:["选择一笔…","Choose one…"],
+    lmNoPays:["还没有实收记录。先到「收入与到手 · 实收记账」记下这笔到账，再回来建池子。","No paychecks recorded yet. Log the payment under Income · Actual pay first, then come back."],
+    lmPayNote:["金额直接用实收的到账金额，不再计税。","The amount is taken as received — no tax is applied again."],
+    lmIncL:["单笔收入","One-off income"],
+    lmIncNew:["＋ 新建一笔（税前）","＋ Add a new one (gross)"],
+    lmNameL:["名称","Name"],
+    lmNamePh:["年终奖 / RSU","Bonus / RSU"],
+    lmGrossL:["税前金额","Gross amount"],
+    lmCalcNote:["按叠加在薪资之上的边际税率计税，池子按税后净额分配。","Taxed at the marginal rate stacked on salary; the pool is the net amount."],
+    lmCreateBtn:["创建池子","Create pool"],
+    lmFromPay:["来自实收","From actual pay"],
+    lmDel:["删除这笔单笔入账","Delete this one-off"],
+    pjDel:["删除这个项目","Delete this project"],
+    glDel:["删除这个目标","Delete this goal"],
+    onceSuffix:["（一次）"," (one-time)"],
+    lumpPh:["用途","Purpose"],
+    addLumpRow:["＋ 添加条目","＋ Add line"],
+    secOverview:["规划总览","PLAN OVERVIEW"],
+    secYear:["跨期总览","THE ROAD AHEAD"],
+    yrSpanL:["时间跨度","Span"],
+    yrTotalL:["到手合计","Total in"],
+    yrTotalSub:["现金 + 税前福利","cash + pre-tax benefits"],
+    yrRateL:["净增财富率","Wealth-added rate"],
+    yrSavedL:["净增财富","Wealth added"],
+    yrOutL:["支出合计","Spent"],
+    yrWhere:["资金去向","Allocation breakdown"],
+    yrWhereSub:["这段时间每一笔固定支出、信封、单笔入账分配与未分配结余","Fixed costs, envelopes, one-off allocations and what's left unallocated"],
+    yrWealthSub:["同期进入账户和没有花掉的钱","What lands in accounts or stays unspent"],
+    yrGapL:["超支缺口","Shortfall"],
+    yrWealth:["净增财富构成","Wealth added breakdown"],
+    yrEmpty:["还没有规划条目","No planned lines yet"],
+    yrColY:["年","Year"],
+    yrColShare:["占到手","Share"],
+    colAlloc:["分配","Allocation"],
+    planBaseL:["额度基准","Basis"],
+    jumpHint:["点击跳到对应的规划","Jump to this plan section"],
+    colMonth:["每月","Per month"],
+    colShare:["占比","Share"],
+    rowNetCash:["到手现金","Net cash"],
+    amtPh:["金额","Amount"],
+    notePh:["备注（可选）","Note (optional)"],
+    addEntryBtn:["记一笔","Add"],
+    usageTitle:["额度用量：实际 vs 规划","Budget usage: actual vs plan"],
+    acctT:["进入账户","Into accounts"],
+    acctAmt:["入账金额","Amount"],
+    mergeTip:["合并信封","Merge envelopes"],
+    mergeInto:["并入","Merge into"],
+    mergeOk:["合并","Merge"],
+    mergeCancel:["取消","Cancel"],
+    acctKindL:["账户","Account"],
+    acctAdd:["＋ 记一笔入账","+ Add deposit"],
+    acctEmpty:["本月还没记入账","No deposits logged this month"],
+    acctTotal:["本月入账合计","Deposits this month"],
+    statOut:["本月实际支出","Spent this month"],
+    statOutNote:["含已记的固定支出","incl. logged fixed costs"],
+    statIn:["本月到手","Income this month"],
+    statNet:["本月结余","Net this month"],
+    statNetNote:["到手 − 实际支出","income − spending"],
+    colCat:["分类","Category"],
+    colUsed:["已用 / 额度","Used / limit"],
+    flowTitle:["本月流水","This month"],
+    sortDate:["时间","Date"], sortAmt:["金额","Amount"],
+    bulkPickPh:["选择信封…","Pick envelope…"], bulkOr:["或","or"], bulkNewPh:["新信封名称","New envelope name"], bulkAmtTip:["本月额度（可留空）","Monthly amount (optional)"], bulkCreate:["新建并归入","Create & move"],
+    flowList:["列表","List"],
+    flowChart:["图","Chart"],
+    calHint:["颜色深浅 = 当天支出 · 点某一天看明细","Darker = more spent · click a day for detail"],
+    flowEmpty:["本月还没有记录。上面记第一笔。","No entries yet. Add your first one above."],
+    cardNetM:["到手现金 / 月","Net cash / mo"],
+    cardDisp:["可自由支配 / 月","Disposable / mo"],
+    cardRate:["储蓄投资率","Savings & investing rate"],
+    cardInv:["投资 / 月","Investing / mo"],
+    chartsLabel:["显示图表","Charts"],
+    planned:["规划","Planned"],
+    onPace:["按日配速应为","On pace"],
+    chTrend:["月度收支趋势","Income vs spending"],
+    chCum:["累计储蓄 / 投资","Cumulative savings"],
+    chPace:["月内消费累积速度","Spending pace this month"],
+    chTax:["税负与扣除拆解（年）","Tax & deductions (annual)"],
+    chSpan:["跨期规划：每月去向","Plan over a span: month by month"],
+    chSpanSub:["柱高＝当月到手，分段为固定 / 消费 / 储蓄 / 投资 / 未分配","Bar = net cash that month, split into fixed / spending / saving / investing / unallocated"],
+    chStack:["分类支出趋势","Spending by category"],
+    chVs:["规划 vs 实际","Plan vs actual"],
+    chSr:["储蓄率趋势","Savings-rate trend"],
+    chDow:["消费的星期分布","Spending by weekday"],
+    chHeat:["消费热力图","Spending heatmap"],
+    chWi:["涨薪敏感度","Raise sensitivity"],
+    chK:["401(k) 供款率","401(k) contribution rate"],
+    chBr:["联邦税档阶梯","Federal bracket ladder"],
+    srSub:["（到手 − 支出）÷ 到手，按月","(income − spending) ÷ income, by month"],
+    vsEmpty:["还没有信封，去「支出规划」加一个。","No envelopes yet — add one in Planning."],
+    vsLegPlan:["规划额度","Planned"],
+    vsLegAct:["实际支出（超额转红）","Actual (red if over)"],
+    pjNew:["新建项目","New project"],
+    pjNewDesc:["一段时间内的集中花销。创建后可以在卡片里加子项。","Concentrated spending over a period. Once created you can add sub-items."],
+    fDesc:["项目描述","Description"],
+    fStart:["开始日期","Start date"],
+    fEnd:["结束日期","End date"],
+    pjNamePh2:["",""],
+    pjDescPh2:["",""],
+    cancel:["取消","Cancel"],
+    createPjBtn:["创建项目","Create project"],
+    wipeTitle:["清空数据","Reset data"],
+    wipeEntriesBtn:["只清记账流水","Entries only"],
+    wipeAllBtn:["清空全部数据","Everything"],
+    wipeBackup:["先导出一份备份 →","Export a backup first →"],
+    wipeAsk:["确认请输入","To confirm, type"],
+    wipeWord:["清空","RESET"],
+    close:["关闭","Close"],
+    applyImport:["应用导入","Apply import"],
+    rcBookL:["账面流动余额","Book balance"], rcCorL:["累计校正额","Total corrections"], rcShownL:["显示的流动余额","Shown balance"],
+    rcHistL:["对账记录","History"], rcDateL:["对账日期","Date"], rcRealL:["校正余额","Corrected balance"], rcNoteL:["备注","Note"],
+    rcSaveL:["记录对账","Save"], rcCorOne:["校正额","Correction"], rcDateCol:["日期","Date"], rcShownCol:["显示余额","Shown"],
+    tipResize:["拖右下角可调高度","Drag the corner to resize"], tipDetail:["点击查看明细","Click for details"],
+    tipColW:["拖动调整宽度 · 双击还原","Drag to resize · double-click to reset"], tipYear:["年份","Year"], tipMonth:["月份","Month"],
+    tipSearch:["搜索","Search"], tipClear:["清空","Clear"], tipChgDate:["改日期","Change date"], tipBackTypes:["返回类型汇总","Back to types"],
+    tipGroupBy:["分类方式","Group by"], noPayWin:["这段时间没有到账记录","No pay recorded in this window"], noRecWin:["这段时间还没有到账或记账","Nothing recorded in this window"],
+    balTitle:["余额","Balance"], balLiquid:["流动余额","Liquid"], balSave:["储蓄","Savings"], balInvest:["总投资额","Invested"], balTotal:["合计","Total"],
+    obBtn:["起始余额","Starting balance"], obLiquidL:["起始流动余额","Starting liquid"],
+    obInvestL:["起始投资额","Starting invested"], obSaveL:["起始储蓄","Starting savings"], obFromL:["起算日期","Count from"],
+    secGoals:["目标","GOALS"], addGoalBtn:["＋ 新建目标","＋ New goal"],
+    goalNamePh:["目标名称","Goal"], goalTargetPh:["目标金额","Target"],
+    goalSavedL:["已攒","Saved"], goalBump:["＋ 记一笔","＋ Add"],
+    csvBtn:["导入 CSV","Import CSV"], csvTitle:["导入账单 CSV","Import transactions"],
+    csvDesc:["粘贴银行或信用卡导出的 CSV。自动找日期列、金额列和商户名，不用手动对应列。","Paste a CSV exported from your bank or card. Date, amount and merchant columns are detected automatically."],
+    csvParseBtn:["解析","Parse"], csvBack:["重新粘贴","Start over"],
+    csvEnvL:["全部归入","Assign all to"], csvImportBtn:["确认导入","Import"],
+    impFlag:["非理性消费","Impulse"],
+    fxTitle:["互动反馈","Reactions"], fxSub:["记账时的动画与吐槽","Animations and remarks as you log"],
+    fxToneL:["语气","TONE"], fxModeL:["展示方式","DISPLAY"], fxBigL:["单笔大额支出门槛","Large expense threshold"],
+    fxBigPh:["留空 = 不提醒","Empty = off"],
+    fxEveryL:["情绪价值","Emotional value"], fxEverySub:["每笔消费都会触发互动。","Every expense triggers a reaction."], fxEverySubOff:["只在入账、超支等关键时刻互动。","Only at key moments like pay or overspending."], fxTry:["试一下","Try it"],
+    fxCmTitle:["自定义文案","Custom lines"], fxCmSub:["加入后会和内置文案一起随机出现。选「所有语气」则任何语气下都可能出现。","Your lines join the built-in ones at random. \"All tones\" means it can appear in any tone."],
+    fxCmEvL:["事件","Event"], fxCmToneL:["语气","Tone"], fxCmTextL:["文案","Line"], fxCmTextPh:["写一句…按回车添加","Write a line… Enter to add"],
+    fxCmAdd:["添加","Add"], fxCmPreview:["预览","Preview"], fxCmEmptyL:["还没有自定义文案","No custom lines yet"], fxCmMine:["我的文案","My lines"],
+    curL:["显示货币","Display currency"],
+    syncBtn:["同步","Sync"], syncTitle:["文件同步","File sync"],
+    syncDesc:["数据读写到你自己的一个 JSON 文件。把它放进 iCloud / Dropbox / OneDrive 的同步目录，改动自动写回，打开自动读取。","Your data is read and written to a JSON file you own. Keep it in an iCloud / Dropbox / OneDrive folder and changes sync themselves."],
+    syncPickNew:["新建同步文件","Create a file"], syncPickOpen:["选择已有文件","Open existing"],
+    syncGrant:["恢复同步（需要重新授权）","Reconnect (permission needed)"],
+    syncUnlink:["断开","Disconnect"], syncNow:["立即同步","Sync now"],
+    syncNone:["未连接","Not connected"],
+    locateBtn:["定位数据文件","Locate the file"],
+    locateRetry:["重试写入","Retry"],
+    locateGrantBtn:["恢复同步","Reconnect"],
+    locateTitleGrant:["同步已暂停，需要重新授权","Sync is paused — permission needed"],
+    locateBodyGrant:["浏览器重启后会收回文件权限。点「恢复同步」授权一次，期间的改动会立刻补写进文件；改动一直保存在这个浏览器里，没有丢。","Restarting the browser revokes file permission. Click Reconnect to allow it once — everything you changed meanwhile is written straight to the file. Nothing is lost."],
+    syncTipFail:["写入失败，点击查看","Write failed — click for details"],
+    locateTitleFail:["数据没能写进文件","Changes aren't reaching the file"],
+    locateBodyFail:["最近一次写入失败了。改动仍然保存在这个浏览器里，没有丢。点「重试写入」再试一次；还是不行就用同步弹窗里的「选择已有文件」重新指一次文件。","The last write failed. Your changes are still saved in this browser — nothing is lost. Click Retry, or re-point at the file via Open existing in the sync dialog."],
+    locateLater:["以后再说","Later"],
+    locateTitleNew:["这台设备还没连上你的数据文件","This device isn't connected to your data file yet"],
+    locateTitleGone:["找不到数据文件了","Your data file can't be found"],
+    locateBodyNew:["如果你在别的浏览器或设备上建过 truenet-data.json，点「定位数据文件」选中它，之后这台设备就会自动读取和写回，不用再操心。","If you created truenet-data.json in another browser or on another device, click Locate the file and pick it — this device will then read and write it automatically."],
+    locateHintNew:["常见位置：iCloud Drive / Dropbox / OneDrive 里你放它的那个文件夹。文件授权按浏览器分开保存，所以每个浏览器只需要指一次。","Common spots: the iCloud Drive / Dropbox / OneDrive folder you saved it in. File permission is stored per browser, so you only need to point at it once in each."],
+    locateHintGone:["文件被移动、改名或所在云盘目录还没同步下来时会这样。选中它的新位置即可，本机数据不会丢。","This happens when the file was moved or renamed, or its cloud folder hasn't synced down yet. Pick its new location — nothing on this device is lost."],
+    syncTipOn:["已同步到文件","Syncing to file"],
+    syncTipOff:["仅存在这个浏览器","This browser only"],
+    syncTipGrant:["需要重新授权，点击继续","Permission needed — click to allow"],
+    syncUnsupported:["这个浏览器不支持直接读写本地文件。桌面版 Chrome 或 Edge 可以；Safari、Firefox 和手机浏览器请继续用「导出 / 导入」。","This browser cannot read and write local files directly. Desktop Chrome or Edge can; on Safari, Firefox and mobile, keep using Export / Import."],
+    syncTip:["两台设备同时改会撞车，云盘只保留最后写入的那份。","Editing on two devices at once collides — the last write wins."],
+    glNew:["新建存钱目标","New savings goal"],
+    glNewDesc:["设一个要攒到的金额和截止日期，工具会算出每月要存多少。和项目相反：项目是花，目标是攒。","Set an amount and a date; the tool works out how much to put aside each month. The opposite of a project: projects spend, goals accumulate."],
+    createGlBtn:["创建目标","Create goal"],
+    fTargetL:["目标金额","Target amount"], fDueL:["截止日期","Target date"],
+    /* 云同步、导入导出 */
+    cloudL:["同步与备份","Sync & backup"], bakL:["备份","Backup"], bakGo:["恢复","Restore"], bakSure:["确认恢复","Confirm"], bakIng:["恢复中","Restoring"], bakDone:["已恢复到 ","Restored to "], bakWeek:["每周","Weekly"], bakWipe:["清空前","Before reset"], bakImp:["导入前","Before import"], bakRes:["恢复前","Before restore"], bakErr:["没能恢复，检查网络后再试一次。","Could not restore. Check your connection and try again."], rename:["重命名","Rename"], keyNew:["更换密钥","Change key"], cWait:["连接中","Connecting"], cOk:["已同步","Synced"], cSave:["同步中","Syncing"], cOff:["离线 · 已存本机","Offline · saved here"], cNone:["未连接 · 只存在本机","Not connected · this device only"], cErr:["同步失败","Sync failed"],
+    cNow:["立即同步","Sync now"], cLast:["上次同步","Last synced"], ioPick:["选择文件","Choose file"], ioCopy:["复制","Copy"], ioCopied:["已复制","Copied"], ioDl:["下载","Download"], ioDlErr:["没能保存文件，可以用「复制」。","Could not save the file — use Copy instead."],
+    /* 手机版 */
+    mDate:["日期","Date"], mPrev:["上个月","Previous month"], mNext:["下个月","Next month"], mMore:["更多","More"], mAllCats:["全部","All"], mNote:["备注","Note"],
+    mAmt:["金额","Amount"], mCat:["分类","Category"], mBack:["退格","Backspace"], mUndo:["撤销","Undo"], mDone:["完成","Done"], mDel:["删除","Delete"], mDelAsk:["确认删除","Delete?"],
+    mThisMon:["本月","This month"], mAcross:["跨期","Range"], mPlPj:["项目","Projects"], mPlOv:["总览","Overview"], mProj:["项目","Projects"], mGoal:["存钱目标","Savings goals"], mLump:["单笔入账","One-off income"],
+    mIntoAcct:["进入账户","Into accounts"], mPerMo:["月均","Avg / mo"], mSix:["近 6 个月 · 月均","6 months · avg"], mSixM:["近 6 个月","Last 6 months"], mSpanSum:["合计","Total"],
+    mOut:["支出","Spent"], mIn:["收入","Income"], mNet:["结余","Net"], mUsage:["额度用量","Budget use"], mLimit:["额度","Limit"], mCal:["日历","Calendar"], mSplit:["拆分子项","Split sub-items"],
+    mCharts:["图表","Charts"], mPick:["选择","Choose"], mFix:["固定","Fixed"], mBudM:["月预算","Monthly budget"], mEditPj:["编辑项目","Edit project"], mDetail:["明细","Entries"],
+    mPayout:["发放频率","Paid"], mYrAmt:["年总额（税前）","Gross per year"], mHpw:["每周小时","Hours / week"], mWpy:["每年周数","Weeks / year"], mAddInc:["＋ 添加收入","＋ Add income"], mHide:["移除这一项","Remove this block"],
+    mStatus:["税务身份","Tax status"], mTreaty:["税收协定","Tax treaty"],
+    mByMon:["每月金额","Monthly amount"], mByTot:["总额分期","Total over term"], mMonAmt:["每月金额","Per month"], mTotAmt:["总额","Total amount"], mTerm:["期数","Payments"], mMonthly:["每月","Per month"], mProg:["进度","Progress"], mLogged:["本月已记","Logged this month"],
+    mOnce:["单笔","One-time"], mMergeA:["信封","Envelope"], mPjAuto:["区间内新消费默认归入","Auto-assign new spending"], mReimb:["可报销","Reimbursable"], mYearly:["每年重复","Repeats yearly"],
+    mOn:["开","On"], mOff:["关","Off"], mTheme:["外观","Appearance"], mLight:["浅色","Light"], mDark:["深色","Dark"], mLang:["语言","Language"], mImport:["导入","Import"], mExport:["导出","Export"]
+  };
+  makeT(E){ const o = {}; for (const k in this.STR) o[k] = this.STR[k][E ? 1 : 0]; return o; }
+  CAT = { spend:'var(--violet)', save:'var(--cyan)', invest:'var(--green)' };
+  ACCT_KINDS = [
+    { id:'t401', zh:'401(k) 自缴', en:'401(k) employee' },
+    { id:'roth', zh:'Roth 401(k)', en:'Roth 401(k)' },
+    { id:'match', zh:'雇主 match', en:'Employer match' },
+    { id:'hsa', zh:'HSA 自缴', en:'HSA employee' },
+    { id:'hsaEr', zh:'HSA 雇主缴存', en:'HSA employer' },
+    { id:'ira', zh:'IRA / Roth IRA', en:'IRA / Roth IRA' },
+    { id:'espp', zh:'ESPP 买入', en:'ESPP purchase' } ];
+  /* 只在当前设备、当前这次打开有效的界面状态：不存盘、不导出 */
+  UIK = ['io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
+    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','mToast','mLed','mPl','mOpen','mQ','mArm'];
+  state = Object.assign(this.load(), { mob:this.isMob() });
+
+  /* ---------- state ---------- */
+  uid(){ return 'x' + Math.random().toString(36).slice(2, 8); }
+  isoLocal(d){ const x = d || new Date();
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
+  pjKey(pid, sid){ return 'pj:' + pid + (sid ? ':' + sid : ''); }
+  statPopWire(){ if (this._statPopOn) return; this._statPopOn = true;
+    window.addEventListener('mousedown', e => { if (this.state.statPop && !(e.target.closest && e.target.closest('[data-stat-pop]'))) this.setState({ statPop:null }); }); }
+  colW(key, def){ if (this.state[key] != null) return this.state[key]; let v = 0; try { v = +localStorage.getItem('truenet.' + key); } catch (_) {} return v >= 60 ? v : def; }
+  envColW(){ return this.colW('envColW', 108); }
+  startColDrag(ev, key, def){ key = key || 'envColW'; def = def || 108; ev.preventDefault(); ev.stopPropagation();
+    const x0 = ev.clientX, w0 = this.colW(key, def), bs = document.body.style, cur0 = bs.cursor, us0 = bs.userSelect, dk = key + 'Drag';
+    bs.cursor = 'col-resize'; bs.userSelect = 'none'; this.setState({ [dk]:true });
+    const mv = e => this.setState({ [key]:Math.round(Math.max(60, Math.min(420, w0 + e.clientX - x0))) });
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up);
+      bs.cursor = cur0; bs.userSelect = us0; this.setState({ [dk]:false });
+      try { localStorage.setItem('truenet.' + key, String(this.colW(key, def))); } catch (_) {} };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up); }
+  pjParse(k){ if (typeof k !== 'string' || k.slice(0, 3) !== 'pj:') return null; const a = k.split(':'); return { pid:a[1], sid:a[2] || null }; }
+  ym(d){ return this.isoLocal(d).slice(0, 7); }
+  shiftMonth(m, k){ const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + k, 1)).toISOString().slice(0, 7); }
+  defaults(){
+    return {
+      v:2, tab:null, month:this.ym(new Date()), incomes:[], stateId:'TX', statusId:'cit', treatyId:'none', treatyAmt:0, customRate:5, customSd:0,
+      pretax:{ mode:'pct', t401:0, roth:0, hsa:0, hsaEr:0, hsaFam:false, fsa:0, fsaDep:0, prem:0, matchRate:0, matchCap:0, vest:100, espp:0, esppDisc:15 },
+      fixed:[], plans:[], lumps:[], projects:[], pjOpen:{}, entries:[], fixOpen:true, hid:{}, incView:'pay', io:null, hist:{}, carryFrom:null, pays:[], accts:[],
+    };
+  }
+  load(){
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.K) || 'null');
+      if (raw && raw.v === 2) return this.normalize(raw);
+    } catch (err) {}
+    const d = this.defaults();
+    d.firstRun = true;
+    return window.__tnWeb ? this.blank() : d;
+  }
+  normalize(raw){
+    const d = this.defaults();
+    {
+      {
+        const s = Object.assign(d, raw);
+        s.statPop = null; s.axExInv = false; s.envColWDrag = false; s.catColWDrag = false;
+        s.pretax = Object.assign({}, d.pretax, raw.pretax || {});
+        const fix = r => (r && r.cat === 'reserve') ? Object.assign({}, r, { cat:'invest' }) : r;
+        s.plans = (s.plans || []).map(fix); s.lumps = (s.lumps || []).map(fix);
+        const payIds = (s.pays || []).map(p => p.id);
+        if (!Array.isArray(s.accts)) s.accts = [];
+        s.incomes = (s.incomes || []).filter(i => !i.payRef || payIds.indexOf(i.payRef) >= 0);
+        const lumpSrc = (s.incomes || []).filter(i => i.payout === 'lump').map(i => i.id);
+        s.lumps = s.lumps.filter(l => lumpSrc.indexOf(l.src) >= 0);
+        s.hist = raw.hist || {}; s.carryFrom = null;
+        s.io = null; s.pjModal = null; s.help = false; s.wipe = null; s.ioErr = ''; s.ioOk = ''; s.csv = null;
+        s.syncErr = ''; s.syncFail = false; s.syncBusy = false; s.syncOpen = false; s.glModal = null; s.lmModal = null;
+        return s;
+      }
+    }
+  }
+  componentDidUpdate(){
+    this.applyTheme();
+    if (this._noSave) { this._noSave = false; return; }
+    clearTimeout(this._sv);
+    this._sv = setTimeout(() => this.saveNow(), 400);
+  }
+  saveNow(){
+    clearTimeout(this._sv); this._sv = null;
+    const snap = this.snapshot();
+    if (this._cm && !this._cLock) { this.cStamp(); snap.csid = this._cm.sid = this.uid() + Date.now().toString(36); }
+    try {
+      localStorage.setItem(this.K, JSON.stringify(snap));
+    } catch (err) {}
+    if (this._cm) { this.cMetaSave(); this.cFlushSoon(document.visibilityState === 'hidden' ? 0 : 1200); }
+    if (this.fh && !this._applying){
+      const k = this.dataKey();
+      if (k !== this._lastWritten){ clearTimeout(this._sy); this._sy = setTimeout(() => this.syncWrite(), 900); }
+    }
+  }
+  saveFlush(){ if (this._sv) this.saveNow(); }
+  snapshot(){
+    const s = Object.assign({}, this.state);
+    this.UIK.forEach(k => delete s[k]);
+    s.hist = Object.assign({}, s.hist, { [s.month]:this.snapPlan(s) });
+    return s;
+  }
+
+  /* ---------- file sync (File System Access API) ---------- */
+  dataKey(){
+    const s = this.snapshot();
+    ['savedAt','syncAt','syncName','syncNeedsGrant','syncGone','locateHide','everSynced','syncFlash'].forEach(k => delete s[k]);
+    try { return JSON.stringify(s); } catch (err) { return String(Date.now()); }
+  }
+  canSync(){ return !window.__tnWeb && typeof window !== 'undefined' && !!window.showOpenFilePicker; }
+  idb(){ return new Promise((res, rej) => { const r = indexedDB.open('truenet_sync', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  idbGet(k){ return this.idb().then(db => new Promise(res => {
+    const q = db.transaction('kv', 'readonly').objectStore('kv').get(k);
+    q.onsuccess = () => res(q.result); q.onerror = () => res(null); })).catch(() => null); }
+  idbSet(k, v){ return this.idb().then(db => new Promise(res => {
+    const q = db.transaction('kv', 'readwrite').objectStore('kv').put(v, k);
+    q.onsuccess = () => res(1); q.onerror = () => res(0); })).catch(() => 0); }
+  syncMsg(zh, en){ return this.state.lang === 'en' ? en : zh; }
+  applyTheme(){
+    try { const h = document.documentElement, th = this.state.theme === 'light' ? 'light' : 'dark';
+      if (h.getAttribute('data-theme') !== th) h.setAttribute('data-theme', th);
+      h.toggleAttribute('data-mob', !!this.state.mob);
+      if (window.__tnWeb) { const nm = this.state.appName || 'Truenet'; if (document.title !== nm) document.title = nm; }
+      const mt = window.__tnWeb && document.querySelector('meta[name=theme-color]'); if (mt) mt.content = th === 'light' ? '#f5f7fa' : '#0d1524'; } catch (err) {}
+  }
+  componentDidMount(){
+    this.applyTheme();
+    this.mobInit(); this.cloudInit();
+    /* 第一次打开（浏览器里还没有数据）时，直接载入示例数据文件；读不到就保持内置默认数据 */
+    if (this.state.fxBurst || this.state.fxMenu || this.state.fxCm) this.setState({ fxBurst:null, fxMenu:false, fxCm:null });
+    this._fxZ = setTimeout(() => this.fxZeroCheck(), 1400);
+    this._fxEsc = ev => { if (ev.key === 'Escape' && this.state.fxBurst) this.fxClose(); };
+    window.addEventListener('keydown', this._fxEsc);
+    this._qKey = ev => {
+      if (ev.key !== 'Enter' || this.state.mob) return;
+      if (!this.n(this.state.qAmt)) return;
+      ev.preventDefault(); this.addEntry();
+    };
+    window.addEventListener('keydown', this._qKey);
+    /* 记账日期不沿用上次打开时选的日子：当天重新加载为今天 */
+    try {
+      const iso = this.isoLocal(new Date());
+      if (this.state.qDate && this.state.qDate !== iso && this.ym(new Date()) === this.state.month) this.setState({ qDate:null });
+    } catch (err) {}
+    this._onKey = e => {
+      if (e.key !== 'Enter') return;
+      const t = e.target;
+      if (!t || t.tagName !== 'INPUT') return;
+      if (t.type === 'checkbox' || t.type === 'radio') return;
+      setTimeout(() => { try { t.blur(); } catch (err) {} }, 0);
+    };
+    document.addEventListener('keydown', this._onKey, true);
+    this._envClose = ev => {
+      if (!this.state.envEdit) return;
+      if (ev && (ev.type === 'pointerdown' || ev.type === 'scroll') && ev.target && ev.target.closest && ev.target.closest('[data-env-pop]')) return;
+      this.setState({ envEdit:null });
+    };
+    window.addEventListener('scroll', this._envClose, true);
+    window.addEventListener('resize', this._envClose);
+    document.addEventListener('pointerdown', this._envClose, true);
+    if (!this.canSync()) return;
+    this.idbGet('handle').then(h => {
+      if (!h) return;
+      this.fh = h;
+      this.setState({ syncName:h.name });
+      h.queryPermission({ mode:'readwrite' }).then(p => {
+        if (p === 'granted') this.syncRead(true);
+        else { this.setState({ syncNeedsGrant:true }); this.armGrantPrompt(); }
+      });
+    });
+    this._onFocus = () => { if (this.fh && !this.state.syncNeedsGrant) this.syncRead(true); };
+    window.addEventListener('focus', this._onFocus);
+  }
+  componentWillUnmount(){
+    if (this._mqOff) this._mqOff();
+    if (this._qKey) window.removeEventListener('keydown', this._qKey);
+    if (this._envClose){ window.removeEventListener('scroll', this._envClose, true); window.removeEventListener('resize', this._envClose);
+      document.removeEventListener('pointerdown', this._envClose, true); }
+    if (this._onFocus) window.removeEventListener('focus', this._onFocus);
+    if (this._onKey) document.removeEventListener('keydown', this._onKey, true);
+  }
+  attachHandle(h){
+    this.fh = h;
+    this.idbSet('handle', h);
+    this.setState({ syncName:h.name, syncErr:'', syncNeedsGrant:false, syncGone:'', locateHide:false, everSynced:true });
+    this.syncRead(true);
+  }
+  pickSyncFile(create){
+    if (!this.canSync()) return;
+    const opts = { types:[{ description:'Truenet JSON', accept:{ 'application/json':['.json'] } }], suggestedName:'truenet-data.json' };
+    const p = create ? window.showSaveFilePicker(opts) : window.showOpenFilePicker(opts).then(a => a[0]);
+    p.then(h => this.attachHandle(h)).catch(() => {});
+  }
+  armGrantPrompt(){
+    if (this._grantArmed) return;
+    this._grantArmed = true;
+    const go = () => { document.removeEventListener('pointerdown', go, true); this._grantArmed = false;
+      if (this.fh && this.state.syncNeedsGrant) this.grantSync(); };
+    document.addEventListener('pointerdown', go, true);
+  }
+  markGone(err){
+    const gone = err && (err.name === 'NotFoundError' || err.name === 'NotReadableError');
+    if (!gone) return false;
+    const name = this.state.syncName || this.state.syncGone || 'truenet-data.json';
+    this.fh = null;
+    this.setState({ syncName:'', syncNeedsGrant:false, syncGone:name, locateHide:false, syncErr:'' });
+    return true;
+  }
+  grantSync(){
+    if (!this.fh) return;
+    this.fh.requestPermission({ mode:'readwrite' }).then(p => {
+      if (p === 'granted'){ this.setState({ syncNeedsGrant:false }); this.syncRead(true); }
+      else this.setState({ syncErr:this.syncMsg('没有拿到文件权限。', 'Permission was not granted.') });
+    });
+  }
+  unlinkSync(){ this.fh = null; this.idbSet('handle', null);
+    this.setState({ syncName:'', syncAt:0, syncErr:'', syncNeedsGrant:false }); }
+  syncWrite(){
+    if (!this.fh) return;
+    const key = this.dataKey();
+    this._lastWritten = key;
+    const payload = this.snapshot();
+    payload.savedAt = Date.now();
+    this.setState({ savedAt:payload.savedAt });
+    this.fh.createWritable().then(w => w.write(JSON.stringify(payload, null, 2)).then(() => w.close()))
+      .then(() => this.setState({ syncAt:Date.now(), syncErr:'', syncFail:false }))
+      .catch(err => {
+        if (this.markGone(err)) return;
+        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')){
+          this.setState({ syncNeedsGrant:true, syncErr:'' }); this.armGrantPrompt(); return;
+        }
+        this.setState({ syncFail:true, syncErr:this.syncMsg('写入失败，文件可能被移走或权限失效。', 'Write failed — the file may have moved or permission expired.') });
+      });
+  }
+  syncNowRun(){
+    if (!this.fh) return;
+    const E = this.state.lang === 'en';
+    const flash = msg => { this.setState({ syncFlash:msg }); clearTimeout(this._flashT);
+      this._flashT = setTimeout(() => this.setState({ syncFlash:'' }), 2200); };
+    this.fh.getFile().then(f => f.text()).then(txt => {
+      let r = null; try { r = JSON.parse(txt); } catch (err) {}
+      const theirs = (r && r.savedAt) || 0, mine = this.state.savedAt || 0;
+      if (theirs > mine){ this.syncRead(true); flash(E ? 'Loaded newer file ✓' : '已读取文件中较新的数据 ✓'); }
+      else { this.syncWrite(); flash(E ? 'Saved to file ✓' : '已写入文件 ✓'); }
+    }).catch(err => { if (!this.markGone(err)) this.setState({ syncErr:this.syncMsg('读不到文件。', 'Could not read the file.') }); });
+  }
+  syncRead(apply){
+    if (!this.fh) return;
+    this.fh.getFile().then(f => f.text()).then(txt => {
+      if (!txt.trim()){ this.syncWrite(); return; }
+      let r; try { r = JSON.parse(txt); } catch (err) {
+        this.setState({ syncErr:this.syncMsg('文件不是合法 JSON。', 'That file is not valid JSON.') }); return; }
+      if (!r || r.v !== 2){ this.setState({ syncErr:this.syncMsg('文件不是 Truenet 的数据。', 'That file is not Truenet data.') }); return; }
+      const mine = this.state.savedAt || 0, theirs = r.savedAt || 0;
+      if (!apply || theirs <= mine){ if (theirs < mine && this.dataKey() !== this._lastWritten) this.syncWrite(); return; }
+      this._applying = true;
+      ['io','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncOpen','syncErr'].forEach(k => { r[k] = (k === 'help' ? false : null); });
+      r.help = false; r.syncOpen = this.state.syncOpen; r.syncErr = '';
+      r.syncName = this.state.syncName; r.syncAt = Date.now();
+      r.syncGone = ''; r.locateHide = true; r.everSynced = true; r.firstRun = false;
+      this.setState(r, () => { this._applying = false; this._lastWritten = this.dataKey(); });
+    }).catch(err => { if (!this.markGone(err)) this.setState({ syncErr:this.syncMsg('读不到文件。', 'Could not read the file.') }); });
+  }
+
+  /* ---------- helpers ---------- */
+  n(v){ const f = parseFloat(v); return isFinite(f) ? f : 0; }
+  CURS = [['USD','$'],['EUR','€'],['GBP','£'],['JPY','¥'],['CNY','CN¥'],['CAD','C$'],['AUD','A$'],['CHF','CHF '],['HKD','HK$'],['SGD','S$'],['NZD','NZ$'],['SEK','kr '],['KRW','₩'],['INR','₹'],['TWD','NT$']];
+  sym(){ const c = (this.CURS.find(x => x[0] === this.state.cur) || this.CURS[0]); return c[1]; }
+  fmt(v){ const y = this.sym(); const a = Math.abs(v);
+    const cents = Math.abs(a - Math.round(a)) > 0.004;
+    return (v < 0 ? '-' : '') + y + (cents
+      ? a.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 })
+      : Math.round(a).toLocaleString('en-US')); }
+  fmtK(v){ const a = Math.abs(v); const k = a >= 1000 ? (a / 1000).toFixed(a >= 10000 ? 0 : 1) + 'k' : Math.round(a); return (v < 0 ? '-' : '') + this.sym() + k; }
+  PLANL = { fixed:1, plans:1, lumps:1 };
+  upd(list, id, key, v){ this.setState(s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return o; }); }
+  mergeEnv(from, to){
+    if (!from || !to || from === to) return;
+    this.setState(s => {
+      const fold = list => {
+        const src = (list || []).find(r => r.id === from); if (!src) return list;
+        const dst = list.find(r => r.id === to);
+        if (dst) return list.filter(r => r.id !== from).map(r => r.id === to ? Object.assign({}, r, { amount:(Number(r.amount) || 0) + (Number(src.amount) || 0) }) : r);
+        const tgt = (s.plans || []).find(r => r.id === to) || {};
+        return list.map(r => r.id === from ? Object.assign({}, r, { id:to, name:tgt.name || r.name, cat:tgt.cat || r.cat }) : r);
+      };
+      const hist = {}; Object.keys(s.hist || {}).forEach(m => { const b = s.hist[m] || {}; hist[m] = Object.assign({}, b, { plans:fold(b.plans) }); });
+      return { plans:fold(s.plans), hist,
+        entries:s.entries.map(e => e.env === from ? Object.assign({}, e, { env:to }) : e),
+        csvEnv:s.csvEnv === from ? to : s.csvEnv, qEnv:s.qEnv === from ? to : s.qEnv,
+        selCat:s.selCat === from ? to : s.selCat, mergeFrom:null, mergeTo:null, mergeOpen:false, carryFrom:null };
+    });
+  }
+  del(list, id){ this.setState(s => { const o = { [list]: s[list].filter(r => r.id !== id) }; if (this.PLANL[list]) o.carryFrom = null;
+    if (list === 'plans'){ const r0 = s.plans.find(r => r.id === id);
+      if (r0 && String(r0.name || '').trim() && s.entries.some(e => e.env === id)) o.planGone = Object.assign({}, s.planGone, { [id]:String(r0.name).trim() }); }
+    if (list === 'fixed'){ const r0 = s.fixed.find(r => r.id === id);
+      if (r0 && s.entries.some(e => e.env === 'fix:' + id)) o.fixGone = Object.assign({}, s.fixGone, { [id]:r0.name || '' }); }
+    return o; }); }
+
+  /* ---------- 按月规划：切月自动延续上月，可独立编辑 ---------- */
+  setOnce(r, on){
+    const nk = String(r.name || '').trim().toLowerCase().replace(/\s+/g, '');
+    const same = p => p.id === r.id || (nk && String(p.name || '').trim().toLowerCase().replace(/\s+/g, '') === nk);
+    this.setState(s => { const hist = {};
+      Object.keys(s.hist || {}).forEach(m => { const v = s.hist[m] || {};
+        hist[m] = on ? v : Object.assign({}, v, { plans:(v.plans || []).map(p => same(p) ? Object.assign({}, p, { once:false }) : p) }); });
+      return { hist, carryFrom:null, plans:s.plans.map(p => same(p) ? Object.assign({}, p, { once:on }) : p) }; });
+  }
+  bulkMove(ids, to, newName){
+    const set = {}; ids.forEach(i => { set[i] = 1; });
+    this.setState(s => { let plans = s.plans, target = to, o = {};
+      if (newName){ const ex = s.plans.find(r => String(r.name || '').trim().toLowerCase() === newName.toLowerCase());
+        const amt = String(s.bulkAmt == null ? '' : s.bulkAmt).trim();
+        if (ex){ target = ex.id; if (amt !== '') { plans = plans.map(r => r.id === ex.id ? Object.assign({}, r, { amount:amt }) : r); o.carryFrom = null; } }
+        else { target = this.uid(); plans = plans.concat({ id:target, name:newName, amount:amt, cat:'spend' }); o.carryFrom = null; } }
+      return Object.assign(o, { plans, entries:s.entries.map(e => set[e.id] ? Object.assign({}, e, { env:target }) : e),
+        selCat:target, selSub:null, selRange:s.selRange ? Object.assign({}, s.selRange, { k:target }) : null, bulkNew:'', bulkAmt:'' }); });
+  }
+  scrollToFlow(){
+    setTimeout(() => { const el = document.querySelector('[data-flow-panel]'); if (!el) return;
+      const sy = window.scrollY || document.documentElement.scrollTop || 0;
+      window.scrollTo({ top:Math.max(0, sy + el.getBoundingClientRect().top - 24), behavior:'smooth' });
+      const box = el.querySelector('[data-flow-list]'); if (box) box.scrollTop = 0; }, 60);
+  }
+  snapPlan(s){ return { fixed:s.fixed, plans:s.plans, lumps:s.lumps }; }
+  clonePlan(b){ const c = l => (l || []).map(r => Object.assign({}, r)); return { fixed:c(b.fixed), plans:c(b.plans), lumps:c(b.lumps) }; }
+  goMonth(k){
+    this.setState(s => {
+      const cur = s.month, next = this.shiftMonth(cur, k);
+      const hist = Object.assign({}, s.hist || {}, { [cur]:this.snapPlan(s) });
+      const own = hist[next];
+      let src = null, b;
+      if (own) { b = this.clonePlan(own); } else {
+        const before = Object.keys(hist).filter(m => m < next).sort();
+        const after = Object.keys(hist).filter(m => m > next).sort();
+        src = before.length ? before[before.length - 1] : (after.length ? after[0] : cur);
+        b = this.clonePlan(hist[src] || this.snapPlan(s));
+      }
+      return { month:next, hist, fixed:b.fixed, plans:b.plans, lumps:b.lumps,
+               carryFrom:src, selDay:null, selCat:null, selRange:null };
+    });
+  }
+  resetPlan(){
+    this.setState(s => {
+      const hist = s.hist || {};
+      const before = Object.keys(hist).filter(m => m < s.month).sort();
+      if (!before.length) return {};
+      const src = before[before.length - 1], b = this.clonePlan(hist[src]);
+      return { fixed:b.fixed, plans:b.plans, lumps:b.lumps, carryFrom:src };
+    });
+  }
+  setP(key, v){ this.setState(s => ({ pretax: Object.assign({}, s.pretax, { [key]: v }) })); }
+  incAmt(i){
+    const n = v => Number(v) || 0;
+    if (i.payRef){
+      const q = (this.state.pays || []).find(p => p.id === i.payRef);
+      return q ? n(q.amount) : 0;
+    }
+    return i.payout === 'hourly' ? n(i.rate) * n(i.hpw) * n(i.wpy) : n(i.amount);
+  }
+  monIdx(k){ const p = String(k || '').split('-'); return (+p[0] || 0) * 12 + ((+p[1] || 1) - 1); }
+  addMon(k, d){ const i = this.monIdx(k) + d; return Math.floor(i / 12) + '-' + String(i % 12 + 1).padStart(2, '0'); }
+  /* 分期：term=总期数（空=长期），start=首期月份 */
+  fixTerm(r, month){
+    const term = Math.round(Number(r.term) || 0);
+    if (!(term > 0)) return { term:0, active:true, idx:0, left:0 };
+    const start = r.start || this.state.month;
+    const idx = this.monIdx(month) - this.monIdx(start) + 1;
+    return { term, start, idx, active:idx >= 1 && idx <= term, done:idx > term, pending:idx < 1,
+             left:Math.max(0, term - Math.max(0, idx)) };
+  }
+  /* basis:'total' → 用户填总额，按期数摊到每月；否则 amount 就是月付 */
+  fixMonthly(r){
+    if (r.basis === 'total'){ const t = Math.round(Number(r.term) || 0), tot = Number(r.total) || 0;
+      return t > 0 ? tot / t : tot; }
+    return Number(r.amount) || 0;
+  }
+  fixAmt(r, month){ return !this.fixBefore(r, month) && this.fixTerm(r, month).active ? this.fixMonthly(r) : 0; }
+  /* 固定支出从添加的月份（from）起才算；分期首期之前也不算 */
+  fixBefore(r, month){ const f = r.from || (Math.round(Number(r.term) || 0) > 0 ? r.start : ''); return !!f && month < f; }
+  /* 单笔入账的到账月份：绑定实收用实收日期，否则用 when */
+  lumpMonth(i){
+    if (i.payRef){ const q = (this.state.pays || []).find(p => p.id === i.payRef);
+      if (q && q.date) return q.date.slice(0, 7); }
+    return i.when || this.state.month;
+  }
+  lumpHits(i, from, span){
+    const d = this.monIdx(this.lumpMonth(i)) - this.monIdx(from);
+    if (i.rep === 'yr'){ let c = 0; for (let m = ((d % 12) + 12) % 12; m < span; m += 12) c++; return c; }
+    return d >= 0 && d < span ? 1 : 0;
+  }
+  fixSum(S, month){ return S.fixed.reduce((a, r) => a + this.fixAmt(r, month || S.month), 0); }
+  rowH(list, r){
+    return { onName:e => this.upd(list, r.id, 'name', e.target.value),
+             onAmt:e => this.upd(list, r.id, 'amount', e.target.value),
+             onCat:e => this.upd(list, r.id, 'cat', e.target.value),
+             onDel:() => this.del(list, r.id) };
+  }
+  bracket(taxable, table){ let t = 0, r = taxable; for (const [w, rate] of table){ const c = Math.min(r, w); t += c * rate; r -= c; if (r <= 0) break; } return t; }
+  daysIn(m){ const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); }
+
+  /* ---------- money model ---------- */
+  model(){
+    const S = this.state, n = v => this.n(v), C = this.C;
+    const st = this.STATES.find(x => x.id === S.stateId) || this.STATES[0];
+    const stat = this.STATUSES.find(x => x.id === S.statusId) || this.STATUSES[0];
+    const tr = this.TREATIES.find(x => x.id === S.treatyId) || this.TREATIES[0];
+    const p = S.pretax;
+    const isNetLump = i => i.payout === 'lump' && i.basis === 'net';
+    const netLumpTotal = S.incomes.filter(isNetLump).reduce((a, i) => a + this.incAmt(i), 0);
+    const gross = S.incomes.filter(i => !isNetLump(i)).reduce((a, i) => a + this.incAmt(i), 0);
+    const salary = S.incomes.filter(i => i.payout !== 'lump').reduce((a, i) => a + this.incAmt(i), 0);
+    const base = salary || gross;
+
+    const rate401 = p.mode === 'pct' ? n(p.t401) / 100 : 0;
+    let t401 = p.mode === 'pct' ? base * rate401 : n(p.t401);
+    let roth = p.mode === 'pct' ? base * (n(p.roth) / 100) : n(p.roth);
+    const over401 = t401 + roth - C.L401;
+    if (over401 > 0){ const k = C.L401 / (t401 + roth); t401 *= k; roth *= k; }
+    const H = S.hid || {};
+    if (H.ret){ t401 = 0; roth = 0; }
+    const hsaCap = p.hsaFam ? C.LHSA_FAM : C.LHSA;
+    const hsaEr = H.health ? 0 : Math.max(0, Math.min(n(p.hsaEr), hsaCap));
+    const hsa = H.health ? 0 : Math.max(0, Math.min(n(p.hsa), hsaCap - hsaEr));
+    const fsaMed = H.health ? 0 : Math.min(n(p.fsa), C.LFSA);
+    const fsaDep = H.health ? 0 : Math.min(n(p.fsaDep), C.LFSA_DC);
+    const prem = H.health ? 0 : Math.max(0, n(p.prem));
+    const fsa = fsaMed + fsaDep + prem;
+    const espp = H.espp ? 0 : base * (n(p.espp) / 100);
+    const disc = Math.min(Math.max(n(p.esppDisc), 0), 50) / 100;
+    const esppGain = disc > 0 && disc < 1 ? espp * disc / (1 - disc) : 0;
+    const deferPct = base > 0 ? (t401 + roth) / base * 100 : 0;
+    const match = base * Math.min(deferPct, n(p.matchCap)) / 100 * (n(p.matchRate) / 100);
+    const matchVested = match * Math.min(Math.max(n(p.vest), 0), 100) / 100;
+
+    let exempt = tr.amt || 0;
+    if (tr.id === 'custom') exempt = n(S.treatyAmt);
+    let useSd = !stat.nra;
+    if (tr.indiaSd && stat.nra) useSd = true;
+    const fedSd = useSd ? C.FED_SD : 0;
+    const taxOn = (g, o) => {
+      const D401 = o && o.t401 != null ? o.t401 : t401;
+      const fd = this.bracket(Math.max(0, g - D401 - hsa - fsa - exempt - fedSd), C.FED);
+      let sT = 0;
+      if (st.type !== 'none'){
+        let sd = st.sd || 0, rt = st.rate, br = st.br, local = st.local || 0;
+        if (st.type === 'custom'){ sd = n(S.customSd); rt = n(S.customRate) / 100; br = null; local = 0; }
+        const pre = (st.no401 ? 0 : D401) + (st.noHsa ? 0 : hsa) + fsa;
+        const erSt = st.noHsa ? (o && o.erAdd != null ? o.erAdd : hsaEr) : 0;
+        const tx = Math.max(0, g + erSt - pre - exempt - sd);
+        sT = (br ? this.bracket(tx, br) : tx * (rt || 0)) + tx * local;
+      }
+      let fc = 0;
+      if (stat.fica){
+        const w = Math.max(0, g - hsa - fsa);
+        fc = .062 * Math.min(w, C.SS) + .0145 * w + .009 * Math.max(0, w - 200000);
+      }
+      return { fed:fd, state:sT, fica:fc, total:fd + sT + fc };
+    };
+    const full = taxOn(gross), fed = full.fed, state = full.state, fica = full.fica;
+    const baseT = taxOn(salary);
+    const lumpTax = {};
+    let stack = salary, prev = baseT;
+    S.incomes.filter(i => i.payout === 'lump').forEach(i => {
+      const amt = this.incAmt(i);
+      if (isNetLump(i)){
+        lumpTax[i.id] = { amt, tax:0, net:amt, rate:0, fed:0, state:0, fica:0, net_basis:true };
+        return;
+      }
+      const cur = taxOn(stack + amt), dt = cur.total - prev.total;
+      lumpTax[i.id] = { amt, tax:dt, net:amt - dt, rate:amt > 0 ? dt / amt : 0,
+        fed:cur.fed - prev.fed, state:cur.state - prev.state, fica:cur.fica - prev.fica };
+      stack += amt; prev = cur;
+    });
+    const tax = full.total;
+    const eff = gross > 0 ? tax / gross : 0;
+    const netCash = gross - t401 - roth - hsa - fsa - espp - tax + netLumpTotal;
+    const intoAcct = t401 + roth + matchVested + hsa + hsaEr + espp + esppGain;
+    const netCashM = (salary - t401 - roth - hsa - fsa - espp - baseT.total) / 12;
+    const fixedM = this.fixSum(S);
+    let fixedY = 0; for (let i = 0; i < 12; i++) fixedY += this.fixSum(S, this.addMon(S.month, i));
+    const payByMonth = {};
+    (S.pays || []).forEach(q => { const mk = (q.date || '').slice(0, 7); if (mk) payByMonth[mk] = (payByMonth[mk] || 0) + n(q.amount); });
+    const payM = payByMonth[S.month] || 0;
+    const payYTD = (S.pays || []).filter(q => (q.date || '').slice(0, 4) === S.month.slice(0, 4)).reduce((a, q) => a + n(q.amount), 0);
+    const PC = this.planCfg(S.month), planMode = PC.mode;
+    const basePay = planMode === 'pay', baseFix = planMode === 'fix';
+    const planFixM = n(PC.fix);
+    const netM = baseFix ? planFixM : basePay ? payM : netCashM;
+    const netFor = mk => { const c = this.planCfg(mk); return c.mode === 'fix' ? n(c.fix) : c.mode === 'pay' ? (payByMonth[mk] || 0) : netCashM; };
+    const pkg = gross + matchVested + hsaEr;
+    const acctFlow = t401 + roth + matchVested + hsa + hsaEr + espp;
+    return { st, stat, tr, gross, salary, t401, roth, hsa, hsaEr, hsaCap, pkg, fsa, fsaMed, fsaDep, prem, espp, esppGain, match, matchVested, acctFlow,
+             exempt, fed, state, fica, tax, eff, netCash, netCashM, intoAcct, fixedM, fixedY, over401:!H.ret && over401 > 0, deferPct,
+             lumpTax, baseTax:baseT.total, payByMonth, payM, payYTD, netM, netFor, planFixRaw:PC.fix, usePay:basePay, payNone:basePay && payM <= 0, basePay, baseFix, planMode, taxOn, fedSd };
+  }
+
+  /* ---------- charts ---------- */
+  mkLine(series, labels, nMax, fmtY){
+    const w = this.state.mob ? 360 : 480, h = 200, L = 42, R = 6, T = 12, B = 24;   /* 模板里的 viewBox 用 vbL / vbX，和这里一致 */
+    const all = series.reduce((a, s) => a.concat(s.vals), []);
+    let max = Math.max(0, ...all), min = Math.min(0, ...all);
+    if (max === min) max = min + 100;
+    const span = max - min; max += span * .12; min -= min < 0 ? span * .12 : 0;
+    const cnt = Math.max(nMax || 0, ...series.map(s => s.vals.length), 2);
+    const X = i => L + (w - L - R) * (cnt <= 1 ? .5 : i / (cnt - 1));
+    const Y = v => T + (h - T - B) * (1 - (v - min) / (max - min));
+    const paths = series.map(s => ({ color:s.color, w:s.w || 2, dash:s.dash || '',
+      d: s.vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') }));
+    const areas = series.filter(s => s.area).map(s => ({ fill:s.area,
+      d: s.vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ')
+         + ' L' + X(s.vals.length - 1).toFixed(1) + ' ' + Y(Math.max(0, min)).toFixed(1)
+         + ' L' + X(0).toFixed(1) + ' ' + Y(Math.max(0, min)).toFixed(1) + ' Z' }));
+    const grid = [0, 1, 2, 3].map(k => { const v = min + (max - min) * k / 3; const y = Y(v); return { y:y.toFixed(1), ty:(y + 3).toFixed(1), label:(fmtY || (x => this.fmtK(x)))(v) }; });
+    const step = Math.ceil(labels.length / 7);
+    const xTicks = labels.map((lb, i) => ({ x:X(i).toFixed(1), label:((i % step === 0 && !(this.state.mob && i !== labels.length - 1 && labels.length - 1 - i < step * .6)) || i === labels.length - 1) ? lb : '' })).filter(t => t.label !== '');
+    const dots = [], guides = [];
+    series.forEach(s => { if (!s.dots) return;
+      s.vals.forEach((v, i) => { const on = s.selIdx === i;
+        dots.push({ cx:X(i).toFixed(1), cy:Y(v).toFixed(1), r:on ? 4.6 : 1.9,
+          fill:on ? '#fff' : s.color, stroke:on ? s.color : 'none', sw:on ? 2.4 : 0 }); });
+      if (s.selIdx != null && s.vals[s.selIdx] != null)
+        guides.push({ x:X(s.selIdx).toFixed(1), y1:T, y2:(h - B).toFixed(1), color:s.color });
+    });
+    /* SVG 文字必须用 createElement：模板 {{ }} 会包一层 span，在 <text> 里不渲染 */
+    const labelEls = grid.map((g, i) => React.createElement('text',
+        { key:'y' + i, x:0, y:g.ty, fill:'var(--tx3)', fontSize:11 }, g.label))
+      .concat(xTicks.map((t, i) => React.createElement('text',
+        { key:'x' + i, x:t.x, y:195, fill:'var(--tx3)', fontSize:11,
+          textAnchor:(+t.x >= w - R - 1) ? 'end' : (+t.x <= L + 1 ? 'start' : 'middle') }, t.label)));
+    return { paths, areas, grid, xTicks, dots, guides, labelEls,
+      legend:series.filter(s => s.name).map(s => ({ name:s.name, color:s.color })) };
+  }
+
+  renderVals(){
+    /* 手机上按键盘、写备注时只有这几样在变，其余计算结果直接沿用，按键才跟手 */
+    const S = this.state, C = this._vc, L = { mAmt:1, qNote:1, mImp:1, mDate:1, mToast:1 };
+    const B = S.mob && C && Object.keys(S).length === Object.keys(C.S).length && Object.keys(S).every(k => L[k] || S[k] === C.S[k]) ? C.B : this.baseVals();
+    this._vc = S.mob ? { S, B } : null;
+    const V = Object.assign({}, B, { qNote:S.qNote || '' });
+    return Object.assign(V, this.mobVals(V));
+  }
+  baseVals(){
+    const S = this.state, P = this.props, n = v => this.n(v), F = v => this.fmt(v), M = this.model();
+    const mb = !!S.mob, tab = mb ? (S.mTab || 'add') : S.tab || P.startTab || 'dash';
+    this._inv = this.invSet();
+    const FL = this.fltGet(), FO = FL.out || {}, FI = FL.inc || {}; this._FI = FI;
+    const sumOut = ents => ents.reduce((a, e) => a + (this.outEx(e, FO) ? 0 : n(e.amount)), 0);
+    const sumIn = (ps, inR) => ps.reduce((a, q) => a + this.incCounted(q, FI, FO), 0) + (inR ? this.offInc(FI, FO, inR) : 0);
+    const pjC = inR => this.pjNet(FO, inR);
+    const alert = n(P.alertThreshold) || 85;
+    const E = S.lang === 'en', L = (a, b) => E ? b : a, T = this.makeT(E);
+    const CH = S.cardHide || {}, blk = {};
+    ['cards', 'pace'].forEach(k => {
+      blk[k] = { s:CH[k] ? 'visibility:hidden' : '', mark:CH[k] ? '' : '✓',
+        title:CH[k] ? (E ? 'Show' : '显示') : (E ? 'Hide content' : '隐藏内容'),
+        t:() => this.setState(s2 => ({ cardHide:Object.assign({}, s2.cardHide, { [k]:!(s2.cardHide || {})[k] }) })) };
+    });
+    const TABS = E ? [['dash','① Dashboard'],['income','② Income'],['plan','③ Planning'],['ledger','④ Ledger']]
+      : [['dash','① 仪表盘'],['income','② 收入与到手'],['plan','③ 支出规划'],['ledger','④ 记账']];
+    const monthEntries = S.entries.filter(e => (e.date || '').slice(0, 7) === S.month);
+    const actualByEnv = {}, cntByEnv = {};
+    monthEntries.forEach(e => { actualByEnv[e.env] = (actualByEnv[e.env] || 0) + n(e.amount); cntByEnv[e.env] = (cntByEnv[e.env] || 0) + 1; });
+    const actual = monthEntries.reduce((a, e) => a + n(e.amount), 0);
+    const fixKey = id => 'fix:' + id;
+    const fixLogged = {}; let fixLoggedTotal = 0, fixCnt = 0;
+    S.fixed.forEach(r => { const v = actualByEnv[fixKey(r.id)] || 0; fixLogged[r.id] = v; fixLoggedTotal += v;
+      fixCnt += cntByEnv[fixKey(r.id)] || 0; });
+    const fixIsDone = r => { const ti = this.fixTerm(r, S.month); return ti.term > 0 && ti.done && !(fixLogged[r.id] > 0); };
+    const fixDone = S.fixed.filter(fixIsDone);
+    const outMonth = actual;
+    const planTotal = S.plans.reduce((a, r) => a + n(r.amount), 0);
+    const dispM = M.netM - M.fixedM;
+    const days = this.daysIn(S.month);
+    const today = new Date();
+    const isCur = this.ym(today) === S.month;
+    const dayNow = isCur ? today.getDate() : days;
+    const pacePct = dayNow / days;
+    const monthPays = (S.pays || []).filter(q => (q.date || '').slice(0, 7) === S.month);
+    const payF = M.payM, outF = outMonth, incF = S.inView === 'est' ? M.netCashM : payF, cM = 0;
+    this._fxCtx = { month:S.month, isCur, pacePct, inc:incF };
+
+    /* plans */
+    let rem = dispM;
+    const planSegs = [], plans = S.plans.map(r => {
+      rem -= n(r.amount);
+      planSegs.push({ style:'width:' + Math.max(0, n(r.amount) / Math.max(dispM, planTotal, 1) * 100) + '%;background:' + this.CAT[r.cat] });
+      return Object.assign({}, r, this.rowH('plans', r),
+        { isSave:r.cat === 'save', goal:r.goal || '',
+          onGoal:e => this.upd('plans', r.id, 'goal', e.target.value),
+          modeLabel:r.once ? '1×' : '∿',
+          modeTitle:r.once ? L('单笔','Single') : L('多笔','Multiple'),
+          modeStyle:'position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;border-radius:5px;border:1px solid ' + (r.once ? 'var(--focus);color:var(--tx);background:rgba(90,162,255,.14)' : 'var(--line);color:var(--tx3)'),
+          toggleMode:() => this.setOnce(r, !r.once),
+          tipShow:!!(S.modeTip && S.modeTip.id === r.id),
+          tipPos:S.modeTip && S.modeTip.id === r.id ? ('position:fixed;left:' + S.modeTip.left + 'px;' + (S.modeTip.up ? 'bottom:' + S.modeTip.bottom + 'px;' : 'top:' + S.modeTip.top + 'px;')) : 'display:none;',
+          tipOn:ev => { const b = ev.currentTarget.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, up = b.top > 130;
+            this.setState({ modeTip:{ id:r.id, left:Math.round(Math.max(8, Math.min(W - 80, b.left - 10))), top:Math.round(b.bottom + 6), bottom:Math.round(H - b.top + 6), up } }); },
+          tipOff:() => this.setState({ modeTip:null }),
+          tipHead:r.once ? L('单笔','Single') : L('多笔','Multiple'),
+
+          remLabel:L('剩 ','left ') + F(rem), remStyle:'color:' + (rem < 0 ? 'var(--red)' : 'var(--tx3)') });
+    });
+    const splitReal = Math.max(dispM, planTotal) > 0, splitBase = Math.max(dispM, planTotal, 1);
+    if (rem > 0) planSegs.push({ style:'width:' + Math.min(100, rem / splitBase * 100) + '%;background:rgba(45,212,167,.22)' });
+    const fixReal = M.netM > 0, fixBase = Math.max(M.netM, 1);
+    const fixSplit = [
+      { name:L('固定支出','Fixed costs'), v:M.fixedM, color:'var(--amber)' },
+      { name:dispM < 0 ? L('超支','Over') : L('剩余可支配','Disposable left'), v:Math.abs(dispM), color:dispM < 0 ? 'var(--pink)' : 'var(--blue)' },
+    ].filter(d => d.v > 0 && (fixReal || d.color === 'var(--amber)')).map(d => ({ name:d.name, color:d.color, fAmt:F(d.v),
+      pct:fixReal ? (d.v / fixBase * 100).toFixed(0) + '%' : '—',
+      style:'width:' + (fixReal ? Math.min(100, d.v / fixBase * 100) : 100) + '%;background:' + d.color }));
+    const envSplit = [
+      { name:L('消费','Spending'), v:S.plans.filter(r => r.cat === 'spend').reduce((a, r) => a + n(r.amount), 0), color:'var(--violet)' },
+      { name:L('储蓄','Saving'), v:S.plans.filter(r => r.cat === 'save').reduce((a, r) => a + n(r.amount), 0), color:'var(--cyan)' },
+      { name:L('投资','Investing'), v:S.plans.filter(r => r.cat === 'invest').reduce((a, r) => a + n(r.amount), 0), color:'var(--green)' },
+      { name:rem < 0 ? L('超配','Over-allocated') : L('自由支配','Unallocated'), v:Math.abs(rem), color:rem < 0 ? 'var(--pink)' : 'var(--lineH)' },
+    ].filter(d => d.v > 0).map(d => ({ name:d.name, color:d.color, fAmt:F(d.v),
+      pct:splitReal ? (d.v / splitBase * 100).toFixed(0) + '%' : '—',
+      style:'width:' + (splitReal ? Math.min(100, d.v / splitBase * 100) : 100) + '%;background:' + d.color }));
+
+    /* lump pools */
+    const lumpPools = S.incomes.filter(i => i.payout === 'lump').map(i => {
+      const lt = M.lumpTax[i.id] || { amt:n(i.amount), tax:0, net:n(i.amount), rate:0, fed:0, state:0, fica:0 };
+      const net = lt.net;
+      const rows = S.lumps.filter(l => l.src === i.id);
+      let r2 = net; const segs = [];
+      const out = rows.map(l => {
+        r2 -= n(l.amount);
+        return Object.assign({}, l, this.rowH('lumps', l),
+          { remLabel:L('剩 ','left ') + F(r2), remStyle:'color:' + (r2 < 0 ? 'var(--red)' : 'var(--tx3)') });
+      });
+      const pBase = Math.max(net, rows.reduce((a, l) => a + n(l.amount), 0), 1);
+      [ { name:L('消费','Spending'), v:rows.filter(l => l.cat === 'spend').reduce((a, l) => a + n(l.amount), 0), color:'var(--violet)' },
+        { name:L('储蓄','Saving'), v:rows.filter(l => l.cat === 'save').reduce((a, l) => a + n(l.amount), 0), color:'var(--cyan)' },
+        { name:L('投资','Investing'), v:rows.filter(l => l.cat === 'invest').reduce((a, l) => a + n(l.amount), 0), color:'var(--green)' },
+        { name:r2 < 0 ? L('超配','Over-allocated') : L('待分配','To allocate'), v:Math.abs(r2), color:r2 < 0 ? 'var(--pink)' : 'var(--lineH)' },
+      ].filter(d => d.v > 0).forEach(d => segs.push({ name:d.name, color:d.color, fAmt:F(d.v),
+        pct:(d.v / pBase * 100).toFixed(0) + '%',
+        style:'width:' + (d.v / pBase * 100) + '%;background:' + d.color }));
+      return { id:i.id, title:(i.name || L('单笔入账',' One-off')) + L(' · 到账后规划',' · plan after it lands'), fNet:F(net), rows:out, segs,
+               when:this.lumpMonth(i), whenLocked:!!i.payRef,
+               onWhen:e => this.upd('incomes', i.id, 'when', e.target.value),
+               repLabel:i.rep === 'yr' ? L('每年','Yearly') : L('一次性','One-off'),
+               repStyle:i.rep === 'yr' ? 'border:1px solid var(--blue);color:var(--blue)' : 'border:1px solid var(--line);color:var(--tx3)',
+               repTitle:i.payRef ? L('已绑定实收，月份取实收日期','Bound to actual pay — month comes from the paycheck date')
+                 : i.rep === 'yr' ? L('每年这个月重复一次（年终奖、RSU vest）· 点击改为一次性','Repeats this month every year (annual bonus, RSU vest) · click for one-off')
+                 : L('只在这个月到账一次 · 点击改为每年重复','Lands once in this month · click to repeat yearly'),
+               onRep:() => this.setState(s => ({ incomes:s.incomes.map(x => x.id === i.id
+                 ? Object.assign({}, x, { rep:x.rep === 'yr' ? 'once' : 'yr', when:x.when || this.lumpMonth(x) }) : x), carryFrom:null })),
+               taxNote:lt.net_basis
+                 ? (T.lmFromPay + L(' · 到账 ',' · received ') + F(lt.amt) + L(' · 已是税后，不再计税',' · already after tax'))
+                 : L('税前 ','Gross ') + F(lt.amt) + L(' − 税 ',' − tax ') + F(lt.tax) + L(' = 到手 ',' = net ') + F(lt.net)
+                 + L('　边际 ','　marginal ') + (lt.rate * 100).toFixed(1) + L('% ＝ 联邦 ','% ＝ federal ') + (lt.amt > 0 ? (lt.fed / lt.amt * 100).toFixed(1) : '0') + '%'
+                 + L(' ＋ 州 ',' ＋ state ') + (lt.amt > 0 ? (lt.state / lt.amt * 100).toFixed(2) : '0') + '%'
+                 + (M.stat.fica ? L(' ＋ FICA ',' ＋ FICA ') + (lt.amt > 0 ? (lt.fica / lt.amt * 100).toFixed(2) : '0') + '%' : L('（FICA 豁免）',' (FICA exempt)')),
+               fFlex:Math.abs(r2) < 0.5 ? L('已分配完','Fully allocated') : r2 < 0 ? '超配 ' + F(-r2) : F(r2),
+               flexLabel:Math.abs(r2) < 0.5 ? L('分配状态','Allocation') : r2 < 0 ? L('超出可分配','Over available') : L('待分配','To allocate'),
+               flexStyle:'color:' + (Math.abs(r2) < 0.5 ? 'var(--green)' : r2 < 0 ? 'var(--red)' : 'var(--blue)'),
+               addRow:() => this.setState(s => ({ lumps:s.lumps.concat({ id:this.uid(), src:i.id, name:'', amount:'', cat:'spend' }), carryFrom:null })),
+               onDel:() => this.setState(s => ({ incomes:s.incomes.filter(x => x.id !== i.id),
+                 lumps:s.lumps.filter(l => l.src !== i.id), carryFrom:null })) };
+    });
+
+    /* envelopes vs actual */
+    const fixOpen = mb ? !!(S.mOpen || {}).fixh : S.fixOpen !== false;
+    const selCat = S.selCat || null;
+
+    /* ---------- 项目 ---------- */
+    const projs = S.projects || [];
+    const PJPAL = ['var(--orange)', 'var(--cyan)', 'var(--gold)', 'var(--rose)', 'var(--violet2)', 'var(--teal)'];
+    const grp = k => { const q = this.pjParse(k); return q ? 'pj:' + q.pid : k; };
+    const pjColor = {}; projs.forEach((p, i) => { pjColor[p.id] = PJPAL[i % PJPAL.length]; });
+    const pjUsed = {}, pjSubUsed = {}, pjCnt = {};
+    S.entries.forEach(en => { const q = this.pjParse(en.env); if (!q) return;
+      const v = n(en.amount);
+      pjUsed[q.pid] = (pjUsed[q.pid] || 0) + v;
+      pjCnt[q.pid] = (pjCnt[q.pid] || 0) + 1;
+      const sk = q.pid + '|' + (q.sid || '');
+      pjSubUsed[sk] = (pjSubUsed[sk] || 0) + v; });
+    const todayISO = this.isoLocal();
+    const pjStat = p => p.closed ? L('已结项','Closed') : (p.start && todayISO < p.start) ? L('未开始','Upcoming') : (p.end && todayISO > p.end) ? L('已结束','Finished') : L('进行中','Active');
+    const pjRange = p => (p.start ? p.start.slice(5).replace('-', '/') : '—') + ' – ' + (p.end ? p.end.slice(5).replace('-', '/') : '—');
+    const pjIn = (p, d) => !!d && (!p.start || d >= p.start) && (!p.end || d <= p.end);
+    const envRows = S.plans.map(r => {
+      const lim = n(r.amount), used = actualByEnv[r.id] || 0;
+      const pct = lim > 0 ? used / lim * 100 : (used > 0 ? 100 : 0);
+      const paid = r.once && lim > 0 && used >= lim - 0.005 && used <= lim + 0.005;
+      const over = lim - used < -0.005;
+      /* 「确认」：任何已有支出、显示彩色的信封都可以确认，确认后变灰；之后有新支出（已用超过确认时的金额）会恢复颜色 */
+      const ackable = used > 0.005 && !paid;
+      /* 确认记在当月（ackMon）：信封复制到下个月时不会带着「已确认」过去；旧数据没有 ackMon 的只认超支确认 */
+      const acked = ackable && r.overAck != null && used <= n(r.overAck) + 0.005 && (r.ackMon === S.month || (r.ackMon == null && over));
+      const setAck = v => ev => { ev.stopPropagation(); this.setState(s => ({ plans:s.plans.map(x => x.id === r.id ? Object.assign({}, x, { overAck:v, ackMon:s.month }) : x) })); };
+      const col = acked ? 'rgba(143,161,189,.38)' : pct > 100.05 ? 'var(--red)' : r.once ? (paid ? 'rgba(143,161,189,.38)' : this.CAT[r.cat]) : pct > alert ? 'var(--amber)' : this.CAT[r.cat];
+      const on = selCat === r.id;
+      return { kind:'env', key:r.id, rn:paid ? null : lim - used, name:r.name || L('信封','Envelope'), usedLabel:F(used) + ' / ' + F(lim),
+        onceTag:r.once ? (paid ? L('已付清','Paid') : used > 0 && used < lim ? L('部分','Partial') : L('单笔','Single')) : '',
+        cntLabel:cntByEnv[r.id] ? cntByEnv[r.id] + L(' 笔','') : '',
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pct) + '%;background:' + col,
+        showPace:!r.once,
+        paceStyle:'position:absolute;top:0;bottom:0;left:' + (pacePct * 100).toFixed(1) + '%;width:2px;background:var(--pace)',
+        remLabel:paid ? '✓' : F(lim - used),
+        remStyle:'color:' + (acked ? 'var(--tx3)' : over ? 'var(--red)' : paid ? 'var(--tx3)' : 'var(--tx2)'),
+        ackBtn:ackable && !acked ? L('确认','OK') : '',
+        ackTip:L('确认后变灰显示；有新支出会恢复颜色','Mark as seen (turns grey); colour returns on new spending'),
+        onAck:setAck(Math.round(used * 100) / 100),
+        nameStyle:r.name ? '' : 'color:var(--tx3);font-weight:400;font-style:italic;',
+        rowStyle:'cursor:pointer;border-radius:7px;border-left-color:' + (on ? 'var(--blue);background:rgba(90,162,255,.14)' : 'transparent'),
+        nameStyle2:on ? 'color:var(--tx)' : '',
+        onRow:() => this.setState(s => ({ selCat:s.selCat === r.id ? null : r.id, selDay:null })) };
+    });
+    const freeUsed = actualByEnv['other'] || 0;
+    if (freeUsed > 0 || cntByEnv['other']) {
+      const onU = selCat === 'other';
+      envRows.push({ kind:'other', key:'other', name:L('未分类','Uncategorized'), usedLabel:F(freeUsed),
+        cntLabel:cntByEnv['other'] ? cntByEnv['other'] + L(' 笔','') : '',
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:100%;background:repeating-linear-gradient(135deg,rgba(143,161,189,.32) 0 6px,rgba(143,161,189,.14) 6px 12px)',
+        paceStyle:'',
+        remLabel:L('待归类 ›','Sort ›'), remStyle:'color:var(--amber)',
+        nameStyle:'color:var(--tx2)', nameStyle2:onU ? 'color:var(--tx)' : '',
+        rowStyle:'cursor:pointer;border-radius:7px;border-left-color:' + (onU ? 'var(--blue);background:rgba(90,162,255,.14)' : 'transparent'),
+        onRow:() => this.setState(s => ({ selCat:s.selCat === 'other' ? null : 'other', selDay:null })) });
+    }
+    const GRP = 'border-left:2px solid ';
+    const pjOpenMap = S.pjOpen || {};
+    const pjLive = projs.filter(p => !p.closed), pjShut = projs.filter(p => p.closed);
+    const ackOf = (o, used, lim, save) => {
+      const over = lim > 0 ? lim - used < -0.005 : false;
+      const acked = over && o.overAck != null && used <= n(o.overAck) + 0.005;
+      return { over, acked, ackBtn:over && !acked ? L('确认','OK') : '',
+        ackTip:L('确认超支，变灰显示；有新支出会再次变红','Acknowledge overspend; turns red again on new spending'),
+        onAck:ev => { ev.stopPropagation(); save(Math.round(used * 100) / 100); } };
+    };
+    const savePj = (pid, sid) => v => this.setState(s => ({ projects:s.projects.map(x => x.id !== pid ? x
+      : sid == null ? Object.assign({}, x, { overAck:v })
+      : Object.assign({}, x, { subs:(x.subs || []).map(y => y.id === sid ? Object.assign({}, y, { overAck:v }) : y) })) }));
+    pjLive.forEach(p => {
+      const bud = n(p.budget), used = pjUsed[p.id] || 0, col = pjColor[p.id];
+      const open = !mb && pjOpenMap[p.id] !== false;   /* 手机版点项目是看明细，不在列表里展开 */
+      const pct = bud > 0 ? used / bud * 100 : (used > 0 ? 100 : 0);
+      const pa = ackOf(p, used, bud, savePj(p.id));
+      envRows.push({ kind:'pj', key:'pj:' + p.id, rn:bud > 0 ? bud - used : null, name:p.name || L('项目','Project'), caret:'', caretStyle:'display:none',
+        ackBtn:pa.ackBtn, ackTip:pa.ackTip, onAck:pa.onAck,
+        cntLabel:(pjCnt[p.id] || 0) + L(' 笔',''),
+        usedLabel:F(used) + ' / ' + F(bud),
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pct) + '%;background:' + (pa.acked ? 'rgba(143,161,189,.38)' : pct > 100 ? 'var(--red)' : 'rgba(143,161,189,.42)'),
+        paceStyle:'', remLabel:F(bud - used) + '  ' + (open ? '▾' : '▸'),
+        remStyle:'color:' + (pa.acked ? 'var(--tx3)' : bud - used < 0 ? 'var(--red)' : 'var(--tx2)'),
+        nameStyle:'color:var(--tx2)', nameStyle2:'',
+        rowStyle:GRP + 'rgba(143,161,189,.4);background:rgba(143,161,189,.05);cursor:pointer;border-bottom:'
+          + (open ? 'none' : '1px solid var(--line2)') + ';border-radius:8px 8px ' + (open ? '0 0' : '8px 8px'),
+        onRow:() => this.setState(s => ({ pjOpen:Object.assign({}, s.pjOpen, { [p.id]:!(((s.pjOpen || {})[p.id]) !== false) }) })) });
+      if (!open) return;
+      const subs = (p.subs || []).map(sb => ({ id:sb.id, src:sb, name:sb.name || L('子项','Sub-item'), lim:n(sb.amount), used:pjSubUsed[p.id + '|' + sb.id] || 0 }));
+      const un = pjSubUsed[p.id + '|'] || 0;
+      if (un > 0) subs.push({ id:'', name:L('杂费','Misc'), lim:0, used:un });
+      subs.forEach((r, i) => {
+        const last = i === subs.length - 1, key = this.pjKey(p.id, r.id), on = selCat === key;
+        const pc = r.lim > 0 ? r.used / r.lim * 100 : (r.used > 0 ? 100 : 0);
+        const sa = r.src ? ackOf(r.src, r.used, r.lim, savePj(p.id, r.id)) : { acked:false, ackBtn:'' };
+        envRows.push({ name:r.name, usedLabel:F(r.used) + (r.lim > 0 ? ' / ' + F(r.lim) : ''), cntLabel:'',
+          ackBtn:sa.ackBtn, ackTip:sa.ackTip, onAck:sa.onAck,
+          fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pc) + '%;background:' + (sa.acked ? 'rgba(143,161,189,.38)' : pc > 100 ? 'var(--red)' : 'rgba(143,161,189,.2)'),
+          paceStyle:'', remLabel:r.lim > 0 ? F(r.lim - r.used) : '',
+          remStyle:'color:' + (sa.acked ? 'var(--tx3)' : r.lim > 0 && r.lim - r.used < 0 ? 'var(--red)' : 'var(--tx2)'),
+          nameStyle:'color:var(--tx2);font-weight:500;padding-left:13px', nameStyle2:on ? 'color:var(--tx)' : '',
+          rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (on ? 'rgba(90,162,255,.14)' : 'rgba(143,161,189,.03)')
+            + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
+            + (last ? '1px solid var(--line2)' : 'none') + (last ? ';border-radius:0 0 8px 8px' : ''),
+          onRow:() => this.setState(s => ({ selCat:s.selCat === key ? null : key, selDay:null })) });
+      });
+    });
+    if (pjShut.length){
+      const arcOpen = mb ? !!(S.mOpen || {}).arch : !!S.pjArcOpen;
+      const arcUsed = pjShut.reduce((a, p) => a + (pjUsed[p.id] || 0), 0);
+      const arcBud = pjShut.reduce((a, p) => a + n(p.budget), 0);
+      const arcCnt = pjShut.reduce((a, p) => a + (pjCnt[p.id] || 0), 0);
+      const ap = arcBud > 0 ? arcUsed / arcBud * 100 : (arcUsed > 0 ? 100 : 0);
+      envRows.push({ kind:'arch', name:L('已结项','Closed'), caret:'', caretStyle:'display:none',
+        cntLabel:pjShut.length + L(' 个','') + (arcCnt ? ' · ' + arcCnt + L(' 笔','') : ''),
+        usedLabel:F(arcUsed) + ' / ' + F(arcBud),
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, ap) + '%;background:rgba(143,161,189,.22)',
+        paceStyle:'', remLabel:arcOpen ? '▾' : '▸', remStyle:'color:var(--tx4);font-size:11px',
+        nameStyle:'color:var(--tx3)', nameStyle2:'',
+        rowStyle:GRP + 'rgba(143,161,189,.22);background:rgba(143,161,189,.03);cursor:pointer;border-bottom:'
+          + (arcOpen ? 'none' : '1px solid var(--line2)') + ';border-radius:8px 8px ' + (arcOpen ? '0 0' : '8px 8px'),
+        onRow:() => this.setState(s => ({ pjArcOpen:!s.pjArcOpen })) });
+      if (arcOpen) pjShut.forEach((p, i) => {
+        const bud = n(p.budget), used = pjUsed[p.id] || 0, last = i === pjShut.length - 1;
+        const key = 'pj:' + p.id, on = selCat === key;
+        const pc = bud > 0 ? used / bud * 100 : (used > 0 ? 100 : 0);
+        envRows.push({ kind:'arc', key, rn:bud > 0 ? bud - used : null, name:p.name || L('项目','Project'), cntLabel:(pjCnt[p.id] || 0) + L(' 笔',''),
+          usedLabel:F(used) + ' / ' + F(bud),
+          fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pc) + '%;background:rgba(143,161,189,.2)',
+          paceStyle:'', remLabel:F(bud - used), remStyle:'color:var(--tx4)',
+          nameStyle:'color:var(--tx3);font-weight:500;padding-left:13px', nameStyle2:on ? 'color:var(--tx)' : '',
+          rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (on ? 'var(--sel3)' : 'rgba(143,161,189,.03)')
+            + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
+            + (last ? '1px solid var(--line2)' : 'none') + (last ? ';border-radius:0 0 8px 8px' : ''),
+          onRow:() => this.setState(s => ({ selCat:s.selCat === key ? null : key, selDay:null })) });
+      });
+    }
+    const fixLive = S.fixed.filter(r => this.fixAmt(r, S.month) > 0 || (fixLogged[r.id] || 0) > 0);
+    const fixPct = M.fixedM > 0 ? fixLoggedTotal / M.fixedM * 100 : (fixLoggedTotal > 0 ? 100 : 0);
+    envRows.push({ kind:'fixh', name:L('固定支出','Fixed costs'), usedLabel:F(fixLoggedTotal) + ' / ' + F(M.fixedM),
+      cntLabel:fixLive.length + L(' 项',' items') + (fixCnt ? ' · ' + fixCnt + L(' 笔','') : ''),
+      fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, fixPct) + '%;background:' + (fixPct > 100 ? 'var(--red)' : 'rgba(143,161,189,.42)'),
+      paceStyle:'', remLabel:fixOpen ? '▾' : '▸', remStyle:'color:var(--tx3);font-size:11px',
+      nameStyle:'color:var(--tx2)', nameStyle2:'',
+      rowStyle:GRP + 'rgba(143,161,189,.4);background:rgba(143,161,189,.05);border-bottom:'
+        + (fixOpen ? 'none' : '1px solid var(--line2)') + ';border-radius:8px 8px '
+        + (fixOpen ? '0 0' : '8px 8px') + ';cursor:pointer',
+      onRow:() => this.setState(s => ({ fixOpen:s.fixOpen === false })) });
+    const fixAckOf = r => { const v = this.fixAmt(r, S.month), used = fixLogged[r.id] || 0, mk = S.month;
+      const o = { overAck:(r.overAck || {})[mk] };
+      return ackOf(o, used, v, val => this.setState(s => ({ fixed:s.fixed.map(x => x.id === r.id ? Object.assign({}, x, { overAck:Object.assign({}, x.overAck, { [mk]:val }) }) : x) }))); };
+    const fixAllAcked = fixLive.some(r => fixAckOf(r).over) && fixLive.every(r => { const a = fixAckOf(r); return !a.over || a.acked; });
+    if (fixAllAcked && fixPct > 100) { const g = envRows[envRows.length - 1]; g.fillStyle = g.fillStyle.replace('background:var(--red)', 'background:rgba(143,161,189,.42)'); }
+    if (fixOpen) fixLive.forEach((r, i) => {
+      const v = this.fixAmt(r, S.month), last = i === fixLive.length - 1;
+      const used = fixLogged[r.id] || 0, fpc = v > 0 ? used / v * 100 : (used > 0 ? 100 : 0);
+      const onF = selCat === fixKey(r.id), fa = fixAckOf(r);
+      envRows.push({ kind:'fix', key:fixKey(r.id), rn:used > 0 ? v - used : null, name:r.name || L('固定项','Fixed item'), usedLabel:F(used) + ' / ' + F(v), cntLabel:'',
+        ackBtn:fa.ackBtn, ackTip:fa.ackTip, onAck:fa.onAck,
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, fpc) + '%;background:' + (fa.acked ? 'rgba(143,161,189,.2)' : fpc > 100 ? 'rgba(255,107,107,.35)' : 'rgba(143,161,189,.2)'),
+        paceStyle:'',
+        remLabel:used > 0 ? F(v - used) : L('未记','—'),
+        remStyle:'color:' + (fa.acked ? 'var(--tx3)' : used > v + 0.5 ? 'var(--red)' : used > 0 ? 'var(--tx3)' : 'var(--tx4)'),
+        onRow:() => this.setState(s => ({ selCat:s.selCat === fixKey(r.id) ? null : fixKey(r.id), selDay:null })),
+        nameStyle:'color:var(--tx2);font-weight:500;padding-left:13px', nameStyle2:'',
+        rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (onF ? 'var(--sel3)' : 'rgba(143,161,189,.03)') + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
+          + (last ? '1px solid var(--line2)' : 'none') + (last ? ';border-radius:0 0 8px 8px' : '') });
+    });
+    envRows.forEach(r => { if (r.caret == null){ r.caret = ''; r.caretStyle = 'display:none'; } });
+
+    /* 本月流水：日历热力图 + 下钻 */
+    const PAL = ['var(--blue)', 'var(--violet)', 'var(--green)', 'var(--amber)', 'var(--rose)', 'var(--cyan)', 'var(--gold)', 'var(--tx2)'];
+    const envColor = { other:'var(--tx3)' };
+    S.fixed.forEach(r => { envColor['fix:' + r.id] = 'var(--amber)'; });
+    Object.keys(S.fixGone || {}).forEach(id => { envColor['fix:' + id] = 'var(--amber)'; });
+    S.plans.forEach((r, i) => { envColor[r.id] = PAL[i % PAL.length]; });
+    /* 其他月份规划里出现过、当月没有的信封：沿用最近一次的名字，颜色顺延 */
+    const histPlan = {};
+    Object.keys(S.hist || {}).sort().forEach(m => (((S.hist[m] || {}).plans) || []).forEach(r => { if (r && r.id) histPlan[r.id] = r; }));
+    let palI = S.plans.length;
+    Object.keys(histPlan).forEach(id => { if (envColor[id] == null) envColor[id] = PAL[(palI++) % PAL.length]; });
+    projs.forEach(p => { envColor['pj:' + p.id] = pjColor[p.id];
+      (p.subs || []).forEach(sb => { envColor[this.pjKey(p.id, sb.id)] = pjColor[p.id]; }); });
+    /* 跨月信封归属：同一 id = 同一信封（切月延续、改名都保留 id）；不同 id 但同名（忽略大小写和空格）也视为同一个，跨期视图里合并 */
+    const envMeta = {}, envLive = {};
+    Object.keys(S.planGone || {}).forEach(id => { envMeta[id] = { name:String(S.planGone[id] || '').trim(), m:'' }; });
+    const addMeta = (r, m) => { if (!r || !r.id) return; envLive[r.id] = 1; const o = envMeta[r.id] || {};
+      envMeta[r.id] = { name:String(r.name || '').trim() || o.name || '', m:(o.m && o.m > m) ? o.m : m }; };
+    Object.keys(S.hist || {}).sort().forEach(m => (((S.hist[m] || {}).plans) || []).forEach(r => addMeta(r, m)));
+    S.plans.forEach(r => addMeta(r, S.month));
+    const nameKey = s => s.toLowerCase().replace(/\s+/g, '');
+    const nowIds = {}; S.plans.forEach(r => { nowIds[r.id] = 1; });
+    const grpBest = {};
+    Object.keys(envMeta).forEach(id => { const mt = envMeta[id]; if (!mt.name) return;
+      const g = nameKey(mt.name), b = grpBest[g], now = !!nowIds[id];
+      if (!b || (now && !b.now) || (now === b.now && mt.m > b.m)) grpBest[g] = { id, m:mt.m, now }; });
+    const envCanon = {};
+    Object.keys(envMeta).forEach(id => { const mt = envMeta[id]; envCanon[id] = mt.name ? grpBest[nameKey(mt.name)].id : id; });
+    const canon = k => (k && envCanon[k]) || k || 'other';
+    Object.keys(envCanon).forEach(id => { if (envColor[envCanon[id]]) envColor[id] = envColor[envCanon[id]]; });
+const inSel = e => {
+      if (!selCat) return true;
+      const env = e.env || 'other';
+      if (selCat.indexOf('pj:') === 0 && selCat.split(':').length === 2){
+        const q = this.pjParse(env); return !!q && ('pj:' + q.pid) === selCat;
+      }
+      return canon(env) === canon(selCat);
+    };
+    const envName = k => {
+      if (typeof k === 'string' && k.slice(0, 4) === 'fix:'){
+        const r0 = S.fixed.find(x => x.id === k.slice(4));
+        const g0 = (S.fixGone || {})[k.slice(4)];
+        return (r0 && r0.name) ? r0.name : g0 ? g0 : L('固定支出','Fixed cost');
+      }
+      const q = this.pjParse(k);
+      if (q){ const P0 = projs.find(x => x.id === q.pid);
+        if (!P0) return L('已删项目','Deleted project');
+        const sb = q.sid ? (P0.subs || []).find(x => x.id === q.sid) : null;
+        return (P0.name || L('项目','Project')) + (sb ? ' · ' + (sb.name || L('子项','Sub-item')) : ''); }
+      return k === 'other' ? L('未分类','Uncategorized')
+        : ((S.plans.find(r => r.id === k) || {}).name || (envMeta[k] && envMeta[k].name ? envMeta[k].name + (envLive[k] ? '' : L('（已删）',' (deleted)')) : null) || (envMeta[k] ? L('未命名信封','Unnamed envelope') : L('已删除的信封','Deleted envelope'))); };
+    const dayTot = new Array(days).fill(0), dayItems = {};
+    monthEntries.forEach(e => {
+      const d = parseInt((e.date || '').slice(8), 10);
+      if (!(d >= 1 && d <= days)) return;
+      const v = n(e.amount), k = e.env || 'other';
+      dayTot[d - 1] += v;
+      (dayItems[d] = dayItems[d] || []).push({ k:envName(k), note:e.note || '', v:F(v), color:envColor[k] || 'var(--tx3)', env:k });
+    });
+    const maxDay = Math.max(1, ...dayTot);
+    const [cy, cm] = S.month.split('-').map(Number);
+    const lead = new Date(cy, cm - 1, 1).getDay();
+    const sel = S.selDay || 0;
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push({ style:'aspect-ratio:1;max-height:76px', dayStyle:'display:none', amtStyle:'display:none', day:'', fAmt:'' });
+    for (let d = 1; d <= days; d++) {
+      const t = dayTot[d - 1], on = sel === d, today = isCur && d === dayNow;
+      const alpha = t > 0 ? .12 + .68 * (t / maxDay) : 0;
+      const strong = t / maxDay > .55;
+      cells.push({
+        day:String(d), fAmt:t > 0 ? this.fmtK(t) : '',
+        style:'aspect-ratio:1;max-height:76px;min-height:40px;border-radius:8px;padding:5px 6px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;overflow:hidden;background:'
+          + (t > 0 ? 'rgba(90,162,255,' + alpha.toFixed(3) + ')' : 'rgba(143,161,189,.05)')
+          + ';border:1px solid ' + (on ? 'var(--blue)' : today ? 'rgba(255,255,255,.32)' : 'transparent')
+          + (on ? ';box-shadow:0 0 0 2px rgba(90,162,255,.25)' : ''),
+        dayStyle:'font-size:13px;font-weight:600;line-height:1;color:' + (strong ? 'rgba(255,255,255,.9)' : 'var(--tx2)'),
+        amtStyle:'font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:'
+          + (strong ? '#fff' : t > 0 ? 'var(--tx)' : 'transparent'),
+        onClick:() => this.setState(s => ({ selDay:s.selDay === d ? null : d, selCat:null })),
+      });
+    }
+    const spentDays = dayTot.filter(v => v > 0).length;
+    const topIdx = dayTot.indexOf(Math.max(...dayTot));
+    const catTot = {}, catCnt = {};
+    monthEntries.forEach(e => { const k = e.env || 'other'; catTot[k] = (catTot[k] || 0) + n(e.amount); catCnt[k] = (catCnt[k] || 0) + 1; });
+    const pickCat = k => () => this.setState({ selCat:k, selDay:null });
+    const HOV = 'background:rgba(90,162,255,.06)';
+    const selCatCur = selCat;
+    let panelTitle, panelSub, panelRows, backLabel = L('返回 ×','back ×'), hasSel = !!sel;
+    if (selCatCur) {
+      const selCat2 = selCatCur;
+      const histView = S.drillView === 'hist';
+      const pq = this.pjParse(selCat2), pp = pq ? (projs.find(x => x.id === pq.pid) || {}) : null;
+      const col = envColor[selCat2] || 'var(--tx3)';
+      const lim = pq
+        ? (pq.sid ? n((((pp.subs || []).find(x => x.id === pq.sid)) || {}).amount) : n(pp.budget))
+        : n((S.plans.find(r => r.id === selCat2) || {}).amount);
+      if (!histView) {
+        const mine = monthEntries.filter(inSel).slice().sort((A, B) => (B.date || '').localeCompare(A.date || ''));
+        const mxm = Math.max(1, ...mine.map(e => n(e.amount)));
+        const sum = mine.reduce((a, e) => a + n(e.amount), 0);
+        panelTitle = envName(selCat2) + ' · ' + S.month.replace('-', '/');
+        panelSub = mine.length
+          ? (mine.length + L(' 笔 · 合计 ',' entries · ') + F(sum) + (lim > 0 ? L(' / 额度 ',' / limit ') + F(lim) : ''))
+          : L('本月这个分类没有记录','Nothing in this category this month');
+        panelRows = mine.map(e => ({ k:(e.date || '').slice(5).replace('-', '/'), note:e.note || '',
+          v:F(n(e.amount)), color:col, trackStyle:'',
+          barStyle:'height:100%;width:' + (n(e.amount) / mxm * 100).toFixed(1) + '%;background:' + col,
+          rowStyle:'', hoverStyle:'', onClick:undefined }));
+      } else {
+        const km = Math.min(Math.max(n(P.trendMonths) || 6, 3), 12);
+        const ms = []; for (let q = km - 1; q >= 0; q--) ms.push(this.shiftMonth(S.month, -q));
+        const vals = ms.map(m => S.entries.filter(e => (e.date || '').slice(0, 7) === m && inSel(e))
+          .reduce((s2, e) => s2 + n(e.amount), 0));
+        const mx = Math.max(1, ...vals);
+        panelTitle = envName(selCat2) + L(' · 近 ',' · last ') + km + L(' 个月',' mo');
+        panelSub = L('月均 ','Average ') + F(vals.reduce((s2, v) => s2 + v, 0) / km)
+          + (lim > 0 ? L(' · 额度 ',' · limit ') + F(lim) + L('/月','/mo') : L(' · 无额度',' · no limit'));
+        panelRows = ms.map((m, i) => ({ k:m.slice(2).replace('-', '/'), note:lim > 0 ? (vals[i] > lim ? L('超 ','over ') + F(vals[i] - lim) : L('剩 ','left ') + F(lim - vals[i])) : '',
+          v:F(vals[i]), color:col, trackStyle:'', barStyle:'height:100%;width:' + (vals[i] / mx * 100).toFixed(1) + '%;background:' + col,
+          rowStyle:'', hoverStyle:'', onClick:undefined }));
+      }
+      hasSel = true;
+    } else if (sel) {
+      const dCat = {}, dCnt = {}, dNotes = {}, dList = {};
+      monthEntries.forEach(e => {
+        if (parseInt((e.date || '').slice(8), 10) !== sel) return;
+        const k = e.env || 'other';
+        dCat[k] = (dCat[k] || 0) + n(e.amount); dCnt[k] = (dCnt[k] || 0) + 1;
+        (dList[k] = dList[k] || []).push(e);
+        if (e.note) (dNotes[k] = dNotes[k] || []).push(e.note);
+      });
+      const dOpen = S.dayOpen || {};
+      const ks = Object.keys(dCat).sort((x, y) => dCat[y] - dCat[x]);
+      const mxd = Math.max(1, ...ks.map(k => dCat[k]));
+      const cnt = (dayItems[sel] || []).length;
+      panelTitle = S.month.slice(5) + '/' + String(sel).padStart(2, '0') + ' · ' + F(dayTot[sel - 1] || 0);
+      panelSub = cnt ? ks.length + L(' 类 · ',' categories · ') + cnt + L(' 笔 · 当天各类消费对比',' entries · by category') : L('这天没有记录','Nothing recorded that day');
+      panelRows = [];
+      ks.forEach(k => {
+        const multi = dCnt[k] > 1, open = multi && !!dOpen[k], col = envColor[k] || 'var(--tx3)';
+        panelRows.push({ k:envName(k),
+          note:multi ? (dCnt[k] + L(' 笔','') + (open ? '' : (dNotes[k] ? ' · ' + dNotes[k].join('、') : '')) + (open ? '  ▾' : '  ▸')) : (dNotes[k] ? dNotes[k].join('、') : ''),
+          v:F(dCat[k]), color:col, trackStyle:'',
+          barStyle:'height:100%;width:' + (dCat[k] / mxd * 100).toFixed(1) + '%;background:' + col,
+          rowStyle:(multi ? 'cursor:pointer;' : '') + (open ? 'border-bottom:none;' : ''), hoverStyle:multi ? HOV : '',
+          onClick:multi ? () => this.setState(s => ({ dayOpen:Object.assign({}, s.dayOpen, { [k]:!(s.dayOpen || {})[k] }) })) : undefined });
+        if (open) dList[k].slice().sort((A, B) => n(B.amount) - n(A.amount)).forEach((e, j, arr) => panelRows.push({
+          k:e.note || L('（无备注）','(no note)'), note:'', v:F(n(e.amount)), color:col, dotStyle:'opacity:0',
+          kStyle:'font-size:12px;color:var(--tx3);padding-left:4px', vStyle:'font-size:12px;font-weight:600;color:var(--tx2)',
+          trackStyle:'visibility:hidden', barStyle:'',
+          rowStyle:'padding:3px 0;' + (j < arr.length - 1 ? 'border-bottom:none;' : ''), hoverStyle:'', onClick:undefined }));
+      });
+      if (!panelRows.length) panelRows = [{ k:L('这天没有记录','Nothing recorded that day'), note:'', v:'$0', color:'var(--tx3)', trackStyle:'display:none', barStyle:'', rowStyle:'', hoverStyle:'' }];
+    } else {
+      panelTitle = L('点击分类或日期了解支出详情','Pick a category or a day for detail');
+      panelSub = '';
+      panelRows = [];
+    }
+    const rngOn = !!(selCat && S.selRange && S.selRange.k === selCat && S.selRange.from && S.selRange.to);
+    const rngFrom = rngOn ? S.selRange.from : '', rngTo = rngOn ? S.selRange.to : '';
+    const sq = String(S.sq || '').trim().toLowerCase(), srOn = !!sq && S.flowView !== 'chart', srAll = srOn && !!S.sqAll;
+    const sqTerms = sq.split(/\s+/).filter(Boolean);
+    const srMatch = e => { const amt = n(e.amount), d = e.date || '';
+      const hay = [e.note || '', envName(e.env || 'other'), d, d.slice(5).replace('-', '/'), d.slice(0, 7).replace('-', '/')].join(' ').toLowerCase();
+      return sqTerms.every(t => /^[$]?\d+(\.\d*)?$/.test(t)
+        ? (String(amt).indexOf(t.replace('$', '')) === 0 || amt.toFixed(2).indexOf(t.replace('$', '')) === 0 || hay.indexOf(t) >= 0)
+        : hay.indexOf(t) >= 0); };
+    const baseEnts = (srAll ? S.entries : rngOn ? S.entries.filter(e => { const m = (e.date || '').slice(0, 7); return m >= rngFrom && m <= rngTo; }) : monthEntries)
+      .filter(e => inSel(e) && (!srOn || srMatch(e))).map((e, i) => ({ e, i })).sort((A, B) => (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(x => x.e);
+    const selPid = selCat && selCat.indexOf('pj:') === 0 && selCat.split(':').length === 2 ? selCat.slice(3) : null;
+    const subSel = selPid && S.selSub && S.selSub.p === selPid ? S.selSub.s : null;
+    const sidOf = e => ((this.pjParse(e.env) || {}).sid || '');
+    const listEnts = subSel == null ? baseEnts : baseEnts.filter(e => sidOf(e) === subSel);
+    const selIsEnv = !!selCat && selCat !== 'other' && selCat.indexOf('pj:') !== 0 && selCat.indexOf('fix:') !== 0;
+    const bulkShow = !!selCat && listEnts.length > 0 && (selCat === 'other' || (selIsEnv && !envLive[canon(selCat)]));
+    const subChips = [];
+    if (selPid){
+      const P0 = projs.find(x => x.id === selPid) || {}, cnt = {};
+      baseEnts.forEach(e => { const s0 = sidOf(e); cnt[s0] = (cnt[s0] || 0) + 1; });
+      const ON = 'display:flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid var(--focus);background:rgba(90,162,255,.16);color:var(--tx);font-weight:600';
+      const OFF = 'display:flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid var(--line);color:var(--tx2)';
+      const mk = (s0, label, c) => ({ label, cnt:String(c), style:subSel === s0 ? ON : OFF,
+        pick:() => this.setState(st => ({ selSub:(st.selSub && st.selSub.p === selPid && st.selSub.s === s0) || s0 == null ? null : { p:selPid, s:s0 } })) });
+      subChips.push(mk(null, L('全部','All'), baseEnts.length));
+      (P0.subs || []).forEach(sb => { if (cnt[sb.id]) subChips.push(mk(sb.id, sb.name || L('子项','Sub-item'), cnt[sb.id])); });
+      if (cnt['']) subChips.push(mk('', L('杂费','Misc'), cnt['']));
+      if (subSel == null) subChips[0].style = ON;
+    }
+    const listMonSum = {}; listEnts.forEach(e => { const m = (e.date || '').slice(0, 7); listMonSum[m] = (listMonSum[m] || 0) + n(e.amount); });
+    const listMonCnt = {}; listEnts.forEach(e => { const m = (e.date || '').slice(0, 7); listMonCnt[m] = (listMonCnt[m] || 0) + 1; });
+    const rngMons = Object.keys(listMonSum).length;
+    const rngView = rngOn ? (srOn ? 'all' : (S.selRange.view || (rngMons > 1 ? 'months' : 'all'))) : null;
+    const rngSort = S.rngSort === 'amt' ? 'amt' : 'date';
+    let shownEnts = listEnts;
+    if (rngOn){
+      if (rngView === 'months') shownEnts = [];
+      else if (rngView !== 'all') shownEnts = listEnts.filter(e => (e.date || '').slice(0, 7) === rngView);
+      if (rngView !== 'months' && rngSort === 'amt') shownEnts = shownEnts.slice().sort((A, B) => n(B.amount) - n(A.amount));
+    }
+    const setRngView = v => () => this.setState(s => ({ selRange:Object.assign({}, s.selRange, { view:v }) }));
+    const rngMonKeys = Object.keys(listMonSum).sort();
+    const rngMonMax = Math.max(1, ...rngMonKeys.map(m => listMonSum[m]));
+    const rngTotal = listEnts.reduce((a, e) => a + n(e.amount), 0);
+    const rngCol = envColor[canon(selCat)] || 'var(--blue)';
+    const rngMonthRows = rngMonKeys.map(m => ({ label:m.replace('-', ' / '), cnt:listMonCnt[m] + L(' 笔',''), sum:F(listMonSum[m]),
+      barStyle:'height:100%;border-radius:3px;width:' + (listMonSum[m] / rngMonMax * 100).toFixed(1) + '%;background:' + rngCol,
+      rowStyle:'display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid var(--line2)',
+      go:setRngView(m) }));
+    const cal = { head:(E ? ['S','M','T','W','T','F','S'] : ['日','一','二','三','四','五','六']), cells, panelTitle, panelSub, panelRows,
+      noRows:panelRows.length === 0, hasSel, backLabel, clearSel:() => this.setState(s => s.selCat ? { selCat:null } : { selDay:null }) };
+
+    /* trend + cumulative */
+    const nm = Math.min(Math.max(n(P.trendMonths) || 6, 3), 12);
+    const months = []; for (let k = nm - 1; k >= 0; k--) months.push(this.shiftMonth(S.month, -k));
+    const spendBy = m => S.entries.filter(e => (e.date || '').slice(0, 7) === m).reduce((a, e) => a + n(e.amount), 0);
+    const outs = months.map(m => spendBy(m));
+    const ins = months.map(mk => M.payByMonth[mk] || 0);
+    const nets = months.map((m, i) => ins[i] - outs[i]);
+    const labels = months.map(m => m.slice(2).replace('-', '/'));
+    const trend = this.mkLine([
+      { name:L('到手','Income'), color:'var(--blue)', vals:ins },
+      { name:L('支出','Spending'), color:'var(--amber)', vals:outs },
+      { name:L('结余','Net'), color:'var(--green)', vals:nets } ], labels);
+    let acc = 0; const cumCash = nets.map(v => (acc += v));
+    const monthlyInto = M.intoAcct / 12;
+    let acc2 = 0; const cumInto = months.map(() => (acc2 += monthlyInto));
+    const cum = this.mkLine([
+      { name:L('累计现金结余','Cumulative net cash'), color:'var(--green)', vals:cumCash, area:'rgba(45,212,167,.12)' },
+      { name:L('累计账户投入（401k/HSA/ESPP/match）','Cumulative into accounts (401k/HSA/ESPP/match)'), color:'var(--violet)', vals:cumInto } ], labels);
+
+    /* month pace */
+    const byDay = new Array(days).fill(0);
+    monthEntries.forEach(e => { const d = parseInt((e.date || '').slice(8), 10); if (d >= 1 && d <= days) byDay[d - 1] += n(e.amount); });
+    let c = 0; const cumSpend = []; for (let i = 0; i < dayNow; i++){ c += byDay[i]; cumSpend.push(c); }
+    const paceLine = []; for (let i = 0; i < days; i++) paceLine.push(planTotal * (i + 1) / days);
+    const dayLabels = []; for (let i = 1; i <= days; i++) dayLabels.push(String(i));
+    const pace = this.mkLine([
+      { name:L('实际累计','Actual to date'), color:'var(--amber)', vals:cumSpend, w:2.4 },
+      { name:L('规划配速','Planned pace'), color:'var(--blue)', vals:paceLine, w:1.5, dash:'4 4' } ], dayLabels, days);
+
+    /* ---- 可选图表 ---- */
+    const PALC = ['var(--blue)', 'var(--violet)', 'var(--green)', 'var(--amber)', 'var(--rose)', 'var(--cyan)', 'var(--gold)', 'var(--tx2)'];
+    const catSeen = {};
+    const catMeta = S.plans.map((r, i) => ({ k:canon(r.id), name:envName(canon(r.id)), color:PALC[i % PALC.length] }))
+      .concat(Object.keys(envMeta).filter(id => !nowIds[id]).map(id => ({ k:canon(id), name:envName(canon(id)), color:envColor[canon(id)] })))
+      .filter(c => catSeen[c.k] ? false : (catSeen[c.k] = 1))
+      .concat([{ k:'other', name:L('未分类','Uncategorized'), color:'var(--tx3)' }])
+      .concat(projs.map(p => ({ k:'pj:' + p.id, name:(p.name || L('项目','Project')) + L('（项目）',' (project)'), color:pjColor[p.id] })));
+    const stackRaw = months.map(m => {
+      const by = {}; let tot = 0;
+      S.entries.forEach(e => { if ((e.date || '').slice(0, 7) === m){ const k = canon(grp(e.env || 'other')), v = n(e.amount); by[k] = (by[k] || 0) + v; tot += v; } });
+      return { m, by, tot };
+    });
+    const stackMax = Math.max(1, ...stackRaw.map(d => d.tot));
+    const stackCols = stackRaw.map(d => ({ label:d.m.slice(2).replace('-', '/'), fTot:d.tot > 0 ? this.fmtK(d.tot) : '',
+      colStyle:'height:' + Math.max(1.5, d.tot / stackMax * 100).toFixed(1) + '%;display:flex;flex-direction:column;border-radius:5px;overflow:hidden;background:var(--inset)',
+      segs:catMeta.filter(c => (d.by[c.k] || 0) > 0).map(c => ({ style:'flex:' + d.by[c.k] + ' 1 0;min-height:1px;background:' + c.color })) }));
+    const stackSum = stackRaw.reduce((a, d) => a + d.tot, 0), stackAll = Math.max(1, stackSum);
+    const stackLegend = catMeta.map(c => { const v = stackRaw.reduce((a, d) => a + (d.by[c.k] || 0), 0);
+      return { name:c.name, color:c.color, v, fAmt:F(v), pct:(v / stackAll * 100).toFixed(0) + '%' }; })
+      .filter(l => l.v > 0).sort((a, b) => b.v - a.v);
+    const stackNote = months.length + L(' 个月 · 合计 ',' months · total ') + F(stackSum) + L(' · 不含固定支出',' · excludes fixed costs');
+
+    const vsMax = Math.max(1, ...S.plans.map(r => Math.max(n(r.amount), actualByEnv[r.id] || 0)));
+    const vsRows = S.plans.map((r, i) => {
+      const lim = n(r.amount), used = actualByEnv[r.id] || 0, d = lim - used;
+      return { name:r.name || L('信封','Envelope'),
+        planStyle:'height:7px;border-radius:4px;background:var(--lineH);width:' + Math.max(0, lim / vsMax * 100).toFixed(1) + '%',
+        actStyle:'height:7px;border-radius:4px;background:' + (used > lim ? 'var(--pink)' : PALC[i % PALC.length]) + ';width:' + Math.max(0, Math.min(100, used / vsMax * 100)).toFixed(1) + '%',
+        diffLabel:(d < 0 ? L('超 ','over ') : L('余 ','left ')) + F(Math.abs(d)),
+        diffStyle:'color:' + (d < 0 ? 'var(--red)' : 'var(--tx2)') };
+    });
+    const vsNote = S.month.replace('-', ' / ') + L(' · 上条为规划额度，下条为实际支出',' · top bar = planned, bottom = actual');
+
+    const srVals = months.map((m, i) => ins[i] > 0 ? (ins[i] - outs[i]) / ins[i] * 100 : 0);
+    const srAvg = srVals.reduce((a, b) => a + b, 0) / Math.max(1, srVals.length);
+    const sr = this.mkLine([
+      { name:L('月度储蓄率','Monthly savings rate'), color:'var(--green)', vals:srVals, w:2.4 },
+      { name:L('区间平均 ','Average ') + srAvg.toFixed(0) + '%', color:'var(--blue)', vals:months.map(() => srAvg), w:1.5, dash:'4 4' } ],
+      labels, 0, v => v.toFixed(0) + '%');
+
+    const dowNames = E ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] : ['周日','周一','周二','周三','周四','周五','周六'];
+    const dowFrom = this.shiftMonth(S.month, -2);
+    const dowAgg = new Array(7).fill(0), dowCnt = new Array(7).fill(0);
+    S.entries.forEach(e => {
+      const ds = e.date || '', mm = ds.slice(0, 7);
+      if (mm >= dowFrom && mm <= S.month){ const w = new Date(ds + 'T00:00:00').getDay();
+        if (w >= 0 && w <= 6){ dowAgg[w] += n(e.amount); dowCnt[w]++; } }
+    });
+    const dowTot = Math.max(1, dowAgg.reduce((a, b) => a + b, 0)), dowPeak = Math.max(...dowAgg);
+    const dowRows = dowNames.map((nm2, i) => ({ name:nm2, fAmt:F(dowAgg[i]),
+      pct:(dowAgg[i] / dowTot * 100).toFixed(0) + '%',
+      cnt:dowCnt[i] ? dowCnt[i] + L(' 笔','') : '',
+      barStyle:'height:9px;border-radius:5px;width:' + Math.max(0, dowAgg[i] / Math.max(1, dowPeak) * 100).toFixed(1)
+        + '%;background:' + (dowAgg[i] > 0 && dowAgg[i] === dowPeak ? 'var(--amber)' : 'var(--violet)') }));
+    const dowNote = L('近 3 个月 · 共 ','Last 3 months · ') + dowCnt.reduce((a, b) => a + b, 0) + L(' 笔 · 橙色为最高',' entries · orange = highest');
+
+    /* 交互图 1：涨薪敏感度 */
+    const pctMode = (S.pretax || {}).mode === 'pct';
+    const wiSteps = []; for (let d = -20; d <= 60; d += 5) wiSteps.push(d);
+    const wiIdx = Math.min(wiSteps.length - 1, Math.max(0, S.wiIdx == null ? wiSteps.indexOf(0) : n(S.wiIdx)));
+    const wiAt = d => {
+      const k = 1 + d / 100, sal = M.salary * k;
+      const d401 = pctMode ? Math.min(M.t401 * k, this.C.L401) : M.t401;
+      const dRoth = pctMode ? M.roth * k : M.roth, dEspp = M.espp * k;
+      const t = M.taxOn(sal, { t401:d401 });
+      return { d, sal, tax:t.total, net:sal - d401 - dRoth - M.hsa - M.fsa - dEspp - t.total };
+    };
+    const wiPts = wiSteps.map(wiAt), wiPick = wiPts[wiIdx], wiCur = wiPts[wiSteps.indexOf(0)];
+    const wiPrev = wiIdx > 0 ? wiPts[wiIdx - 1] : null;
+    const wiMarg = wiPrev && wiPick.sal - wiPrev.sal > 0 ? (wiPick.tax - wiPrev.tax) / (wiPick.sal - wiPrev.sal) * 100 : 0;
+    const wi = this.mkLine([{ name:L('到手现金 / 月','Net cash / mo'), color:'var(--blue)', vals:wiPts.map(p => p.net / 12), w:2.4, dots:true, selIdx:wiIdx }],
+      wiSteps.map(d => (d > 0 ? '+' : '') + d + '%'), 0);
+    const wiDM = wiPick.net / 12 - wiCur.net / 12;
+    const wiRows = [
+      { k:L('税前年薪','Gross salary'), v:F(wiPick.sal), note:(wiSteps[wiIdx] > 0 ? '+' : '') + wiSteps[wiIdx] + '%', color:'var(--tx2)' },
+      { k:L('到手现金 / 月','Net cash / mo'), v:F(wiPick.net / 12), note:(wiDM >= 0 ? '+' : '−') + F(Math.abs(wiDM)), color:'var(--blue)' },
+      { k:L('这一段的边际税率','Marginal rate here'), v:wiMarg.toFixed(1) + '%', note:L('联邦 + 州 + FICA','Federal + state + FICA'), color:'var(--red)' }];
+    const wiNote = L('拖滑块看涨薪后的到手 · 基准年薪 ','Drag to model a raise · base salary ') + F(M.salary);
+    const wiOn = e => { const v = parseInt(e.target.value, 10); if (isFinite(v)) this.setState({ wiIdx:v }); };
+
+    /* 交互图 2：401(k) 供款率 */
+    const p2 = S.pretax || {};
+    const kSteps = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+    const kAt = pc => {
+      const sal = M.salary, d401 = Math.min(sal * pc / 100, this.C.L401);
+      const mt = sal * Math.min(pc, n(p2.matchCap)) / 100 * (n(p2.matchRate) / 100) * Math.min(Math.max(n(p2.vest), 0), 100) / 100;
+      const t = M.taxOn(sal, { t401:d401 });
+      return { pc, net:sal - d401 - M.roth - M.hsa - M.fsa - M.espp - t.total, acct:d401 + mt, match:mt };
+    };
+    const kPts = kSteps.map(kAt);
+    const kTots = kPts.map(p => (p.net + p.acct) / 12);
+    const kHi = Math.max(...kTots), kLo = Math.min(...kTots);
+    const kFloor = Math.max(0, kLo - (kHi - kLo) * .9);
+    const kRange = Math.max(1, kHi - kFloor);
+    const kCurPc = pctMode ? n(p2.t401) : (M.salary > 0 ? M.t401 / M.salary * 100 : 0);
+    const kNear = v => kSteps.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a, kSteps[0]);
+    const kSel = S.kSel == null ? kNear(kCurPc) : n(S.kSel);
+    const kPick = kPts.find(p => p.pc === kSel) || kPts[0], kBase = kPts.find(p => p.pc === kNear(kCurPc)) || kPts[0];
+    const kCols = kPts.map((p, i) => { const on = p.pc === kSel, isCur = p.pc === kNear(kCurPc);
+      return { label:p.pc + '%',
+        wrapStyle:'flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;height:100%;cursor:pointer;padding:3px 2px;border-radius:7px;background:' + (on ? 'rgba(90,162,255,.10)' : 'transparent'),
+        hoverStyle:'background:rgba(90,162,255,.06)',
+        barStyle:'height:' + Math.max(1.5, (kTots[i] - kFloor) / kRange * 100).toFixed(1) + '%;border-radius:4px;background:' + (on ? 'var(--green)' : 'rgba(45,212,167,.38)'),
+        labelStyle:'font-size:10.5px;text-align:center;font-variant-numeric:tabular-nums;color:' + (on ? 'var(--tx)' : isCur ? 'var(--tx2)' : 'var(--tx3)'),
+        onClick:() => this.setState({ kSel:p.pc }) }; });
+    const kD = (a, b) => (a - b >= 0 ? '+' : '−') + F(Math.abs(a - b));
+    const kRows = [
+      { k:L('到手现金 / 月','Net cash / mo'), v:F(kPick.net / 12), note:kD(kPick.net / 12, kBase.net / 12), color:'var(--blue)' },
+      { k:L('进入账户 / 月（含 match）','Into accounts / mo (incl. match)'), v:F(kPick.acct / 12), note:kD(kPick.acct / 12, kBase.acct / 12), color:'var(--violet)' },
+      { k:L('合计 / 月','Total / mo'), v:F((kPick.net + kPick.acct) / 12), note:kD((kPick.net + kPick.acct) / 12, (kBase.net + kBase.acct) / 12), color:'var(--green)' }];
+    const kNote = L('柱高为合计（到手 + 进入账户）/ 月 · 纵轴非零起点 · 当前 ','Bar = total (net + into accounts) / mo · axis not zero-based · now ') + kCurPc.toFixed(0) + L('% · match 封顶 ','% · match cap ') + n(p2.matchCap) + '%';
+    const kLegend = [{ name:L('点柱子看该供款率下的拆分','Click a bar to see the split at that rate'), color:'var(--green)' }];
+
+    /* 交互图 3：联邦税档阶梯 */
+    const fedTaxable = Math.max(0, M.gross - M.t401 - M.hsa - M.fsa - M.exempt - M.fedSd);
+    let brLo = 0, brRest = fedTaxable;
+    const brRaw = this.C.FED.map(([wd, rt]) => {
+      const inb = Math.max(0, Math.min(brRest, wd)); brRest -= inb;
+      const r = { lo:brLo, hi:isFinite(wd) ? brLo + wd : Infinity, cap:wd, rate:rt, amt:inb, tax:inb * rt };
+      brLo = r.hi; return r;
+    });
+    let brLast = 0; brRaw.forEach((b, i) => { if (b.amt > 0) brLast = i; });
+    const brSel = S.brSel == null ? brLast : Math.min(brRaw.length - 1, Math.max(0, n(S.brSel)));
+    const BRC = ['var(--green)', 'var(--cyan)', 'var(--blue)', 'var(--violet)', 'var(--amber)', 'var(--orange)', 'var(--red)'];
+    const brRows = brRaw.map((b, i) => {
+      const cap = isFinite(b.cap) ? b.cap : Math.max(b.amt, 1), on = i === brSel;
+      return { name:(b.rate * 100).toFixed(0) + '%',
+        range:this.fmtK(b.lo) + (isFinite(b.hi) ? ' – ' + this.fmtK(b.hi) : L(' 以上',' and up')),
+        fAmt:b.amt > 0 ? F(b.amt) : '—',
+        rowStyle:'display:grid;grid-template-columns:40px minmax(0,1fr) clamp(60px,16%,86px);gap:10px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer;background:' + (on ? 'rgba(90,162,255,.10)' : 'transparent'),
+        hoverStyle:'background:rgba(90,162,255,.06)',
+        barStyle:'height:9px;border-radius:5px;width:' + Math.max(0, Math.min(100, b.amt / cap * 100)).toFixed(1) + '%;background:' + BRC[i % BRC.length] + (on ? '' : ';opacity:.5'),
+        nameStyle:'font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:' + (on ? 'var(--tx)' : 'var(--tx2)'),
+        rangeStyle:'font-size:10.5px;color:var(--tx3);font-variant-numeric:tabular-nums;margin-bottom:4px',
+        onClick:() => this.setState({ brSel:i }) };
+    });
+    const brPick = brRaw[brSel];
+    const brDetail = brPick.amt > 0
+      ? F(brPick.amt) + L(' 落在这一档 → 该档联邦税 ',' falls in this bracket → federal tax ') + F(brPick.tax) + L('（占联邦税 ',' (') + (M.fed > 0 ? (brPick.tax / M.fed * 100).toFixed(0) : '0') + L('%）','% of federal tax)')
+      : L('还没用到这一档 · 应税收入需超过 ','Not reached yet · taxable income must exceed ') + this.fmtK(brPick.lo);
+    const brNote = L('联邦应税 ','Federal taxable ') + F(fedTaxable) + L(' · 边际档 ',' · marginal ') + (brRaw[brLast].rate * 100).toFixed(0) + L('% · 点一档看明细','% · click a bracket');
+
+    /* 交互图 4：消费热力图 */
+    const HW = 12;
+    const [hy0, hm0] = S.month.split('-').map(Number);
+    const hEnd = new Date(Date.UTC(hy0, hm0 - 1, this.daysIn(S.month)));
+    hEnd.setUTCDate(hEnd.getUTCDate() + (6 - hEnd.getUTCDay()));
+    const hStart = new Date(hEnd); hStart.setUTCDate(hEnd.getUTCDate() - (HW * 7 - 1));
+    const byDate = {}, cntDate = {};
+    S.entries.forEach(e => { const d = e.date || ''; if (d){ byDate[d] = (byDate[d] || 0) + n(e.amount); cntDate[d] = (cntDate[d] || 0) + 1; } });
+    const hKeys = [];
+    for (let i = 0; i < HW * 7; i++){ const d = new Date(hStart); d.setUTCDate(hStart.getUTCDate() + i); hKeys.push(d.toISOString().slice(0, 10)); }
+    const hVals = hKeys.map(k => byDate[k] || 0);
+    const hMax = Math.max(0, ...hVals), heatTot = hVals.reduce((a, b) => a + b, 0);
+    const heatSel = S.heatSel || null;
+    const heatRows = (E ? ['S','M','T','W','T','F','S'] : ['日','一','二','三','四','五','六']).map((nm3, dw) => ({ name:nm3,
+      cells:Array.from({ length:HW }).map((_, wk) => {
+        const k = hKeys[wk * 7 + dw], v = byDate[k] || 0, on = heatSel === k;
+        const a = hMax > 0 ? v / hMax : 0;
+        return { style:'aspect-ratio:1;border-radius:4px;cursor:pointer;background:'
+            + (v > 0 ? 'rgba(90,162,255,' + (.16 + a * .74).toFixed(3) + ')' : 'rgba(143,161,189,.06)')
+            + ';border:1px solid ' + (on ? 'var(--blue)' : 'transparent'),
+          hoverStyle:'border-color:var(--lineH)',
+          onClick:() => this.setState(s => ({ heatSel:s.heatSel === k ? null : k })) };
+      }) }));
+    const heatLabels = Array.from({ length:HW }).map((_, wk) => { const d = hKeys[wk * 7];
+      return { label:parseInt(d.slice(8), 10) <= 7 ? (E ? this.MON[parseInt(d.slice(5, 7), 10) - 1] : parseInt(d.slice(5, 7), 10)) + (E ? '' : '月') : '' }; });
+    const hEnts = heatSel ? S.entries.filter(e => e.date === heatSel) : [];
+    const heatDetail = heatSel
+      ? heatSel.slice(5).replace('-', '/') + ' · ' + F(byDate[heatSel] || 0)
+        + (hEnts.length ? ' · ' + hEnts.length + L(' 笔 · ',' entries · ') + hEnts.map(e => envName(e.env || 'other')).filter((x, i, ar) => ar.indexOf(x) === i).join('、') : L(' · 这天没有记录',' · nothing that day'))
+      : L('点格子看某天 · 颜色越亮花得越多','Click a cell for that day · brighter = more spent');
+    const heatNote = L('近 ','Last ') + HW + L(' 周 · 合计 ',' weeks · total ') + F(heatTot) + L(' · 日均 ',' · daily avg ') + F(heatTot / (HW * 7));
+
+    const CK = ['sk','wf','tmP','tmA','bal','trend','cum','pb','pace','span','tax','stack','vs','sr','dow','heat','wi','k401','br','imp'];
+    const CN = E ? ['Money flow (Sankey)','Waterfall','Plan treemap','Actual treemap','Balance','Income vs spending','Cumulative savings','Spending vs plan','Pace this month','Plan over a span','Tax breakdown','By category','Plan vs actual','Savings rate','By weekday','Heatmap','Raise sensitivity','401(k) rate','Bracket ladder','Impulse spending']
+      : ['资金流向（桑基）','收支瀑布','规划去向（树图）','实际去向（树图）','余额走势','月度收支趋势','累计储蓄 / 投资','本月支出 vs 规划','月内消费速度','跨期规划','税负拆解','分类支出趋势','规划 vs 实际','储蓄率趋势','消费的星期分布','消费热力图','涨薪敏感度','401(k) 供款率','联邦税档阶梯','非理性消费'];
+    const CHARTS = CK.map((k, ci) => [k, CN[ci]]);
+    const dashOn = S.dashOn || {}, isOn = k => dashOn[k] !== false;
+    const chartToggles = CHARTS.map(c => ({ name:c[1], mark:isOn(c[0]) ? '✓' : '',
+      style:isOn(c[0]) ? 'color:var(--tx);background:rgba(90,162,255,.10);border-color:var(--lineH)'
+        : 'color:var(--tx3);background:transparent;border-color:var(--line)',
+      boxStyle:isOn(c[0]) ? 'background:var(--blue);border:1px solid var(--blue);color:var(--inset2);font-weight:800'
+        : 'background:transparent;border:1px solid var(--line);color:transparent',
+      toggle:() => this.setState(s => ({ dashOn:Object.assign({}, s.dashOn, { [c[0]]:(s.dashOn || {})[c[0]] === false }) })) }));
+    const onCount = CHARTS.filter(c => isOn(c[0])).length;
+    const chartCountNote = onCount + ' / ' + CHARTS.length + L(' 张','');
+    const allOn = onCount === CHARTS.length;
+    const toggleAllCharts = () => { const m = {}; CHARTS.forEach(c => { m[c[0]] = !allOn; }); this.setState({ dashOn:m }); };
+
+    /* tax bar */
+    const taxParts = [
+      { name:L('联邦税','Federal tax'), amt:M.fed, color:'var(--red)' },
+      { name:L('州 / 市税','State / local tax'), amt:M.state, color:'var(--orange)' },
+      { name:'FICA', amt:M.fica, color:'var(--amber)' },
+      { name:L('税前扣除（401k/HSA）','Pre-tax (401k/HSA)'), amt:M.t401 + M.hsa, color:'var(--violet)' },
+      { name:L('专款扣款（FSA/保费）','Earmarked (FSA/premium)'), amt:M.fsa, color:'var(--violet2)' },
+      { name:L('Roth + ESPP 扣款（税后）','Roth + ESPP (after-tax)'), amt:M.roth + M.espp, color:'var(--blue)' },
+      { name:L('到手现金','Net cash'), amt:M.netCash, color:'var(--green)' } ];
+    const gsum = Math.max(taxParts.reduce((a, t) => a + t.amt, 0), 1);
+    const taxBar = taxParts.filter(t => t.amt > 0).map(t => ({ style:'width:' + (t.amt / gsum * 100) + '%;background:' + t.color }));
+    const taxRows = taxParts.map(t => ({ name:t.name, color:t.color, amt:F(t.amt), pct:(t.amt / gsum * 100).toFixed(1) + '%' }));
+
+    /* net worth + goals */
+    const spendM = S.plans.filter(r => r.cat === 'spend').reduce((a, r) => a + n(r.amount), 0);
+    const investM = S.plans.filter(r => r.cat === 'invest').reduce((a, r) => a + n(r.amount), 0);
+    const saveM = S.plans.filter(r => r.cat === 'save').reduce((a, r) => a + n(r.amount), 0);
+    const liveLumps = S.lumps.filter(l => !!M.lumpTax[l.src]);
+    const lumpSpend = liveLumps.filter(l => l.cat === 'spend').reduce((a, l) => a + n(l.amount), 0);
+    const lumpSave = liveLumps.filter(l => l.cat === 'save').reduce((a, l) => a + n(l.amount), 0);
+    const lumpInvest = liveLumps.filter(l => l.cat === 'invest').reduce((a, l) => a + n(l.amount), 0);
+    const lumpNetAll = Object.keys(M.lumpTax).reduce((a, k) => a + M.lumpTax[k].net, 0);
+    const lumpFlex = lumpNetAll - lumpSpend - lumpSave - lumpInvest;
+    const yFixed = M.fixedY, ySpend = spendM * 12 + lumpSpend, ySave = saveM * 12 + lumpSave, yInvest = investM * 12 + lumpInvest;
+    const yFlex = rem * 12;
+    const yNetAll = M.netM * 12 + lumpNetAll, yReal = yNetAll > 0, yBase = Math.max(yNetAll, 1);
+    const acctY = M.t401 + M.roth + M.hsa + M.hsaEr + M.matchVested;
+    const savedY = acctY + yInvest + ySave;
+    const totalY = yNetAll + M.t401 + M.roth + M.hsa + M.hsaEr + M.matchVested;
+    const rateNum = totalY > 0 ? savedY / totalY * 100 : 0;
+    const goalRate = n(P.savingsTarget) || 40;
+    const BL = [
+      { name:L('固定支出','Fixed costs'), color:'var(--amber)', m:M.fixedM, y:yFixed, tgt:'fixed' },
+      { name:L('消费','Spending'), color:'var(--violet)', m:spendM, y:ySpend, tgt:'env' },
+      { name:L('储蓄','Saving'), color:'var(--cyan)', m:saveM, y:ySave, tgt:'env' },
+      { name:L('投资','Investing'), color:'var(--green)', m:investM, y:yInvest, tgt:'env' },
+      { name:L('自由支配','Unallocated'), color:'var(--lineH)', m:rem, y:yFlex, tgt:'flex' } ];
+    if (Math.abs(lumpFlex) >= 1) BL.push({ name:lumpFlex < 0 ? L('单笔池超配','One-off pool over-allocated') : L('单笔池未规划','One-off pool unplanned'),
+      color:lumpFlex < 0 ? 'var(--pink)' : 'var(--tx4)', m:null, y:lumpFlex, tgt:'lump' });
+    const blSum = Math.max(BL.reduce((a, b) => a + Math.max(0, b.y), 0), 1);
+    const lumpNote = Math.abs(lumpFlex) < 1 ? '' : (lumpFlex < 0 ? L(' · 单笔池超配 ',' · one-off pool over ') + F(lumpFlex) : L(' · 单笔池未规划 ',' · one-off pool unplanned ') + F(lumpFlex));
+    /* ---- 跨期总览 ---- */
+    const spanFrom = S.spanFrom || S.month;
+    const spanTo = S.spanTo && this.monIdx(S.spanTo) >= this.monIdx(spanFrom) ? S.spanTo : this.addMon(spanFrom, 11);
+    const spanN = Math.min(600, Math.max(1, this.monIdx(spanTo) - this.monIdx(spanFrom) + 1));
+    const spanK = spanN / 12;
+    const yrCat = { spend:[L('消费','Spending'), 'var(--violet)'], save:[L('储蓄','Saving'), 'var(--cyan)'], invest:[L('投资','Investing'), 'var(--green)'] };
+    /* ---- 实际 + 预测：今天之前的月用实际记账与实收；本月每项取「已花」与「规划」中较大的；之后的月用各月自己的规划 ----
+       固定支出：有记账按记账，没记账按分期规划（视为已付）；单笔入账与单笔分配只算本月及以后（过去的已在实收/记账里）；
+       已过去但整月没有任何记账和实收的月份，按规划算（多半是还没开始用） */
+    const todayMk = this.ym(new Date());
+    const lumpIncs = S.incomes.filter(i => i.payout === 'lump');
+    const lumpAtM = (i, mk) => { const d = this.monIdx(mk) - this.monIdx(this.lumpMonth(i));
+      return i.rep === 'yr' ? (d >= 0 && d % 12 === 0) : d === 0; };
+    const spH = S.hist || {}, spHK = Object.keys(spH).sort();
+    const plansAt = mk => { if (mk === S.month) return S.plans;
+      if (spH[mk] && spH[mk].plans) return spH[mk].plans;
+      const k = spHK.filter(x => x < mk && (mk < S.month || x > S.month)).pop();
+      return k && spH[k].plans ? spH[k].plans : S.plans; };
+    const spCatId = {}, spCatNm = {}, spNk = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+    spHK.forEach(m => ((spH[m] || {}).plans || []).forEach(r => { spCatId[r.id] = r.cat; if (r.name) spCatNm[spNk(r.name)] = r.cat; }));
+    S.plans.forEach(r => { spCatId[r.id] = r.cat; if (r.name) spCatNm[spNk(r.name)] = r.cat; });
+    const spCatOf = k => { const c = spCatId[k] || spCatNm[spNk(envName(k))]; return c === 'invest' || c === 'save' ? c : 'spend'; };
+    const spIt = {};
+    const spFixBase = r => ({ rid:r.id, name:r.name || L('固定项','Fixed item'), color:'var(--amber)', cat:L('固定','Fixed'), tgt:'fixed' });
+    const spEnvBase = (k, c) => { const m = yrCat[c] || yrCat.spend; return { rid:k, name:envName(k), color:k === 'other' ? 'var(--tx3)' : m[1], cat:m[0], tgt:'env' }; };
+    /* 未来月的到手：按「测算到手 / 固定额」走；如果规划口径是「按实收」，未来还没有实收，就用测算到手，没有测算时用最近 3 个月实收的平均 */
+    const spRecent = []; for (let k = 1; k <= 12 && spRecent.length < 3; k++){ const pm = this.addMon(todayMk, -k), inP = d => (d || '').slice(0, 7) === pm;
+      const ps = (S.pays || []).filter(q => inP(q.date)); if (ps.length) spRecent.push(sumIn(ps, inP)); }
+    const spRecentAvg = spRecent.length ? spRecent.reduce((a, b) => a + b, 0) / spRecent.length : 0;
+    const spNetFc = mk => { const c = this.planCfg(mk);
+      if (c.mode !== 'pay') return M.netFor(mk);
+      return M.payByMonth[mk] > 0 ? M.payByMonth[mk] : (M.netCashM > 0 ? M.netCashM : spRecentAvg); };
+    let sFixed = 0, sSpend = 0, sSave = 0, sInvest = 0, sNetAll = 0, sNetAct = 0, sLumpNet = 0, sLumpCnt = 0, spPastN = 0, spCurIn = false;
+    const spanMonths = [];
+    for (let j = 0; j < spanN; j++){
+      const mk = this.addMon(spanFrom, j), inM = d => (d || '').slice(0, 7) === mk;
+      const mEnts = S.entries.filter(e => inM(e.date)), mPays = (S.pays || []).filter(q => inM(q.date));
+      let st = mk < todayMk ? 'past' : mk === todayMk ? 'cur' : 'fut';
+      if (st === 'past' && !mEnts.length && !mPays.length) st = 'fut';
+      if (st === 'past') spPastN++; if (st === 'cur') spCurIn = true;
+      const bk = { fx:[0, 0], spend:[0, 0], save:[0, 0], invest:[0, 0] };
+      const put = (key, base, grp, act, fc) => { if (act < .005 && fc < .005) return;
+        const o = spIt[key] || (spIt[key] = Object.assign({ act:0, fc:0 }, base)); o.act += act; o.fc += fc;
+        const b = bk[grp] || bk.spend; b[0] += act; b[1] += fc; };
+      const aBy = {}, aBase = {}, aGrp = {};
+      if (st !== 'fut') mEnts.forEach(e => { const kk = canon(e.env || 'other'), v = n(e.amount); let key, base, grp;
+        if (kk.slice(0, 4) === 'fix:'){ const r = S.fixed.find(x => x.id === kk.slice(4)); key = 'fx:' + kk.slice(4); grp = 'fx';
+          base = r ? spFixBase(r) : { rid:null, name:envName(kk), color:'var(--amber)', cat:L('固定','Fixed'), tgt:'fixed' }; }
+        else if (this.pjParse(kk)){ key = 'pj'; grp = 'spend'; base = { rid:null, name:L('项目','Projects'), color:'var(--orange)', cat:L('项目','Project'), tgt:null }; }
+        else { grp = kk === 'other' ? 'spend' : spCatOf(kk); key = 'env:' + kk; base = spEnvBase(kk, grp); }
+        aBy[key] = (aBy[key] || 0) + v; aBase[key] = base; aGrp[key] = grp; });
+      S.fixed.forEach(r => { const key = 'fx:' + r.id, p = this.fixAmt(r, mk), a = aBy[key] || 0;
+        if (st === 'fut') put(key, spFixBase(r), 'fx', 0, p);
+        else if (a > 0) put(key, spFixBase(r), 'fx', a, st === 'cur' ? Math.max(0, p - a) : 0);
+        else put(key, spFixBase(r), 'fx', st === 'past' ? p : 0, st === 'cur' ? p : 0);
+        delete aBy[key]; });
+      plansAt(mk).forEach(r => { const kk = canon(r.id), key = 'env:' + kk, grp = r.cat === 'invest' || r.cat === 'save' ? r.cat : 'spend', p = n(r.amount);
+        const base = Object.assign(spEnvBase(kk, grp), { name:r.name || envName(kk) });
+        if (st === 'fut') put(key, base, grp, 0, p);
+        else { const a = aBy[key] || 0; put(key, base, grp, a, st === 'cur' ? Math.max(0, p - a) : 0); }
+        delete aBy[key]; });
+      Object.keys(aBy).forEach(key => put(key, aBase[key], aGrp[key], aBy[key], 0));
+      let lnet = 0;
+      if (st !== 'past') lumpIncs.forEach(i => { if (!lumpAtM(i, mk)) return;
+        const ln = (M.lumpTax[i.id] || {}).net || 0; lnet += ln; sLumpNet += ln; sLumpCnt++;
+        liveLumps.filter(l => l.src === i.id).forEach(l => { const grp = l.cat === 'save' || l.cat === 'invest' ? l.cat : 'spend', m = yrCat[grp];
+          put('lump:' + l.id, { rid:l.id, name:l.name || L('单笔分配','One-off line'), color:m[1], cat:L('单笔','One-off'), tgt:'lump', note0:this.lumpMonth(i).replace('-', '/') }, grp, 0, n(l.amount)); }); });
+      const aIn = st === 'fut' ? 0 : sumIn(mPays, inM), fIn = spNetFc(mk) + lnet;
+      const inAct = aIn, inFc = st === 'past' ? 0 : Math.max(0, fIn - aIn), net = inAct + inFc;
+      sNetAll += net; sNetAct += inAct;
+      const fx = bk.fx[0] + bk.fx[1], sp = bk.spend[0] + bk.spend[1], sv = bk.save[0] + bk.save[1], iv = bk.invest[0] + bk.invest[1];
+      sFixed += fx; sSpend += sp; sSave += sv; sInvest += iv;
+      spanMonths.push({ mk, st, fx, sp, sv, iv, net, flex:net - fx - sp - sv - iv });
+    }
+    const sReal = sNetAll > 0, sBase = Math.max(sNetAll, 1), sNetFc = sNetAll - sNetAct;
+    const sFlex = sNetAll - sFixed - sSpend - sSave - sInvest;
+    const spSplit = (a, f) => a > .5 && f > .5 ? L('已发生 ','done ') + F(a) + L(' · 预计 ',' · est. ') + F(f) : a > .5 ? L('已发生','done') : L('预计','est.');
+    const yrItems = Object.keys(spIt).map(k => { const o = spIt[k];
+      return Object.assign({}, o, { y:o.act + o.fc, note:(o.note0 ? o.note0 + ' · ' : '') + spSplit(o.act, o.fc) }); }).filter(i => i.y >= .01);
+    if (sFlex > 0.5) yrItems.push({ name:L('未分配结余','Unallocated'), y:sFlex, color:'var(--lineH)',
+      cat:L('结余','Left'), note:F(sFlex / spanN) + L('/月 均','/mo avg'), tgt:'flex' });
+    yrItems.sort((a, b) => b.y - a.y);
+    const yrMax = Math.max(1, yrItems.length ? yrItems[0].y : 1);
+    const BLS = BL.filter(b => b.tgt !== 'lump').map((b, i) => Object.assign({}, b, { y:[sFixed, sSpend, sSave, sInvest, sFlex][i] }));
+    const blsSum = Math.max(BLS.reduce((a, b) => a + Math.max(0, b.y), 0), 1);
+    const WL = [
+      { name:L('401(k) 自存','401(k) you'), v:M.t401 * spanK, color:'var(--violet)' },
+      { name:L('Roth 401(k)','Roth 401(k)'), v:M.roth * spanK, color:'var(--blue)' },
+      { name:L('HSA / 医疗账户','HSA'), v:(M.hsa + M.hsaEr) * spanK, color:'var(--cyan)' },
+      { name:L('雇主匹配','Employer match'), v:M.matchVested * spanK, color:'var(--pink)' },
+      { name:L('投资规划','Investing plan'), v:sInvest, color:'var(--green)' },
+      { name:L('储蓄规划','Saving plan'), v:sSave, color:'var(--cyan)' },
+      { name:L('未分配结余','Unallocated'), v:Math.max(0, sFlex), color:'var(--lineH)' }
+    ].filter(w => w.v >= .01);
+    const wlSum = Math.max(1, WL.reduce((a, w) => a + w.v, 0));
+    const taxAdv = (M.t401 + M.roth + M.hsa + M.hsaEr + M.matchVested) * spanK;
+    const savedS = taxAdv + sInvest + sSave + sFlex;
+    const totalS = sNetAll + taxAdv;
+    const rateS = totalS > 0 ? savedS / totalS * 100 : 0;
+    const investRate = totalS > 0 ? Math.min(rateS, (taxAdv + sInvest) / totalS * 100) : 0;
+    const taxAdvPct = totalS > 0 ? taxAdv / totalS * 100 : 0;
+    const spCap = spanMonths.map(d => Math.max(d.net, d.fx + d.sp + d.sv + d.iv));
+    const spMax = Math.max(1, ...spCap);
+    const spEvery = spanN <= 14 ? 1 : spanN <= 30 ? 3 : 6;
+    const spanCols = spanMonths.map((d, j) => {
+      const tot = d.fx + d.sp + d.sv + d.iv, gap = d.flex < 0 ? -d.flex : 0;
+      const segs = [
+        { v:d.fx, c:'var(--amber)' }, { v:d.sp, c:'var(--violet)' }, { v:d.sv, c:'var(--cyan)' },
+        { v:d.iv, c:'var(--green)' }, { v:Math.max(0, d.flex), c:'rgba(143,161,189,.30)' }, { v:gap, c:'var(--red)' }
+      ].filter(s => s.v > 0);
+      return { label:j % spEvery !== 0 ? '' : mb && spanMonths.length > 8 ? String(+d.mk.slice(5)) : d.mk.slice(2).replace('-', '/'),
+        title:d.mk.replace('-', '/') + (d.st === 'past' ? L('（实际）',' (actual)') : d.st === 'cur' ? L('（本月：实际 + 剩余规划）',' (this month: actual + remaining plan)') : L('（预计）',' (forecast)')) + L(' · 到手 ',' · net ') + F(d.net) + L(' · 固定 ',' · fixed ') + F(d.fx)
+          + L(' · 消费 ',' · spending ') + F(d.sp) + L(' · 储蓄 ',' · saving ') + F(d.sv) + L(' · 投资 ',' · investing ') + F(d.iv)
+          + (gap > 0 ? L(' · 缺口 ',' · shortfall ') + F(gap) : L(' · 未分配 ',' · unallocated ') + F(Math.max(0, d.flex))),
+        colStyle:'height:' + Math.max(1.5, spCap[j] / spMax * 100).toFixed(1) + '%;display:flex;flex-direction:column-reverse;border-radius:5px;overflow:hidden;background:var(--inset)' + (d.st === 'fut' ? ';opacity:.5' : d.st === 'cur' ? ';opacity:.8' : ''),
+        segs:segs.map(s => ({ style:'flex:' + s.v + ' 1 0;min-height:1px;background:' + s.c })) };
+    });
+    const spanLegend = [
+      { name:L('固定支出','Fixed'), color:'var(--amber)', v:sFixed },
+      { name:L('消费','Spending'), color:'var(--violet)', v:sSpend },
+      { name:L('储蓄','Saving'), color:'var(--cyan)', v:sSave },
+      { name:L('投资','Investing'), color:'var(--green)', v:sInvest },
+      { name:sFlex < 0 ? L('超支缺口','Shortfall') : L('未分配','Unallocated'),
+        color:sFlex < 0 ? 'var(--red)' : 'rgba(143,161,189,.30)', v:Math.abs(sFlex), neg:sFlex < 0 }
+    ].filter(l => l.v >= .01);
+    const spanLbl = m => m % 12 === 0 ? (m / 12) + L(' 年',' yr') : m + L(' 个月',' mo');
+    const setSpan = k => () => this.setState(s => ({ spanFrom:s.month, spanTo:this.addMon(s.month, k - 1) }));
+    const isPreset = k => spanFrom === S.month && spanN === k;
+    const yrViewCur = S.yrView === 'wealth' ? 'wealth' : 'where';
+    /* ---- 记账·跨期实际 ---- */
+    const axRel = S.axRel == null ? 6 : S.axRel;
+    const axLatest = S.entries.reduce((m, e) => { const k = (e.date || '').slice(0, 7); return k > m ? k : m; }, this.ym(new Date()));
+    const axTo = axRel ? axLatest : (S.axTo || S.month).slice(0, 7);
+    const axFrom0 = axRel ? this.addMon(axTo, -(axRel - 1)) : (S.axFrom || this.addMon(axTo, -5)).slice(0, 7);
+    const axFrom = this.monIdx(axFrom0) <= this.monIdx(axTo) ? axFrom0 : axTo;
+    const axEom = m => { const [y, mo] = m.split('-').map(Number); return m + '-' + String(new Date(y, mo, 0).getDate()).padStart(2, '0'); };
+    const axFromD = !axRel && S.axFrom && S.axFrom.length === 10 && S.axFrom.slice(0, 7) === axFrom ? S.axFrom : axFrom + '-01';
+    const axToD0 = !axRel && S.axTo && S.axTo.length === 10 && S.axTo.slice(0, 7) === axTo ? S.axTo : axEom(axTo);
+    const axToD = axToD0 >= axFromD ? axToD0 : axFromD;
+    const axN = Math.min(600, Math.max(1, this.monIdx(axTo) - this.monIdx(axFrom) + 1));
+    const axMonths = []; for (let i = 0; i < axN; i++) axMonths.push(this.addMon(axFrom, i));
+    const inAx = d => { if (!d) return false; const x = d.length === 7 ? d + '-01' : d.slice(0, 10); return x >= axFromD && x <= axToD; };
+    const axEnts = S.entries.filter(e => inAx(e.date));
+    const axSpend = axEnts.reduce((a, e) => a + n(e.amount), 0), axSpendF = sumOut(axEnts), axCntF = axEnts.filter(e => !this.outEx(e, FO)).length;
+    const axIn = sumIn((S.pays || []).filter(p => inAx(p.date)), d => inAx(d));
+    const axExOut = {}; axEnts.forEach(e => { const r = this.outEx(e, FO); if (r && r !== 'pj') axExOut[r] = (axExOut[r] || 0) + n(e.amount); });
+    const axExIn = {}; (S.pays || []).filter(p => inAx(p.date)).forEach(q => { const k = q.type || 'none', x = n(q.amount) - this.incBase(q, FI) - (k === 'loan' && FI[k] ? this.offRecs(q.id).reduce((a, r) => a + r.amt, 0) : 0); if (x > 0) axExIn[k] = (axExIn[k] || 0) + x; });
+    const axAvgK = ['spend', 'in'].includes(S.axAvgK) ? S.axAvgK : 'left';
+    const axMonSer = axMonths.map(m => { const inM = d => (d || '').slice(0, 7) === m;
+      const sp = sumOut(axEnts.filter(e => inM(e.date))), pi = sumIn((S.pays || []).filter(p => inM(p.date)), inM);
+      return { m, spend:sp, 'in':pi, left:pi - sp + this.pjNet(FO, inM) }; });
+    const axAvgSer = axMonSer.map(r => ({ m:r.m, v:r[axAvgK] }));
+    const axAvgVal = axAvgSer.reduce((a, b) => a + b.v, 0) / Math.max(1, axN);
+    const monL = m => { const [y, mm] = m.split('-'); return (axMonths[0].slice(0, 4) === axMonths[axMonths.length - 1].slice(0, 4) ? '' : y.slice(2) + '/') + (E ? mm : (+mm) + '月'); };
+    const axPJ = this.pjSum(FO, d => inAx(d)), axC = axPJ.C, axLeft = axIn - axSpendF + axC;
+    const axBy = {}, axCntBy = {};
+    const axSplit = !!S.axSplit, axGroup = ['type', 'size', 'kw', 'plan'].includes(S.axGroup) ? S.axGroup : 'env', axTypeF = axGroup === 'env' ? (S.axTypeF || null) : null;
+    const axCatId = {}, axCatNm = {}, axNk = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+    Object.keys(S.hist || {}).forEach(m => (((S.hist[m] || {}).plans) || []).forEach(r => { axCatId[r.id] = r.cat; if (r.name) axCatNm[axNk(r.name)] = r.cat; }));
+    S.plans.forEach(r => { axCatId[r.id] = r.cat; if (r.name) axCatNm[axNk(r.name)] = r.cat; });
+    const axTypeOf = k => { if (!k || k === 'other') return 'other'; if (k.slice(0, 3) === 'pj:') return 'pj'; if (k.slice(0, 4) === 'fix:') return 'fix';
+      const c = axCatId[k] || axCatNm[axNk(envName(k))]; return c === 'invest' || c === 'save' ? c : 'spend'; };
+    const axTypeDef = { pj:[L('项目','Projects'), 'var(--amber)'], fix:[L('固定支出','Fixed costs'), 'var(--blue)'],
+      spend:[L('消费','Spending'), this.CAT.spend], save:[L('储蓄','Saving'), this.CAT.save], invest:[L('投资','Investing'), this.CAT.invest], other:[L('未分类','Uncategorized'), 'var(--tx3)'] };
+    const axBands = [[20, L('$20 以下','Under $20')], [100, '$20 – 100'], [500, '$100 – 500'], [Infinity, L('$500 以上','$500+')]];
+    const axGDef = {}, axOrd = [];
+    if (axGroup === 'size') axBands.forEach((b, i) => { axGDef['g:s' + i] = [b[1], ['var(--cyan)', 'var(--blue)', 'var(--violet)', 'var(--pink)'][i]]; axOrd.push('g:s' + i); });
+    if (axGroup === 'plan') [['in', L('计划内','Planned'), 'var(--green)'], ['over', L('超出信封额度','Over envelope limit'), 'var(--amber)'], ['none', L('未分类','Uncategorized'), 'var(--tx3)']]
+      .forEach(d => { axGDef['g:p' + d[0]] = [d[1], d[2]]; axOrd.push('g:p' + d[0]); });
+    const axPlanOf = {};
+    if (axGroup === 'plan'){
+      const lim = {}, used = {};
+      const plansFor = m => m === S.month ? S.plans : (((S.hist || {})[m] || {}).plans || S.plans);
+      axEnts.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(e => {
+        const k = canon(e.env || 'other'), m = (e.date || '').slice(0, 7), v = n(e.amount);
+        if (k === 'other'){ axPlanOf[e.id] = [['none', v]]; return; }
+        if (k.slice(0, 3) === 'pj:' || k.slice(0, 4) === 'fix:'){ axPlanOf[e.id] = [['in', v]]; return; }
+        const lk = m + '|' + k;
+        if (!(lk in lim)){ const r = plansFor(m).find(p => canon(p.id) === k); lim[lk] = r ? n(r.amount) : 0; }
+        const room = Math.max(0, lim[lk] - (used[lk] || 0)), a = Math.min(room, Math.max(0, v));
+        used[lk] = (used[lk] || 0) + v;
+        axPlanOf[e.id] = [['in', a], ['over', v - a]];
+      });
+    }
+    const axKw = e => { const s = String(e.note || '').trim().replace(/\s+/g, ' '); return s ? s.toLowerCase() : ''; };
+    const axByM = {}, axAdd = (e, k, v) => { axBy[k] = (axBy[k] || 0) + v; axCntBy[k] = (axCntBy[k] || 0) + 1;
+      const m = (e.date || '').slice(0, 7), o = axByM[m] || (axByM[m] = {}); o[k] = (o[k] || 0) + v; };
+    axEnts.forEach(e => { let k = canon(e.env || 'other');
+      if (axTypeF && axTypeOf(k) !== axTypeF) return;
+      if (axGroup === 'plan'){ (axPlanOf[e.id] || []).forEach(([p, v]) => { if (!v) return; axAdd(e, 'g:p' + p, v); }); return; }
+      if (axGroup === 'size'){ const v = Math.abs(n(e.amount)); k = 'g:s' + axBands.findIndex(b => v < b[0]); }
+      else if (axGroup === 'kw'){ const w = axKw(e); k = 'g:k' + w;
+        if (!axGDef[k]) axGDef[k] = [w ? String(e.note).trim() : L('无备注','No note'), w ? 'var(--violet)' : 'var(--tx3)']; }
+      else if (axGroup === 'type') k = 'ty:' + axTypeOf(k);
+      else if (!axSplit){ const pp = this.pjParse(k); if (pp && pp.sid) k = this.pjKey(pp.pid); }
+      axAdd(e, k, n(e.amount)); });
+    let axRows = Object.keys(axBy).map(k => { const ty = k.slice(0, 3) === 'ty:' ? k.slice(3) : null, gd = axGDef[k];
+      return { k, ty, grp:!!gd, name:gd ? gd[0] : ty ? axTypeDef[ty][0] : envName(k), v:axBy[k], cnt:axCntBy[k],
+        color:gd ? gd[1] : ty ? axTypeDef[ty][1] : (envColor[k] || 'var(--tx3)') }; });
+    axRows = axOrd.length ? axRows.sort((a, b) => axOrd.indexOf(a.k) - axOrd.indexOf(b.k)) : axRows.sort((a, b) => b.v - a.v);
+    if (axGroup === 'kw' && axRows.length > 15){ const rest = axRows.slice(14);
+      axRows = axRows.slice(0, 14).concat([{ k:'g:krest', grp:true, name:L('其他 ','Other ') + rest.length + L(' 项',' notes'), color:'var(--tx4)',
+        v:rest.reduce((a, r) => a + r.v, 0), cnt:rest.reduce((a, r) => a + r.cnt, 0), restKeys:rest.map(r => r.k) }]); }
+    const axMSeg = m => { const o = axByM[m] || {}; return axRows.map(r => ({ r, v:r.restKeys ? r.restKeys.reduce((a, k) => a + (o[k] || 0), 0) : (o[r.k] || 0) })).filter(s => s.v > 0); };
+    const axMax = Math.max(1, axRows.length ? axRows[0].v : 1);
+    const axSeries = axMonths.map(m => ({ m,
+      sp:S.entries.filter(e => (e.date || '').slice(0, 7) === m).reduce((a, e) => a + n(e.amount), 0),
+      net:sumIn((S.pays || []).filter(p => (p.date || '').slice(0, 7) === m), d => (d || '').slice(0, 7) === m) - sumOut(S.entries.filter(e => (e.date || '').slice(0, 7) === m)) + pjC(d => (d || '').slice(0, 7) === m),
+      pin:(S.pays || []).filter(p => (p.date || '').slice(0, 7) === m).reduce((a, p) => a + n(p.amount), 0) }));
+    const axMMax = Math.max(1, ...axSeries.map(r => Math.max(r.sp, r.pin)));
+    const axViewCur = S.axView === 'mon' ? 'mon' : S.axView === 'inc' ? 'inc' : 'cat', axIsInc = axViewCur === 'inc';
+    /* 到账来源：区间内每笔实收按类型（或按说明）合计；点类型看该类型下按说明的明细 */
+    const axIncG = S.axIncG === 'desc' ? 'desc' : 'type', axIncTF = axIncG === 'desc' ? (S.axIncTF || null) : null;
+    const axPTL = this.payTypeList();
+    const axPTName = k => k === 'none' ? L('未分类','Untyped') : ((axPTL.find(r => r[0] === k) || [0, String(k).replace(/^c:/, '')])[1]);
+    const axPTCols = ['var(--blue)', 'var(--green)', 'var(--violet)', 'var(--amber)', 'var(--cyan)', 'var(--pink)', 'var(--teal)', 'var(--orange)', 'var(--rose)', 'var(--gold)'];
+    const axPTColor = k => { if (k === 'none') return 'var(--tx3)'; const i = axPTL.findIndex(r => r[0] === k); return axPTCols[(i < 0 ? 0 : i) % axPTCols.length]; };
+    const axPays = (S.pays || []).filter(p => inAx(p.date) && (!axIncTF || (p.type || 'none') === axIncTF));
+    const axIncTot = axPays.reduce((a, p) => a + n(p.amount), 0);
+    const axIncBy = {};
+    axPays.forEach(p => { const tk = p.type || 'none', w = String(p.name || '').trim().replace(/\s+/g, ' ');
+      const k = axIncG === 'type' ? tk : 'd:' + w.toLowerCase();
+      const o = axIncBy[k] || (axIncBy[k] = { k, ty:axIncG === 'type' ? tk : null, name:axIncG === 'type' ? axPTName(tk) : (w || L('无说明','No description')), color:axPTColor(tk), v:0, cnt:0 });
+      o.v += n(p.amount); o.cnt++; });
+    const axIncRows0 = Object.keys(axIncBy).map(k => axIncBy[k]).sort((a, b) => b.v - a.v);
+    const axIncMax = Math.max(1, ...axIncRows0.map(r => Math.abs(r.v)));
+    const axPreset = k => axRel === k;
+    const axT = { cat:L('实际去向','Where it went'), mon:L('逐月对比','Month by month'), inc:L('到账来源','Where it came from'),
+      incSub:L('这段时间每一类到账的合计 · 共 ','Pay received by type over this window · total ') + F(axIncTot) + (axIncG === 'type' ? L(' · 点一类看明细',' · tap a type for details') : ''),
+      catSub:L('这段时间每一类实际记账的合计 · 同名信封跨月合并为一类','Actual entries by category over this window · same-name envelopes merged across months'),
+      monSub:L('每月实际支出与实收对比','Actual spending vs pay, month by month') };
+    const yrInclStr = L('口径：实际 + 预测 · ', 'Basis: actual + forecast · ')
+      + (spPastN ? spPastN + L(' 个已过去的月用实际记账和实收 · ', ' past months use recorded entries and pay · ') : '')
+      + (spCurIn ? L('本月每项取已花与规划中较大的 · ', 'this month takes the larger of spent vs plan per line · ') : '')
+      + L('之后的月份用各月自己的规划 · 固定支出按分期 · 单笔入账按到账月（', 'later months use each month’s own plan · fixed costs by installment · one-off income by landing month (')
+      + sLumpCnt + L(' 笔，合计 ', ', ') + F(sLumpNet) + L('）· 到手已发生 ', ') · net in so far ') + F(sNetAct) + L('，预计 ', ', forecast ') + F(sNetFc)
+      + L(' · 401(k)/HSA/雇主匹配按年额折算', ' · 401(k)/HSA/match prorated from the annual amount');
+    const usePctNum = planTotal > 0 ? actual / planTotal * 100 : 0;
+    const useCol = usePctNum > 100 ? 'var(--red)' : usePctNum > alert ? 'var(--amber)' : 'var(--green)';
+
+    /* ===== 试用图表：桑基 / 半环仪表 / 瀑布 / 矩形树图（在「显示图表」里逐个开关） ===== */
+    const nK = v => (v < 0 ? '−' : '') + this.fmtK(Math.abs(v));
+    const ymL = m => String(m || '').replace('-', '/');
+    /* SVG 里的文字和 <title> 用 createElement 生成（模板插值会包 span，在 SVG 里不显示）；
+       全局 CSS 有 svg text{fill/字号/等宽字体}，这里用行内 style 覆盖 */
+    const hE = React.createElement, tSt = (fs, fill, extra) => Object.assign({ fontFamily:'inherit', fontSize:fs + 'px', fill }, extra || {});
+    const txtHalo = { paintOrder:'stroke', stroke:'var(--card)', strokeWidth:4, strokeLinejoin:'round' };
+
+    /* --- 瀑布：跨期实际的时间范围内，实收 − 各类记账 = 结余 --- */
+    const wfBy = {}; axEnts.forEach(e => { const ty = axTypeOf(canon(e.env || 'other')); wfBy[ty] = (wfBy[ty] || 0) + n(e.amount); });
+    const wfSteps = [{ name:L('实收','Pay in'), d:axIn, kind:'in' }].concat(['fix', 'spend', 'pj', 'other', 'save', 'invest']
+      .filter(k => Math.abs(wfBy[k] || 0) > 0.5).map(k => ({ name:axTypeDef[k][0], d:-wfBy[k], kind:k, color:axTypeDef[k][1] })));
+    let wfCum = 0; const wfBars = wfSteps.map(s => { const a = wfCum; wfCum += s.d; return Object.assign({}, s, { a, b:wfCum }); });
+    wfBars.push({ name:L('结余','Left'), a:0, b:wfCum, d:wfCum, kind:'end' });
+    const wfHi = Math.max(1, ...wfBars.map(b => Math.max(b.a, b.b))), wfLo = Math.min(0, ...wfBars.map(b => Math.min(b.a, b.b)));
+    const wfStag = mb && wfBars.length > 5, WX0 = mb ? 40 : 50, WX1 = mb ? 358 : 474, WY0 = 22, WY1 = 196, wfY = v => WY0 + (wfHi - v) / (wfHi - wfLo) * (WY1 - WY0);
+    const wfStep = (WX1 - WX0) / wfBars.length, wfBw = Math.min(42, wfStep * 0.62);
+    const wfV = { vb:mb ? '0 0 360 ' + (wfStag ? 236 : 224) : '0 0 480 228', gx1:mb ? '38' : '46', gx2:mb ? '360' : '476', title:L('收支瀑布 · 瀑布图','Where pay went · Waterfall'),
+      note:ymL(axFrom) + (axFrom !== axTo ? ' – ' + ymL(axTo) : '') + L(' · 同「跨期实际」的时间范围 · 储蓄和投资也算作去向，结余 = 实收 − 全部记账',' · same window as Actuals · saving & investing count as outflows'),
+      grid:(() => { const raw = (wfHi - wfLo) / 4, p10 = Math.pow(10, Math.floor(Math.log10(raw || 1))), st = [1, 2, 2.5, 5, 10].map(m => m * p10).find(s => s >= raw) || raw, out = [];
+        for (let v = Math.ceil(wfLo / st) * st; v <= wfHi + 1e-6; v += st) out.push({ y:wfY(v).toFixed(1), ty:(wfY(v) + 3).toFixed(1), label:this.fmtK(v) });
+        return out; })(),
+      zeroY:wfY(0).toFixed(1),
+      bars:wfBars.map((b, i) => { const x = WX0 + wfStep * i + (wfStep - wfBw) / 2, top = wfY(Math.max(b.a, b.b)), bot = wfY(Math.min(b.a, b.b));
+        const col = b.kind === 'in' ? 'var(--tx2)' : b.kind === 'end' ? (b.b >= 0 ? 'var(--blue)' : 'var(--red)') : b.color;
+        return { x:x.toFixed(1), y:top.toFixed(1), w:wfBw.toFixed(1), h:Math.max(1.5, bot - top).toFixed(1), fill:col,
+          cx:(x + wfBw / 2).toFixed(1), ly:(top - 6).toFixed(1), ny:wfStag && i % 2 ? '231' : mb ? '214' : '216',
+          lab:b.kind === 'end' ? nK(b.b) : (b.d >= 0 ? '+' : '−') + this.fmtK(Math.abs(b.d)),
+          labFill:b.kind === 'end' ? (b.b >= 0 ? 'var(--tx)' : 'var(--red)') : 'var(--tx2)', labW:b.kind === 'end' ? '800' : '600',
+          name:b.name, nameW:b.kind === 'end' || b.kind === 'in' ? '700' : '400', tip:b.name + ' · ' + F(b.d) }; }),
+      links:wfBars.slice(0, -1).map((b, i) => { const x = WX0 + wfStep * i + (wfStep - wfBw) / 2 + wfBw, y = wfY(b.b).toFixed(1);
+        return { x1:x.toFixed(1), x2:(x + wfStep - wfBw).toFixed(1), y }; }),
+      empty:axIn <= 0 && !axEnts.length };
+    wfV.els = wfV.grid.map((g, i) => hE('text', { key:'g' + i, x:mb ? 34 : 40, y:g.ty, textAnchor:'end', style:{ fontSize:'9.5px' } }, g.label))
+      .concat(wfV.bars.map((b, i) => hE('rect', { key:'r' + i, x:b.x, y:b.y, width:b.w, height:b.h, rx:4, fill:b.fill }, hE('title', null, b.tip))))
+      .concat(wfV.bars.map((b, i) => hE('text', { key:'v' + i, x:b.cx, y:b.ly, textAnchor:'middle', style:tSt(10.5, b.labFill, { fontWeight:b.labW, fontVariantNumeric:'tabular-nums' }) }, b.lab)))
+      .concat(wfV.bars.map((b, i) => hE('text', { key:'n' + i, x:b.cx, y:b.ny, textAnchor:'middle', style:tSt(10.5, 'var(--tx2)', { fontWeight:b.nameW }) }, b.name)));
+
+    /* --- 桑基：跨期实际时间范围内，真实到账（按到账类型）→ 实收 → 真实记账（按类型）+ 结余；支出超过到账时左侧多一条「动用存款」 --- */
+    const inAxD = d => inAx(d);
+    const skSrcBy = {};
+    (S.pays || []).filter(q => inAx(q.date)).forEach(q => { const k = q.type || 'none', v = this.incCounted(q, FI, FO); if (v > 0) skSrcBy[k] = (skSrcBy[k] || 0) + v; });
+    const skSrcs = Object.keys(skSrcBy).filter(k => skSrcBy[k] > 0.5).map(k => ({ name:axPTName(k), v:skSrcBy[k], color:axPTColor(k) })).sort((a, b) => b.v - a.v);
+    const skOff = this.offInc(FI, FO, inAxD);
+    if (skOff > 0.5) skSrcs.push({ name:L('借款抵扣','Loan offsets'), v:skOff, color:'var(--teal)' });
+    const skInSum = skSrcs.reduce((a, s) => a + s.v, 0);
+    const skOuts = ['fix', 'spend', 'pj', 'other', 'save', 'invest'].filter(k => (wfBy[k] || 0) > 0.5)
+      .map(k => ({ name:axTypeDef[k][0], v:wfBy[k], color:axTypeDef[k][1] })).sort((a, b) => b.v - a.v);
+    const skOutSum = skOuts.reduce((a, o) => a + o.v, 0);
+    /* 结余 = 到账 − 记账。为正：右侧多一条灰色「结余」；为负：不虚构来源，中间节点比到账长出的那段画成红色虚线框，标「结余 −$X」 */
+    const skLeft = skInSum - skOutSum, skGap = skLeft < -0.5 ? -skLeft : 0;
+    if (skLeft > 0.5) skOuts.push({ name:L('结余','Left over'), v:skLeft, color:'var(--lineH)' });
+    const skMid = Math.max(skInSum, skOutSum);
+    const SKH = mb ? 420 : 340, SKT = mb ? 26 : 12, SKG = 10, SKW = mb ? 9 : 12, SX0 = mb ? 0 : 190, SX1 = mb ? 170 : 470, SX2 = mb ? 351 : 750;
+    const skScale = skMid > 0 ? (SKH - 2 * SKT - SKG * Math.max(skSrcs.length - 1, skOuts.length - 1, 0)) / skMid : 0;
+    const skRib = (xs, a0, a1, xt, b0, b1) => { const xm = (xs + xt) / 2, f = v => v.toFixed(1);
+      return 'M' + xs + ' ' + f(a0) + 'C' + xm + ' ' + f(a0) + ' ' + xm + ' ' + f(b0) + ' ' + xt + ' ' + f(b0)
+        + 'L' + xt + ' ' + f(b1) + 'C' + xm + ' ' + f(b1) + ' ' + xm + ' ' + f(a1) + ' ' + xs + ' ' + f(a1) + 'Z'; };
+    const skNodes = [], skLinks = [], skLabels = [];
+    const skLab = (arr, x, anchor) => { let last = -99; arr.slice().sort((a, b) => a.cy - b.cy).forEach(l => { const y = Math.max(l.cy + 4, last + 16); last = y; skLabels.push({ x, y, anchor, name:l.name, val:l.val, col:l.col }); }); };
+    const skPct = v => skInSum > 0 ? ' · ' + (v / skInSum * 100).toFixed(0) + '%' : '';   /* 占比都按「实收」算：支出超过到账时，右侧合计会超过 100% */
+    if (skScale > 0){
+      const midTop = SKT, midH = skInSum * skScale;
+      skNodes.push({ x:SX1, y:midTop, h:midH, color:'var(--blue)' });
+      if (skGap){ const gh = skGap * skScale;
+        skNodes.push({ x:SX1, y:midTop + midH, h:gh, color:'var(--red)', dashed:true });
+        if (!mb) skLab([{ cy:midTop + midH + gh / 2, name:L('结余','Left over'), val:nK(-skGap), col:'var(--red)' }], SX1 - 10, 'end'); }
+      let y0 = SKT, inY = midTop; const lab0 = [];
+      skSrcs.forEach(s => { const h = s.v * skScale; skNodes.push({ x:SX0, y:y0, h, color:s.color });
+        skLinks.push({ d:skRib(SX0 + SKW, y0, y0 + h, SX1, inY, inY + h), color:s.color, tip:s.name + ' · ' + F(s.v) + skPct(s.v) });
+        lab0.push({ cy:y0 + h / 2, name:s.name, val:nK(s.v) + skPct(s.v) }); inY += h; y0 += h + SKG; });
+      skLab(lab0, mb ? SKW + 6 : SX0 - 10, mb ? 'start' : 'end');
+      skLab([{ cy:mb ? midTop - 12 : midTop + midH / 2, name:L('实收','Pay in'), val:nK(skInSum) }], mb ? SX1 + SKW / 2 : SX1 + SKW + 8, mb ? 'middle' : 'start');
+      let y2 = SKT, outY = midTop; const lab2 = [];
+      skOuts.forEach(o => { const h = o.v * skScale; skNodes.push({ x:SX2, y:y2, h, color:o.color });
+        skLinks.push({ d:skRib(SX1 + SKW, outY, outY + h, SX2, y2, y2 + h), color:o.color, tip:o.name + ' · ' + F(o.v) + skPct(o.v) });
+        lab2.push({ cy:y2 + h / 2, name:o.name, val:nK(o.v) + skPct(o.v) }); outY += h; y2 += h + SKG; });
+      skLab(lab2, mb ? SX2 - 6 : SX2 + SKW + 8, mb ? 'end' : 'start');
+    }
+    /* 手机上「结余」写在最下面，免得和两边的字叠在一起 */
+    if (mb && skGap && skScale > 0) skLab([{ cy:Math.max(...skNodes.map(nd => nd.y + nd.h), ...skLabels.map(l => l.y)) + 14, name:L('结余','Left over'), val:nK(-skGap), col:'var(--red)' }], SX1 + SKW / 2, 'middle');
+    const skEls = skLinks.map((l, i) => hE('path', { key:'l' + i, d:l.d, fill:l.color, fillOpacity:0.28 }, hE('title', null, l.tip)))
+      .concat(skNodes.map((nd, i) => nd.dashed
+        ? hE('rect', { key:'n' + i, x:nd.x + 0.75, y:(nd.y + 0.75).toFixed(1), width:SKW - 1.5, height:Math.max(2, nd.h - 1.5).toFixed(1), rx:3, fill:nd.color, fillOpacity:0.12, stroke:nd.color, strokeWidth:1.5, strokeDasharray:'4 3' })
+        : hE('rect', { key:'n' + i, x:nd.x, y:nd.y.toFixed(1), width:SKW, height:Math.max(2, nd.h).toFixed(1), rx:3, fill:nd.color })))
+      .concat(skLabels.map((t, i) => hE('text', { key:'t' + i, x:t.x, y:t.y.toFixed(1), textAnchor:t.anchor, style:tSt(12.5, t.col || 'var(--tx)', txtHalo) },
+        hE('tspan', { style:{ fontWeight:700 } }, t.name), hE('tspan', { dx:6, style:{ fill:t.col || 'var(--tx3)' } }, t.val))));
+    const skV = { vb:mb ? '0 0 360 ' + Math.ceil(Math.max(120, ...skNodes.map(nd => nd.y + nd.h + 6), ...skLabels.map(l => l.y + 8))) : '0 0 960 340', els:skEls, empty:!(skScale > 0),
+      title:L('资金流向 · 桑基图','Money flow · Sankey'),
+      note:ymL(axFrom) + (axFrom !== axTo ? ' – ' + ymL(axTo) : '') + L(' · 同「跨期实际」的时间范围 · 左：真实到账（按到账类型），右：真实记账（按类型），占比按实收算',' · same window as Actuals · left: pay received by type, right: entries by type, % of pay in')
+        + (skGap ? L(' · 结余 ',' · left over ') + nK(-skGap) : '') };
+
+    /* --- 矩形树图（squarified） --- */
+    const sqz = (vals, x, y, w, h) => {
+      const items = vals.filter(o => o.v > 0), tot = items.reduce((a, o) => a + o.v, 0), out = [];
+      if (!tot || w <= 0 || h <= 0) return out;
+      const sc = w * h / tot; items.forEach(o => { o.a = o.v * sc; });
+      let rx = x, ry = y, rw = w, rh = h, row = [];
+      const worst = (r, side) => { const s = r.reduce((a, o) => a + o.a, 0); let mx = 0, mn = Infinity; r.forEach(o => { mx = Math.max(mx, o.a); mn = Math.min(mn, o.a); });
+        return Math.max(side * side * mx / (s * s), s * s / (side * side * mn)); };
+      const flush = () => { const s = row.reduce((a, o) => a + o.a, 0); if (!s) return;
+        if (rw >= rh){ const cw = s / rh; let cy = ry; row.forEach(o => { const ch = o.a / cw; o.r = { x:rx, y:cy, w:cw, h:ch }; out.push(o); cy += ch; }); rx += cw; rw -= cw; }
+        else { const ch = s / rw; let cx = rx; row.forEach(o => { const cw = o.a / ch; o.r = { x:cx, y:ry, w:cw, h:ch }; out.push(o); cx += cw; }); ry += ch; rh -= ch; }
+        row = []; };
+      items.forEach(o => { const side = Math.min(rw, rh);
+        if (!row.length || worst(row.concat([o]), side) <= worst(row, side)) row.push(o); else { flush(); row.push(o); } });
+      flush(); return out; };
+    /* 树图样式：平铺色块（不画分组框），同一类挨在一起、同色系按金额由深到浅；分类放在上方图例里。
+       文字大小跟着色块大小走（cqw = 容器宽度的百分比），大块大字、小块只写名字、太小就只留悬停提示 */
+    const TMW = mb ? 400 : 1000, TMH = mb ? 440 : 312;   /* 和容器 16:5 一致：仪表盘常见宽度下高度约 420px，和最早的观感一样，但色块不再被压扁 */
+    const tmPos = r => 'left:' + (r.x / TMW * 100).toFixed(3) + '%;top:' + (r.y / TMH * 100).toFixed(3) + '%;width:' + (Math.max(0, r.w) / TMW * 100).toFixed(3) + '%;height:' + (Math.max(0, r.h) / TMH * 100).toFixed(3) + '%';
+    const tmBuild = groups => {
+      const gs = groups.filter(g => g.v > 0.5).map(g => Object.assign({}, g, { items:g.items.filter(i => i.v > 0.5).map(i => Object.assign({}, i)) })).sort((a, b) => b.v - a.v);
+      const tot = gs.reduce((a, g) => a + g.v, 0) || 1, cells = [];
+      const legend = gs.map(g => ({ name:g.name, color:g.color, fV:nK(g.v), pct:(g.v / tot * 100).toFixed(0) + '%' }));
+      sqz(gs, 0, 0, TMW, TMH).forEach(g => { const r = g.r, G = 3;
+        const its = g.items.sort((a, b) => b.v - a.v), nI = its.length;
+        its.forEach((it, rank) => { it.mix = Math.round(84 - 32 * (nI > 1 ? rank / (nI - 1) : 0)); });
+        sqz(its, r.x + G, r.y + G, r.w - 2 * G, r.h - 2 * G).forEach(it => { const q = it.r, P = 2;
+          const fs = Math.max(9.5, Math.min(17, q.w / 7.5, q.h / 3.2)), showN = q.w > 50 && q.h > (mb ? 28 : 26), showV = q.w > 58 && q.h > Math.max(mb ? 46 : 0, fs * 2.9 + 10);
+          const pc = (it.v / tot * 100), pcS = pc >= 10 ? pc.toFixed(0) : pc.toFixed(1);
+          /* 估算名字宽度（中文按 1 个字号宽、其他按 0.58），放不下、或者金额行没显示时，悬停弹出完整信息 */
+          const twoLine = q.h > fs * 4.8 && q.w > 90;
+          const estW = Array.from(String(it.name || '')).reduce((a, ch) => a + (/[⺀-鿿＀-￯]/.test(ch) ? 1 : 0.58), 0) * fs;
+          const needTip = !showN || !showV || estW > (q.w - 2 * P - 24) * (twoLine ? 2 : 1) * 0.97;
+          const cx = q.x + q.w / 2, topRow = q.y < 50;
+          cells.push({ box:'position:absolute;' + tmPos({ x:q.x + P, y:q.y + P, w:q.w - 2 * P, h:q.h - 2 * P }),
+            tip:needTip, tipName:it.name, tipGroup:g.name, tipAmt:F(it.v), tipPct:pcS + '%',
+            tipStyle:'position:absolute;z-index:31;pointer-events:none;min-width:150px;max-width:260px;padding:9px 11px;border-radius:9px;background:var(--card2, var(--card));border:1px solid var(--lineH);box-shadow:0 10px 28px rgba(0,0,0,.35);'
+              + (topRow ? 'top:calc(100% + 6px);' : 'bottom:calc(100% + 6px);')
+              + (cx < 140 ? 'left:0;' : cx > TMW - 140 ? 'right:0;' : 'left:50%;transform:translateX(-50%);'),
+            style:'position:absolute;inset:0'
+              + ';border-radius:' + (q.w > 30 && q.h > 30 ? 8 : 4) + 'px;overflow:hidden;box-sizing:border-box;cursor:default;display:flex;flex-direction:column;gap:2px'
+              + ';padding:' + (showN ? 'clamp(5px,0.9cqw,13px) clamp(7px,1.1cqw,15px)' : '0')
+              + ';background:color-mix(in srgb, ' + g.color + ' ' + it.mix + '%, var(--card));color:var(--tx)',
+            nameStyle:'font-size:clamp(11px,' + (fs * 100 / TMW).toFixed(2) + 'cqw,21px);font-weight:700;line-height:1.2;overflow:hidden;'
+              + (twoLine ? 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word' : 'white-space:nowrap;text-overflow:ellipsis'),
+            valStyle:'font-size:clamp(10px,' + (fs * 72 / TMW).toFixed(2) + 'cqw,15px);font-weight:500;opacity:.78;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums',
+            name:showN ? it.name : '', val:showV ? nK(it.v) + ' · ' + pcS + '%' : '',
+            title:g.name + ' › ' + it.name + ' · ' + F(it.v) + ' · ' + pcS + '%' }); }); });
+      return { legend, cells, empty:!cells.length, tot }; };
+    const tmCards = [];
+    if (isOn('tmP')){ const G = {};
+      yrItems.forEach(i => { const k = i.cat || '—'; const g = G[k] || (G[k] = { name:k, color:i.color, v:0, items:[] }); g.v += i.y; g.items.push({ name:i.name, v:i.y }); });
+      const b = tmBuild(Object.keys(G).map(k => G[k]));
+      tmCards.push(Object.assign(b, { title:L('规划去向 · 矩形树图','Plan allocation · Treemap'),
+        note:ymL(spanFrom) + ' – ' + ymL(spanTo) + L(' · 同「规划总览 · 资金去向」（实际 + 预测） · 合计 ',' · same as Plan overview (actual + forecast) · total ') + F(b.tot),
+        emptyL:L('这段时间还没有规划','Nothing planned in this window') })); }
+    if (isOn('tmA')){ const G = {};
+      axEnts.forEach(e => { const k = canon(e.env || 'other'), ty = axTypeOf(k), d = axTypeDef[ty] || axTypeDef.other, v = n(e.amount), nm = envName(k);
+        const g = G[ty] || (G[ty] = { name:d[0], color:d[1], v:0, by:{} }); g.v += v; g.by[nm] = (g.by[nm] || 0) + v; });
+      const b = tmBuild(Object.keys(G).map(k => ({ name:G[k].name, color:G[k].color, v:G[k].v, items:Object.keys(G[k].by).map(nm => ({ name:nm, v:G[k].by[nm] })) })));
+      tmCards.push(Object.assign(b, { title:L('实际去向 · 矩形树图','Actual spending · Treemap'),
+        note:ymL(axFrom) + (axFrom !== axTo ? ' – ' + ymL(axTo) : '') + L(' · 同「跨期实际」的时间范围 · 合计 ',' · same window as Actuals · total ') + F(b.tot),
+        emptyL:L('这段时间还没有记账','No entries in this window') })); }
+
+    const qDateCur = S.qDate || (isCur ? this.isoLocal(today) : S.month + '-01');
+    const autoPj = projs.find(p => p.auto && !p.closed && pjIn(p, qDateCur)) || null;
+    const qEnvCur = S.qEnv || (autoPj ? this.pjKey(autoPj.id) : (S.plans[0] ? S.plans[0].id : 'other'));
+    const OPTB = 'display:block;width:100%;text-align:left;border-radius:6px;';
+    const rawOpts = [{ h:L('月度信封','Monthly envelopes') }].concat(
+      S.plans.map(r => ({ id:r.id, label:r.name || L('信封','Envelope') })),
+      [{ id:'other', label:L('未分类','Uncategorized') }]);
+    const projsOpen = projs.filter(p => !p.closed);
+    const flatPj = projsOpen.filter(p => !(p.subs || []).length);
+    if (flatPj.length) {
+      rawOpts.push({ h:L('项目','Projects') });
+      flatPj.forEach(p => rawOpts.push({ id:this.pjKey(p.id), label:p.name || L('项目','Project') }));
+    }
+    projsOpen.filter(p => (p.subs || []).length).forEach(p => {
+      rawOpts.push({ h:L('项目 · ','Project · ') + (p.name || L('项目','Project')) });
+      (p.subs || []).forEach(sb => rawOpts.push({ id:this.pjKey(p.id, sb.id), label:sb.name || L('子项','Sub-item') }));
+    });
+    if (S.fixed.length){
+      rawOpts.push({ h:L('固定支出','Fixed costs') });
+      S.fixed.filter(r => this.fixAmt(r, S.month) > 0 || (fixLogged[r.id] || 0) > 0 || S.qEnv === 'fix:' + r.id).forEach(r => rawOpts.push({ id:'fix:' + r.id, label:r.name || L('固定项','Fixed item') }));
+    }
+    const qEq = (S.qEnvQ || '').trim().toLowerCase().replace(/\s+/g, '');
+    const qHit = lb => this.pyHit(lb, qEq);
+    const qFilt = !qEq ? rawOpts : rawOpts.filter((o, i) => {
+      if (!o.h) return qHit(o.label);
+      for (let j = i + 1; j < rawOpts.length && !rawOpts[j].h; j++)
+        if (qHit(rawOpts[j].label)) return true;
+      return false;
+    });
+    this._qEnvFirst = (qFilt.find(o => !o.h) || {}).id;
+    const pjOpts = qFilt.map(o => o.h
+      ? { label:o.h, oStyle:OPTB + 'font-size:10px;letter-spacing:.14em;color:var(--tx3);padding:9px 9px 3px;pointer-events:none' }
+      : { label:o.label, oStyle:OPTB + 'font-size:12.5px;padding:7px 9px;color:' + (o.id === qEnvCur ? 'var(--tx);background:var(--sel)' : 'var(--tx2)'),
+          pick:() => this.setState({ qEnv:o.id, qEnvOpen:false, qEnvQ:'' }) });
+    const histSeen = {};
+    const histOpts = Object.keys(envMeta).filter(id => envLive[id] && !nowIds[canon(id)] && envMeta[id].name)
+      .map(id => canon(id)).filter(k => histSeen[k] ? false : (histSeen[k] = 1))
+      .map(k => ({ id:k, label:envMeta[k].name, m:envMeta[k].m })).sort((a, b) => (b.m || '').localeCompare(a.m || ''));
+    const rawOptsAll = histOpts.length ? rawOpts.concat([{ h:L('其他月份的信封','Envelopes from other months') }], histOpts) : rawOpts;
+    const rowEnvOpts = e => rawOptsAll.map(o => o.h
+      ? { label:o.h, oStyle:OPTB + 'font-size:10px;letter-spacing:.14em;color:var(--tx3);padding:8px 9px 3px;pointer-events:none' }
+      : { label:o.label, oStyle:OPTB + 'font-size:12px;padding:6px 9px;color:' + (o.id === (e.env || 'other') ? 'var(--tx);background:var(--sel)' : 'var(--tx2)'),
+          pick:() => this.setState(s => ({ envEdit:null,
+            entries:s.entries.map(x => x.id === e.id ? Object.assign({}, x, { env:o.id }) : x) })) });
+
+    const wipeScope = (S.wipe || {}).scope || 'entries';
+    const wipeArm = !!(S.wipe || {}).arm;
+    const wipeOk = ((S.wipe || {}).text || '').trim().toUpperCase() === (E ? 'RESET' : '清空');
+
+    /* ---------- balance: liquid vs invested, from this tool's own numbers ---------- */
+    const OB = (S.openBal && typeof S.openBal === 'object') ? S.openBal : {};
+    const obL = n(OB.liquid), obI = n(OB.invest), obS = n(OB.save), obFrom = OB.asOf || '';
+    const mSet = {};
+    S.entries.forEach(e => { if (e.date) mSet[e.date.slice(0, 7)] = 1; });
+    (S.pays || []).forEach(p => { if (p.date) mSet[p.date.slice(0, 7)] = 1; });
+    (Array.isArray(S.accts) ? S.accts : []).forEach(a => { if (a.date) mSet[a.date.slice(0, 7)] = 1; });
+    (Array.isArray(S.invWd) ? S.invWd : []).forEach(a => { if (a && a.date) mSet[a.date.slice(0, 7)] = 1; });
+    Object.keys(S.hist || {}).forEach(m => mSet[m] = 1);
+    mSet[S.month] = 1;
+    const nowM = this.ym(new Date());
+    const obDay = obFrom ? (obFrom.length >= 10 ? obFrom : obFrom.slice(0, 7) + '-01') : '';
+    const fromM = obDay ? obDay.slice(0, 7) : '';
+    const balMonths = Object.keys(mSet).filter(m => (!fromM || m >= fromM) && m <= nowM).sort();
+    const planFor = m => ((S.hist || {})[m] || {}).plans || S.plans;
+    /* 余额只用真实数据：起始余额、实收工资、记账、账户入账记录；测算不进余额 */
+    const acctList = (Array.isArray(S.accts) ? S.accts : []).filter(a => a && a.date);
+    const acctM = acctList.filter(a => a.date.slice(0, 7) === S.month).reduce((s2, a) => s2 + n(a.amount), 0);
+    const acctYTD = acctList.filter(a => a.date.slice(0, 4) === S.month.slice(0, 4)).reduce((s2, a) => s2 + n(a.amount), 0);
+    let bL = obL, bI = obI, bS = obS;
+    let acctTot = 0;
+    const invEv = [];
+    /* 投资/储蓄归属按信封名跨月合并：任何月份里同名信封标为投资，所有月份的这类记账都算本金 */
+    const catByName = {}, catById = {};
+    const nk = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+    const allPl = []; Object.keys(S.hist || {}).forEach(m => (((S.hist[m] || {}).plans) || []).forEach(r => allPl.push(r))); S.plans.forEach(r => allPl.push(r));
+    allPl.forEach(r => { if (r.cat === 'invest' || r.cat === 'save') { catById[r.id] = r.cat; if (r.name) catByName[nk(r.name)] = r.cat; } });
+    allPl.forEach(r => { if (r.name && catByName[nk(r.name)] && !catById[r.id]) catById[r.id] = catByName[nk(r.name)]; });
+    const nameById = {}; allPl.forEach(r => { nameById[r.id] = r.name; });
+    const WD = (Array.isArray(S.invWd) ? S.invWd : []).filter(w => w && w.date);
+    const balRows = balMonths.map(m => {
+      const cut = (obDay && m === fromM) ? obDay : '';
+      const dim = this.daysIn(m);
+      const frac = cut ? Math.max(0, (dim - parseInt(cut.slice(8), 10) + 1)) / dim : 1;
+      const es = S.entries.filter(e => (e.date || '').slice(0, 7) === m && (!cut || (e.date || '') >= cut));
+      const inv = {}, svm = {}; Object.keys(catById).forEach(id => { if (catById[id] === 'invest') inv[id] = 1; else svm[id] = 1; });
+      const spend = es.reduce((a, e) => a + n(e.amount), 0);
+      const invOut = es.filter(e => inv[e.env]).reduce((a, e) => { invEv.push({ d:e.date, v:n(e.amount), k:'in', src:nameById[e.env] || '' }); return a + n(e.amount); }, 0);
+      const wdOut = WD.filter(w => w.date.slice(0, 7) === m && (!cut || w.date >= cut)).reduce((a, w) => { invEv.push({ d:w.date, v:-n(w.amount), k:'wd', id:w.id }); return a + n(w.amount); }, 0);
+      const savOut = es.filter(e => svm[e.env]).reduce((a, e) => a + n(e.amount), 0);
+      const income = (S.pays || []).filter(q => (q.date || '').slice(0, 7) === m && (!cut || (q.date || '') >= cut)).reduce((a, q) => a + n(q.amount), 0);
+      const acctIn = acctList.filter(a => (a.date || '').slice(0, 7) === m && (!cut || (a.date || '') >= cut))
+        .reduce((s2, a) => { invEv.push({ d:a.date, v:n(a.amount), k:'acct', src:a.note || a.name || L('账户入账','Deposit') }); return s2 + n(a.amount); }, 0);
+      acctTot += acctIn;
+      bL += income - spend + wdOut;
+      bI += invOut + acctIn - wdOut;
+      bS += savOut;
+      return { m, liquid:bL, invest:bI, save:bS };
+    });
+    /* ---------- 对账：用户输入某天核算后的真实流动余额 ----------
+       账面(D) = 起始流动余额 + 起算日~D 的实收 − 记账 + 投资取出（和上面逐月算法同口径，只是截到某一天）
+       每条对账记下一个固定的「校正额」= 校正余额 − 当时显示余额，从对账日期起生效。
+       显示的流动余额 = 账面 + 日期 ≤ 该时点的所有校正额之和 → 对账当天显示值 = 输入的校正余额，之后的记账照常加减 */
+    const rcAsOf = D => { let v = obL; const ok = d => !!d && (!obDay || d >= obDay) && d <= D;
+      (S.pays || []).forEach(q => { if (ok(q.date)) v += n(q.amount); });
+      S.entries.forEach(e => { if (ok(e.date)) v -= n(e.amount); });
+      WD.forEach(w => { if (ok(w.date)) v += n(w.amount); });
+      return v; };
+    const RC = (Array.isArray(S.recons) ? S.recons : []).filter(r => r && r.date)
+      .slice().sort((a, b) => (a.date + '|' + (a.at || '')).localeCompare(b.date + '|' + (b.at || '')));
+    const rcCor = RC.map(r => n(r.real) - n(r.shown));
+    const rcAdjAt = D => RC.reduce((a, r, i) => a + (r.date <= D ? rcCor[i] : 0), 0);
+    balRows.forEach(row => { row.bookLiquid = row.liquid; row.liquid += rcAdjAt(row.m + '-31'); });
+    const balNow = balRows.length ? balRows[balRows.length - 1] : { liquid:obL + rcAdjAt('9999-12-31'), bookLiquid:obL, invest:obI, save:obS };
+    /* 流动余额按当前筛选：真实余额 − (不筛选净额 − 筛选后净额)，区间 = 起算日 ~ 本月 */
+    const balFltCnt = (FO.fix ? 1 : 0) + (FO.pj ? 1 : 0) + Object.keys(FI).filter(k => FI[k]).length;
+    const inBal = d => !!d && (!obDay || d >= obDay) && d.slice(0, 7) <= nowM;
+    const balPs = (S.pays || []).filter(q => inBal(q.date)), balEs = S.entries.filter(e => inBal(e.date));
+    const balFltAdj = balFltCnt ? (sumIn(balPs, inBal) - balEs.reduce((a, e) => a + (this.outEx(e, Object.assign({}, FO, { inv:false })) ? 0 : n(e.amount)), 0) + pjC(inBal)) - (balPs.reduce((a, q) => a + n(q.amount), 0) - balEs.reduce((a, e) => a + n(e.amount), 0)) : 0;
+    const balLiqF = balNow.liquid + balFltAdj;
+    const balAdjOf = (FOx, FIx) => { const sv = this._FI; this._FI = FIx;
+      const inc = balPs.reduce((a, q) => a + this.incCounted(q, FIx, FOx), 0) + this.offInc(FIx, FOx, inBal);
+      const out = balEs.reduce((a, e) => a + (this.outEx(e, Object.assign({}, FOx, { inv:false })) ? 0 : n(e.amount)), 0);
+      const r = inc - out + this.pjNet(FOx, inBal) - (balPs.reduce((a, q) => a + n(q.amount), 0) - balEs.reduce((a, e) => a + n(e.amount), 0));
+      this._FI = sv; return r; };
+    const balFltRows = []; if (balFltCnt) {
+      const steps = this.payTypeList().concat([['none', L('未分类','Untyped')]]).filter(([k]) => FI[k])
+        .map(([k, lb]) => [k === 'loan' ? L('待还借款','Loans owed') : lb, (fo, fi) => [fo, Object.assign({}, fi, { [k]:true })]]);
+      if (FO.fix) steps.push([L('固定支出','Fixed costs'), (fo, fi) => [Object.assign({}, fo, { fix:true }), fi]]);
+      if (FO.pj) steps.push([FO.pj === 'non' ? L('非报销项目','Non-reimb projects') : FO.pj === 'all' ? L('项目','Projects') : L('可报销项目','Reimb projects'),
+        (fo, fi) => [Object.assign({}, fo, { pj:FO.pj, pjPend:FO.pjPend }), fi]]);
+      let fo = { fix:false, pj:'', pjPend:false, inv:false }, fi = {}, prev = 0;
+      steps.forEach(([lb, ap]) => { [fo, fi] = ap(fo, fi); const cur = balAdjOf(fo, fi), d = cur - prev; prev = cur;
+        if (Math.abs(d) >= 0.5) balFltRows.push({ v:(d < 0 ? '−' : '+') + F(Math.abs(d)), k:lb }); });
+    }
+    /* ---- 投资市值快照：成本自动算，市值手动记 ---- */
+    const MV = (Array.isArray(S.mv) ? S.mv : []).filter(x => x && x.date)
+      .slice().sort((a, b) => a.date < b.date ? -1 : 1);
+    /* 按天累计：起始投资额 + 截至该日的投资信封记账 + 账户入账 */
+    const costAt = d => invEv.reduce((v, x) => (x.d || '') <= d ? v + x.v : v, obI);
+    const mEnd = m => m + '-' + String(this.daysIn(m)).padStart(2, '0');
+    const mvValsRaw = balRows.map(r => {
+      const sn = MV.filter(x => x.date.slice(0, 7) <= r.m);
+      if (!sn.length) return r.invest;
+      const s0 = sn[sn.length - 1];
+      return n(s0.value) + (costAt(mEnd(r.m)) - costAt(s0.date));
+    });
+    const hasMv = MV.length > 0;
+    const costNow = balNow.invest;
+    const mvNow = hasMv ? (n(MV[MV.length - 1].value) + (costNow - costAt(MV[MV.length - 1].date))) : obI;
+    const mvGain = mvNow - costNow;
+    const lastSnap = hasMv ? MV[MV.length - 1] : null;
+    const snapAge = lastSnap ? this.monIdx(nowM) - this.monIdx(lastSnap.date.slice(0, 7)) : 99;
+    const mvStale = hasMv ? snapAge >= 1 : costNow > 0.5;
+    const balInvShown = hasMv ? mvNow : costNow;
+    /* ---- 投资板块：流水 / 按月 / 按信封 / 市值记录 ---- */
+    const invTab = S.invTab || 'flow', invForm = S.invForm || null;
+    const evAsc = invEv.map((x, i) => Object.assign({ i }, x)).sort((a, b) => (a.d || '') < (b.d || '') ? -1 : (a.d || '') > (b.d || '') ? 1 : a.i - b.i);
+    let runC = obI; evAsc.forEach(x => { runC += x.v; x.after = runC; });
+    const kindL = { in:L('投入','In'), acct:L('入账','Deposit'), wd:L('取出','Out') };
+    const invFlow = evAsc.slice().reverse().map(x => ({ date:(x.d || '').slice(2).replace(/-/g, '/'),
+      kind:kindL[x.k], kindStyle:'color:' + (x.k === 'wd' ? 'var(--orange)' : 'var(--tx2)'),
+      src:x.k === 'wd' ? L('回到流动余额','To liquid balance') : (x.src || '—'),
+      fAmt:(x.v < 0 ? '−' : '+') + F(Math.abs(x.v)), amtStyle:x.k === 'wd' ? 'color:var(--orange)' : '',
+      fAfter:F(Math.max(0, x.after)),
+      onDel:x.k === 'wd' ? () => this.setState(s => ({ invWd:(s.invWd || []).filter(w => w.id !== x.id) })) : null }));
+    if (obI > 0.005) invFlow.push({ date:(obDay || '').slice(2).replace(/-/g, '/'), kind:L('起始','Opening'), kindStyle:'color:var(--tx3)',
+      src:L('起始投资额','Opening balance'), fAmt:F(obI), amtStyle:'color:var(--tx3)', fAfter:F(obI), onDel:null });
+    const invMo = {}; evAsc.forEach(x => { const m = (x.d || '').slice(0, 7); if (!m) return;
+      const o = invMo[m] || (invMo[m] = { in:0, out:0 }); if (x.v < 0) o.out -= x.v; else o.in += x.v; });
+    const invMoKeys = Object.keys(invMo).sort().reverse();
+    const invMoMax = Math.max.apply(null, invMoKeys.map(m => Math.abs(invMo[m].in - invMo[m].out)).concat([1]));
+    const invMonths = invMoKeys.map(m => { const o = invMo[m], net = o.in - o.out;
+      return { m:m.replace('-', '/'), fIn:o.in ? F(o.in) : '—', fOut:o.out ? F(o.out) : '—', fEnd:F(Math.max(0, costAt(mEnd(m)))),
+        fNet:(net < 0 ? '−' : '+') + F(Math.abs(net)), netStyle:'color:' + (net < 0 ? 'var(--orange)' : 'var(--tx)'),
+        barStyle:'height:100%;width:' + (Math.abs(net) / invMoMax * 100) + '%;background:' + (net < 0 ? 'var(--orange)' : 'var(--tx2)') + ';border-radius:4px' }; });
+    const invEnvM = {}; evAsc.filter(x => x.k !== 'wd').forEach(x => { const k = nk(x.src) || '—';
+      const o = invEnvM[k] || (invEnvM[k] = { name:x.src || '—', v:0 }); o.v += x.v; });
+    const invEnvL = Object.keys(invEnvM).map(k => invEnvM[k]).sort((a, b) => b.v - a.v);
+    const wdTot = evAsc.filter(x => x.k === 'wd').reduce((a, x) => a - x.v, 0);
+    const invEnvMax = Math.max.apply(null, invEnvL.map(o => o.v).concat([obI, wdTot, 1]));
+    const envBar = (v, c) => 'height:100%;width:' + (v / invEnvMax * 100) + '%;background:' + c + ';border-radius:2px';
+    const invEnvs = invEnvL.map(o => ({ name:o.name, fAmt:F(o.v), rowStyle:'', barStyle:envBar(o.v, 'var(--tx2)') }))
+      .concat(obI > 0.005 ? [{ name:L('起始投资额','Opening balance'), fAmt:F(obI), rowStyle:'color:var(--tx3)', barStyle:envBar(obI, 'var(--tx4)') }] : [])
+      .concat(wdTot > 0.005 ? [{ name:L('已取出','Withdrawn'), fAmt:'−' + F(wdTot), rowStyle:'color:var(--orange)', barStyle:envBar(wdTot, 'var(--orange)') }] : []);
+    const yNow = nowM.slice(0, 4);
+    const invYtd = evAsc.filter(x => (x.d || '').slice(0, 4) === yNow).reduce((a, x) => a + x.v, 0);
+    const costShown = Math.max(0, costNow);
+    const WDD = S.wdDraft || {}, wdV = n(WDD.value);
+    const ivToday = this.isoLocal(new Date());
+    const ivStart = obDay || (evAsc[0] && evAsc[0].d) || (MV[0] && MV[0].date) || ivToday;
+    const ivDn = d => new Date(d + 'T00:00:00').getTime() / 86400000;
+    const ivSpan = Math.max(1, ivDn(ivToday) - ivDn(ivStart));
+    const ivX = d => Math.max(0, Math.min(1000, (ivDn(d) - ivDn(ivStart)) / ivSpan * 1000));
+    const ivCostP = [[ivStart, obI]]; evAsc.filter(x => (x.d || '') >= ivStart).forEach(x => ivCostP.push([x.d, Math.max(0, x.after)]));
+    const ivMvP = MV.filter(x => x.date >= ivStart).map(x => [x.date, n(x.value)]);
+    if (hasMv && (!ivMvP.length || ivMvP[ivMvP.length - 1][0] < ivToday)) ivMvP.push([ivToday, mvNow]);
+    const ivMax = Math.max.apply(null, ivCostP.map(p => p[1]).concat(ivMvP.map(p => p[1]), [1])) * 1.05;
+    const ivY = v => (140 - Math.max(0, v) / ivMax * 130).toFixed(1);
+    let ivCostD = 'M0 ' + ivY(obI);
+    ivCostP.slice(1).forEach(p => { ivCostD += ' H' + ivX(p[0]).toFixed(1) + ' V' + ivY(p[1]); });
+    ivCostD += ' H1000';
+    const ivMvD = ivMvP.map((p, i) => (i ? 'L' : 'M') + ivX(p[0]).toFixed(1) + ' ' + ivY(p[1])).join(' ');
+    const balLast = balRows.length > 1 ? balRows[balRows.length - 2] : null;
+    const balDelta = balLast ? balNow.liquid - balLast.liquid : 0;
+    const balLabels = balRows.map(r => r.m.slice(2).replace('-', '/'));
+    const bal = this.mkLine([
+      { name:L('流动余额','Liquid balance'), color:'var(--blue)', vals:balRows.map(r => r.liquid), w:2.4, area:'rgba(90,162,255,.12)' },
+      { name:L('储蓄','Savings'), color:'var(--cyan)', vals:balRows.map(r => r.save), w:2 },
+      { name:hasMv ? L('投入成本','Cost basis') : L('总投资额','Total invested'), color:'var(--green)',
+        vals:balRows.map(r => r.invest), w:2, dash:hasMv ? '4 4' : null } ]
+      .concat(hasMv ? [{ name:L('投资市值','Market value'), color:'var(--gold)', vals:mvValsRaw, w:2.4 }] : []), balLabels);
+
+    /* ---------- savings goals ---------- */
+    const GL = Array.isArray(S.goals) ? S.goals : [];
+    const envGoal = {};
+    S.plans.forEach(r => { if (r.cat === 'save' && r.goal) envGoal[r.id] = r.goal; });
+    Object.keys(S.hist || {}).forEach(m => ((S.hist[m] || {}).plans || []).forEach(r => {
+      if (r.cat === 'save' && r.goal) envGoal[r.id] = r.goal; }));
+    const goalFromEnv = {};
+    S.entries.forEach(e => { const gid = envGoal[e.env]; if (gid) goalFromEnv[gid] = (goalFromEnv[gid] || 0) + n(e.amount); });
+    const goals = GL.map(g => {
+      const auto = goalFromEnv[g.id] || 0;
+      const tgt = n(g.target), sav = n(g.saved) + auto, pct = tgt > 0 ? Math.min(100, sav / tgt * 100) : 0;
+      const left = Math.max(0, tgt - sav);
+      let moLeft = 0, dayLeft = 0, past = false;
+      if (g.due){ const d = new Date(g.due + 'T00:00:00'), now = new Date();
+        const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        past = d < t0;
+        dayLeft = Math.round((d - t0) / 86400000);
+        moLeft = Math.max(0, (d.getFullYear() - now.getFullYear()) * 12 + (d.getMonth() - now.getMonth())); }
+      const need = moLeft > 0 ? left / moLeft : left;
+      return Object.assign({}, g, this.rowH('goals', g), {
+        fSaved:F(sav), fTarget:F(tgt), pctLabel:tgt > 0 ? pct.toFixed(0) + '%' : '—',
+        autoNote:auto > 0 ? (L('含信封 ','incl. envelope ') + F(auto)) : '',
+        barStyle:'height:100%;width:' + pct + '%;background:' + (pct >= 100 ? 'var(--green)' : 'var(--blue)'),
+        needLabel:tgt <= 0 ? L('先填个目标金额','Set a target')
+          : left <= 0 ? L('已达成','Reached')
+          : past ? (L('已过期 · 还差 ','Past due · ') + F(left))
+          : (moLeft > 0 ? (L('还需 ','Need ') + F(need) + L('/月 · 剩 ','/mo · ') + moLeft + L(' 个月',' mo left'))
+            : (L('还差 ','Need ') + F(left) + L(' · 剩 ',' · ') + dayLeft + L(' 天',' days left'))),
+        needStyle:'color:' + (tgt <= 0 ? 'var(--tx3)' : left <= 0 ? 'var(--green)' : past ? 'var(--amber)' : 'var(--tx3)'),
+        savedInput:g.saved == null ? '' : g.saved,
+        onSaved:e => this.upd('goals', g.id, 'saved', e.target.value),
+        onTarget:e => this.upd('goals', g.id, 'target', e.target.value),
+        onDue:e => this.upd('goals', g.id, 'due', e.target.value),
+        onDel:() => this.setState(s => ({ goals:(Array.isArray(s.goals) ? s.goals : []).filter(x => x.id !== g.id) })),
+        bump:() => this.upd('goals', g.id, 'saved', n(g.saved) + Math.max(50, Math.round(n(g.target) / 20 / 10) * 10)) });
+    });
+
+    /* ---------- impulse spending ---------- */
+    const impMonths = []; for (let k = 5; k >= 0; k--) impMonths.push(this.shiftMonth(S.month, -k));
+    const impBy = impMonths.map(m => S.entries.filter(e => e.imp && (e.date || '').slice(0, 7) === m).reduce((a, e) => a + n(e.amount), 0));
+    const impAllBy = impMonths.map(m => S.entries.filter(e => (e.date || '').slice(0, 7) === m).reduce((a, e) => a + n(e.amount), 0));
+    const impMax = Math.max.apply(null, impAllBy.concat([1]));
+    const impCols = impMonths.map((m, i) => ({ label:m.slice(5) + (E ? '' : '月'),
+      fAmt:impBy[i] > 0 ? F(impBy[i]) : '',
+      pct:impAllBy[i] > 0 ? (impBy[i] / impAllBy[i] * 100).toFixed(0) + '%' : '',
+      barStyle:'width:100%;height:' + Math.max(2, impBy[i] / impMax * 100) + '%;background:var(--orange);border-radius:4px 4px 0 0',
+      ghostStyle:'width:100%;height:' + Math.max(2, impAllBy[i] / impMax * 100) + '%;background:rgba(143,161,189,.16);border-radius:4px 4px 0 0' }));
+    const impTot = impBy.reduce((a, b) => a + b, 0), impAll = impAllBy.reduce((a, b) => a + b, 0);
+    const impNote = impAll > 0
+      ? (L('近 6 个月 ','Last 6 months ') + F(impTot) + L(' · 占总支出 ',' · ') + (impTot / impAll * 100).toFixed(1) + '%')
+      : L('还没标记过 · 在流水里点 ※ 标记一笔','Nothing flagged yet · click ※ on an entry in the ledger');
+
+
+    const cloudShort = { wait:T.cWait, ok:T.cOk, save:T.cSave, offline:T.cOff, none:T.cNone, err:T.cErr }[S.cloud] || '', cloudBad = ['offline','none','err'].indexOf(S.cloud) >= 0;
+    return {
+      isD:!mb, appName:(window.__tnWeb && S.appName) || 'Truenet', nameFix:!window.__tnWeb, nameBtn:!!window.__tnWeb && !S.nameEd, nameEd:!!window.__tnWeb && !!S.nameEd, nameDraft:S.nameDraft || '',
+      nameGo:() => this.nameGo(), onName:e => this.setState({ nameDraft:e.target.value }), nameOk:() => this.nameSet(true),
+      nameKey:e => { if ((e.nativeEvent || {}).isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); this.nameSet(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.nameSet(false); } },
+      cloudOn:!!window.__tnWeb, cloudOff:!window.__tnWeb, cloudShort, cloudBad, cloudNow:() => this.cloudNow(),
+      cloudAtL:S.cloudAt ? T.cLast + ' ' + new Date(S.cloudAt).toTimeString().slice(0, 5) : '', syncTitleL:window.__tnWeb ? T.cloudL : T.syncTitle, vbL:mb ? '0 0 360 200' : '0 0 480 200', vbX:mb ? '354' : '474', tmAR:mb ? '10 / 11' : '16 / 5',
+      $x:{ F, L, E, envName, envColor, canon, rawOpts, rawOptsAll, monthEntries, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged,
+        bud:{ net:M.netM, fixed:M.fixedM, spend:spendM, save:saveM, invest:investM, rem } },
+      fBalLiquid:F(balNow.liquid), balFltOn:balFltCnt > 0, balFltL:L('按当前筛选','With filter'),
+      /* ---------- 对账面板 ---------- */
+      ...(() => {
+        const today = this.isoLocal(), D0 = S.rcDraft || {}, dDate = D0.date || today, dReal = D0.real == null ? '' : D0.real;
+        const sgn = v => (v < -0.005 ? '−' : v > 0.005 ? '+' : '') + F(Math.abs(v));
+        const shownAt = D => rcAsOf(D) + rcAdjAt(D);
+        const dShown = shownAt(dDate), dHas = String(dReal).trim() !== '' && isFinite(Number(dReal)), dDiff = dHas ? Number(dReal) - dShown : 0;
+        const last = RC.length ? RC[RC.length - 1] : null, lastRes = rcAdjAt('9999-12-31');
+        const arm = S.rcDelArm || null;
+        const saveRcV = v => { const s0 = String(v == null ? '' : v).trim(); if (s0 === '' || !isFinite(Number(s0)) || !dDate || dDate > today) return;
+          const rec = { id:this.uid(), date:dDate, real:Number(s0), shown:Math.round(dShown * 100) / 100, note:(D0.note || '').trim(), at:new Date().toISOString() };
+          this.setState(s => ({ recons:(Array.isArray(s.recons) ? s.recons : []).concat(rec), rcDraft:{ date:this.isoLocal(), real:'', note:'' } })); };
+        const recs = RC.map((r, i) => {
+          /* 最新一次（当前起作用的）对账高亮：日期黄、校正余额白、显示余额蓝、校正额红；更早的记录统一灰 */
+          const diff0 = rcCor[i], cur = i === RC.length - 1;
+          return { date:r.date.replace(/-/g, '/'), fReal:F(n(r.real)), fShown:F(n(r.shown)), fDiff:sgn(diff0),
+            dateStyle:'color:' + (cur ? 'var(--amber);font-weight:700' : 'var(--tx3)'),
+            realStyle:'font-weight:700;color:' + (cur ? 'var(--tx)' : 'var(--tx3)'),
+            shownStyle:cur ? 'font-weight:700;color:var(--blue)' : 'color:var(--tx3)',
+            diffStyle:'font-weight:700;color:' + (cur ? 'var(--red)' : 'var(--tx3)'),
+            note:r.note || '', onNote:ev => { const v = ev.target.value; this.setState(s => ({ recons:(s.recons || []).map(x => x.id === r.id ? Object.assign({}, x, { note:v }) : x) })); },
+            delL:arm === r.id ? L('确认删除','Confirm') : '×', delStyle:arm === r.id ? 'color:var(--red);border:1px solid var(--red);border-radius:6px;padding:1px 7px;font-size:11.5px' : 'color:var(--tx3);font-size:15px;padding:0 4px',
+            onDel:() => { if (arm === r.id) this.setState(s => ({ recons:(s.recons || []).filter(x => x.id !== r.id), rcDelArm:null })); else this.setState({ rcDelArm:r.id }); } };
+        }).reverse();
+        return {
+          rcOpen:!!S.rcOpen,
+          rcBtnLabel:L('对账','Reconcile') + (last ? ' · ' + last.date.slice(5).replace('-', '/') : ''),
+          rcBtnStyle:S.rcOpen ? 'border:1px solid var(--blue);color:var(--blue);background:var(--sel)' : 'border:1px solid var(--line);color:var(--tx2)',
+          toggleRc:() => this.setState(s => ({ rcOpen:!s.rcOpen, rcDraft:s.rcOpen ? null : { date:this.isoLocal(), real:'', note:'' }, rcDelArm:null })),
+          rcNoteMain:last ? L('已校正：','Corrected: ') + F(n(last.real)) + ' / ' + sgn(rcCor[RC.length - 1]) + '  ' + last.date.replace(/-/g, '/') : '',
+          rcNoteStyle:'font-size:12px;font-variant-numeric:tabular-nums;color:' + (Math.abs(rcCor[RC.length - 1] || 0) < 0.5 ? 'var(--tx3)' : 'var(--amber)'),
+          rcBook:F(balNow.bookLiquid != null ? balNow.bookLiquid : balNow.liquid), rcAdjNow:sgn(lastRes), rcShownNow:F(balNow.liquid),
+          rcDDate:dDate, rcDReal:dReal, rcDNote:D0.note || '', rcToday:today,
+          rcDShownL:dDate.slice(5).replace('-', '/') + L(' 显示余额',' shown'), rcDShown:F(dShown), rcDDiff:dHas ? sgn(dDiff) : '—',
+          /* 大数字里还包含所选日期之后、本月内已提前记下的到账/记账；列出来，免得两个数对不上 */
+          ...(() => { const inLater = d => !!d && d > dDate && (!obDay || d >= obDay) && d.slice(0, 7) <= nowM;
+            const xs = [].concat(
+              (S.pays || []).filter(q => inLater(q.date)).map(q => ({ d:q.date, name:q.name || L('到账','Pay'), v:n(q.amount) })),
+              S.entries.filter(e => inLater(e.date)).map(e => ({ d:e.date, name:e.note || envName(canon(e.env || 'other')), v:-n(e.amount) })),
+              WD.filter(w => inLater(w.date)).map(w => ({ d:w.date, name:L('投资取出','Withdrawal'), v:n(w.amount) }))).sort((a, b) => a.d.localeCompare(b.d));
+            const tot = xs.reduce((a, x) => a + x.v, 0);
+            return { rcLaterOn:xs.length > 0,
+              rcLaterL:L('大数字另含 ','Big number also has ') + dDate.slice(5).replace('-', '/') + L(' 之后已记的 ',' later: ') + xs.length + L(' 笔 ',' items ') + sgn(tot) + (xs.length <= 4 ? '：' : ''),
+              rcLater:xs.length <= 4 ? xs.map(x => ({ d:x.d.slice(5).replace('-', '/'), name:x.name, v:sgn(x.v), style:'color:' + (x.v < 0 ? 'var(--red)' : 'var(--green)') })) : [] }; })(),
+          rcDDiffStyle:'font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:' + (!dHas || Math.abs(dDiff) < 0.5 ? 'var(--tx2)' : dDiff < 0 ? 'var(--red)' : 'var(--green)'),
+          onRcDate:ev => { const v = ev.target.value; this.setState(s => ({ rcDraft:Object.assign({}, s.rcDraft, { date:v }) })); },
+          onRcReal:ev => { const v = ev.target.value; this.setState(s => ({ rcDraft:Object.assign({}, s.rcDraft, { real:v }) })); },
+          onRcNote:ev => { const v = ev.target.value; this.setState(s => ({ rcDraft:Object.assign({}, s.rcDraft, { note:v }) })); },
+          rcCanSave:dHas && !!dDate && dDate <= today,
+          rcSaveStyle:dHas && dDate <= today ? 'background:var(--blue);color:var(--inset2);font-weight:700;border:1px solid var(--blue)' : 'border:1px solid var(--line);color:var(--tx4);cursor:not-allowed',
+          saveRc:() => saveRcV(dReal),
+          /* 校正余额框里按回车直接记录，不用等备注 */
+          rcRealKey:ev => { if (ev.key === 'Enter') { ev.preventDefault(); saveRcV(ev.target.value); } },
+          rcRecs:recs, rcHasRecs:recs.length > 0
+        };
+      })(),
+      fBalLiqF:(balLiqF < 0 ? '−' : '') + F(Math.abs(balLiqF)), balLiqFStyle:'color:' + (balLiqF < 0 ? 'var(--red)' : 'var(--tx)'),
+      balFltRows, fBalSave:F(balNow.save || 0), fBalInvest:F(balInvShown),
+      fBalTotal:F(balNow.liquid + (balNow.save || 0) + balInvShown),
+      balInvL:hasMv ? L('投资市值','Market value') : L('总投资额','Total invested'),
+      balSaveSub:'', balTotalSub:balFltCnt ? L('按当前筛选 ','With filter ') + (balNow.liquid + balFltAdj + (balNow.save || 0) + balInvShown < 0 ? '−' : '') + F(Math.abs(balNow.liquid + balFltAdj + (balNow.save || 0) + balInvShown)) : hasMv ? L('含市值','incl. market value') : '',
+      balTotalSubStyle:balFltCnt ? 'color:var(--tx)' : 'color:var(--tx4)',
+      hasMvNote:hasMv, mvGainStyle:'color:' + (mvGain < 0 ? 'var(--red)' : 'var(--green)'),
+      mvGainNote:hasMv
+        ? (L('成本 ','cost ') + F(costNow) + ' · ' + (mvGain < 0 ? '−' : '+') + F(Math.abs(mvGain))
+           + (costNow > 0 ? ' (' + (mvGain < 0 ? '−' : '+') + Math.abs(mvGain / costNow * 100).toFixed(1) + '%)' : ''))
+        : '',
+      mvDateL:L('市值日期','As of'), mvValL:L('当前总市值','Total market value'),
+      mvSaveL:L('保存快照','Save'), mvEmptyL:L('还没有市值记录','No snapshots yet'),
+      mvOpen:!!S.mvOpen,
+      toggleMv:() => this.setState(s => ({ mvOpen:!s.mvOpen, invForm:null })),
+      mvBtnLabel:L('投资','Investments') + '  ' + F(hasMv ? mvNow : costShown) + (S.mvOpen ? '  ▴' : '  ▾'),
+      invStats:[
+        { label:L('本金','Principal'), val:F(costShown), sub:'', style:'' },
+        { label:hasMv ? (L('市值 · ','Value · ') + lastSnap.date.slice(5).replace('-', '/')) : L('市值','Value'), val:hasMv ? F(mvNow) : '—', sub:'', style:'color:var(--green)' },
+        { label:L('浮动盈亏','Gain / loss'), val:hasMv ? ((mvGain < 0 ? '−' : '+') + F(Math.abs(mvGain))) : '—',
+          sub:hasMv && costShown > 0 ? ((mvGain < 0 ? '−' : '+') + Math.abs(mvGain / costShown * 100).toFixed(1) + '%') : '',
+          style:'color:' + (!hasMv ? 'var(--tx3)' : mvGain < 0 ? 'var(--red)' : 'var(--green)') },
+        { label:yNow + L(' 净投入',' net in'), val:(invYtd < 0 ? '−' : '') + F(Math.abs(invYtd)), sub:'', style:'' } ],
+      invMvBtnL:L('记录市值','Record value'), invWdBtnL:L('取出','Withdraw'), invCancelL:L('取消','Cancel'),
+      invMvBtnStyle:invForm === 'mv' ? 'border:1px solid var(--blue);background:var(--sel);color:var(--tx)' : mvStale ? 'border:1px solid var(--amber);color:var(--amber)' : 'border:1px solid var(--line);color:var(--tx2)',
+      invWdBtnStyle:invForm === 'wd' ? 'border:1px solid var(--blue);background:var(--sel);color:var(--tx)' : 'border:1px solid var(--line);color:var(--tx2)',
+      invOpenMv:() => this.setState(s => ({ invForm:s.invForm === 'mv' ? null : 'mv', mvDraft:{ date:this.isoLocal(new Date()), value:'' } })),
+      invOpenWd:() => this.setState(s => ({ invForm:s.invForm === 'wd' ? null : 'wd', wdDraft:{ date:this.isoLocal(new Date()), value:'' } })),
+      invCloseForm:() => this.setState({ invForm:null }),
+      invFormMv:invForm === 'mv', invFormWd:invForm === 'wd',
+      wdValL:L('取出金额','Amount'), wdDateL:L('日期','Date'), wdSaveL:L('确认取出','Withdraw'),
+      wdDate:WDD.date || '', wdVal:WDD.value == null ? '' : WDD.value,
+      onWdDate:e => this.setState(s => ({ wdDraft:Object.assign({}, s.wdDraft, { date:e.target.value }) })),
+      onWdVal:e => this.setState(s => ({ wdDraft:Object.assign({}, s.wdDraft, { value:e.target.value }) })),
+      onWdKey:e => { if (e.key === 'Enter') { e.preventDefault(); this.addWd(); } else if (e.key === 'Escape') this.setState({ invForm:null }); },
+      saveWd:() => this.addWd(),
+      wdPreview:!(wdV > 0) ? '' : (L('取出后：本金 ','After: principal ') + F(costShown) + ' → ' + F(Math.max(0, costNow - wdV))
+        + (hasMv ? (L(' · 市值 ',' · value ') + F(mvNow) + ' → ' + F(mvNow - wdV)) : '')
+        + L(' · 流动余额 +',' · liquid +') + F(wdV)),
+      invTabs:[['flow', L('流水','Activity')], ['month', L('按月','By month')], ['env', L('按信封','By envelope')], ['mv', L('市值记录','Valuations')]]
+        .map(([k, lb]) => ({ label:lb, style:invTab === k ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx2)', on:() => this.setState({ invTab:k }) })),
+      invTabFlow:invTab === 'flow' && invFlow.length > 0, invTabMonth:invTab === 'month' && invMonths.length > 0,
+      invTabEnv:invTab === 'env' && invEnvs.length > 0, invTabMv:invTab === 'mv',
+      invEmpty:(invTab === 'flow' && !invFlow.length) || (invTab === 'month' && !invMonths.length) || (invTab === 'env' && !invEnvs.length),
+      invEmptyL:L('还没有投资记录 · 在记账里记到「投资」类信封就会出现在这里','No investments yet — log to an investment envelope'),
+      invFlow, invMonths, invEnvs,
+      invChart:ivCostP.length > 1 || ivMvP.length > 0, invCostPath:ivCostD, invMvPath:ivMvD,
+      invMvDots:MV.filter(x => x.date >= ivStart).map(x => ({ x:ivX(x.date).toFixed(1), y:ivY(n(x.value)) })),
+      invChartMvL:L('市值','Market value'), invChartMax:F(ivMax / 1.05),
+      invChartFrom:ivStart.replace(/-/g, '/'), invChartTo:ivToday.replace(/-/g, '/'),
+      invHd:{ date:L('日期','Date'), kind:L('类型','Type'), src:L('来源','Source'), amt:L('金额','Amount'), after:L('本金','Principal'),
+        month:L('月份','Month'), net:L('净投入','Net'), in:L('投入','In'), out:L('取出','Out'), end:L('月末本金','Principal') },
+      mvBtnStyle:mvStale ? 'border:1px solid var(--amber);color:var(--amber)' : 'border:1px solid var(--line);color:var(--tx3)',
+      mvStaleNote:!mvStale ? '' : hasMv
+        ? (L('上次记市值 ','Last valued ') + lastSnap.date.replace(/-/g, '/') + L(' · 已 ',' · ') + snapAge + L(' 个月没更新',' months ago'))
+        : L('还没记过市值 · 现在显示的是投入成本，不含涨跌','No market value yet — showing cost basis, gains not included'),
+      mvDraftDate:(S.mvDraft || {}).date || '',
+      mvDraftVal:(S.mvDraft || {}).value == null ? '' : (S.mvDraft || {}).value,
+      onMvDate:e => this.setState(s => ({ mvDraft:Object.assign({}, s.mvDraft, { date:e.target.value }) })),
+      onMvVal:e => this.setState(s => ({ mvDraft:Object.assign({}, s.mvDraft, { value:e.target.value }) })),
+      onMvKey:e => { if (e.key === 'Enter') this.addMv(); },
+      saveMv:() => this.addMv(),
+      mvCostHint:L('当前本金 ','Principal now ') + F(costShown) + L(' · 填你账户里看到的总市值','  · enter the total value you see in your accounts'),
+      mvCostBreak:L('成本构成：起始投资额 ','Cost = opening ') + F(obI)
+        + L(' ＋ 投资信封实记 ',' + invest envelopes ') + F(Math.max(0, costNow - obI - acctTot))
+        + (acctTot > 0.5 ? (L(' ＋ 真实入账记录 ',' + logged deposits ') + F(acctTot)) : ''),
+      mvList:MV.slice().reverse().map(x => ({ date:x.date.replace(/-/g, '/'), fVal:F(n(x.value)),
+        fCost:L('本金 ','cost ') + F(costAt(x.date)),
+        diff:(() => { const c = costAt(x.date); const g = n(x.value) - c;
+          return c > 0 ? ((g < 0 ? '−' : '+') + F(Math.abs(g)) + ' (' + (g < 0 ? '−' : '+') + Math.abs(g / c * 100).toFixed(1) + '%)') : ''; })(),
+        diffStyle:'color:' + ((g => g < -0.005 ? 'var(--red)' : g > 0.005 ? 'var(--green)' : 'var(--tx3)')(n(x.value) - costAt(x.date))),
+        onDel:() => this.setState(s => ({ mv:(s.mv || []).filter(y => y.id !== x.id) })) })),
+      noMvList:MV.length === 0,
+      balLiquidStyle:'color:' + (balNow.liquid < 0 ? 'var(--red)' : 'var(--blue)'),
+      fBalDelta:(balDelta >= 0 ? '+' : '−') + F(Math.abs(balDelta)),
+      balDeltaStyle:'color:' + (balDelta >= 0 ? 'var(--green)' : 'var(--red)'),
+      balDeltaLabel:balLast ? (L('较 ','vs ') + balLast.m.slice(2).replace('-', '/')) : L('起始','start'),
+      balNote:(E ? ('Actual pay − logged spending, from ' + (obDay || ((balMonths[0] || S.month) + '-01')).replace(/-/g, '/') + '; fixed costs count only once logged')
+        : ('实收 − 记账，从 ' + (obDay || ((balMonths[0] || S.month) + '-01')).replace(/-/g, '/') + ' 起算；固定支出记账后才计入'))
+        + (acctTot > 0.5
+            ? L('；账户入账按「进入账户」记录 ', '; account deposits from logged records: ') + F(acctTot)
+            : L('；401k/HSA/ESPP 等需在「收入与到手 · 实收」的「进入账户」里记一笔才进余额，测算不进余额',
+                '; 401k/HSA only count once logged under Account deposits — estimates never enter balances')),
+      planBaseLabel:M.baseFix ? L('按配额','Quota') : M.basePay ? L('按实收','Actual pay') : L('按测算','Estimate'),
+      planFixOn:M.baseFix, planFixVal:M.planFixRaw == null ? '' : M.planFixRaw,
+      onPlanFix:e => { const v = e.target.value, mk = S.month; this.setState(st => ({ planFixBy:Object.assign({}, st.planFixBy, { [mk]:v }) })); },
+      planBaseHint:M.baseFix
+        ? L('当前按手填的月度总预算定额度。点一下改为按测算到手。','Limits follow the monthly budget you typed. Click to base them on the estimated take-home.')
+        : M.basePay
+        ? L('当前按本月实收定额度，没有实收记录时额度为 0。点一下改为手填总预算。','Limits follow this month\u2019s actual pay; with no pay recorded the limits are 0. Click to type a fixed budget instead.')
+        : L('当前按测算到手定额度，不受发薪日影响。点一下改为按实收。','Limits follow the estimated take-home, independent of payday. Click to base them on actual pay.'),
+      togglePlanBase:() => { const mk = S.month, cur = M.planMode; this.setState(st => ({ planBaseBy:Object.assign({}, st.planBaseBy, { [mk]:cur === 'pay' ? 'fix' : cur === 'fix' ? 'est' : 'pay' }) })); },
+      obLiquid:obL === 0 ? '' : OB.liquid, obInvest:obI === 0 ? '' : OB.invest, obSave:obS === 0 ? '' : OB.save, obFrom:obFrom,
+      onObLiquid:e => this.setOB('liquid', e.target.value),
+      onObSave:e => this.setOB('save', e.target.value),
+      onObInvest:e => this.setOB('invest', e.target.value),
+      onObFrom:e => this.setOB('asOf', e.target.value),
+      obOpen:!!S.obOpen, toggleOb:() => this.setState(s => ({ obOpen:!s.obOpen })),
+      obBtnLabel:(obL || obI || obS) ? (T.obBtn + '  ' + F(obL) + ' / ' + F(obS) + ' / ' + F(obI)) : T.obBtn,
+      onObBlur:e => { const box = e.currentTarget.closest('[data-ob]');
+        if (box && box.contains(e.relatedTarget)) return;
+        if (this.n(this.state.openBal && this.state.openBal.liquid) || this.n(this.state.openBal && this.state.openBal.invest)) this.setState({ obOpen:false }); },
+      bal, showBal:isOn('bal'),
+      goals, hasGoals:GL.length > 0,
+      goalOpts:GL.map(g => ({ id:g.id, name:g.name || L('未命名目标','Untitled goal') })),
+      addGoal:() => this.setState({ glModal:{ name:'', target:'', due:'' } }),
+      glModalOpen:!!S.glModal,
+      gmName:(S.glModal || {}).name || '', gmTarget:(S.glModal || {}).target || '', gmDue:(S.glModal || {}).due || '',
+      onGmName:e => this.setGm('name', e.target.value),
+      onGmTarget:e => this.setGm('target', e.target.value),
+      onGmDue:e => this.setGm('due', e.target.value),
+      closeGl:() => this.setState({ glModal:null }), createGl:() => this.createGoal(),
+      monSecOpen:!(S.secClosed || {}).mon, toggleMonSec:() => this.toggleSec('mon'),
+      lumpSecOpen:!(S.secClosed || {}).lump, toggleLumpSec:() => this.toggleSec('lump'),
+      ovSecOpen:!(S.secClosed || {}).ov, toggleOvSec:() => this.toggleSec('ov'),
+      pjSecOpen:!(S.secClosed || {}).pj, togglePjSec:() => this.toggleSec('pj'),
+      pjCaret:(S.secClosed || {}).pj ? '▸' : '▾',
+      pjCountLabel:projs.length ? String(projs.length) : '',
+      showPjCards:projs.length > 0 && !(S.secClosed || {}).pj,
+      goalSecOpen:!(S.secClosed || {}).goals, toggleGoalSec:() => this.toggleSec('goals'),
+      goalCaret:(S.secClosed || {}).goals ? '▸' : '▾',
+      goalCountLabel:GL.length ? String(GL.length) : '',
+      showGoalCards:GL.length > 0 && !(S.secClosed || {}).goals,
+      impCols, impNote, showImp:isOn('imp'),
+      syncSupported:this.canSync(), syncUnsupported:!this.canSync(), syncOn:!!S.syncName, syncFileName:S.syncName || '',
+      syncNeedsGrant:!!S.syncNeedsGrant,
+      syncBtnStyle:'color:' + (S.cloud ? (cloudBad ? 'var(--amber)' : 'var(--green)') : S.syncNeedsGrant ? 'var(--amber)' : S.syncName ? 'var(--green)' : 'var(--tx2)'),
+      syncDotStyle:'background:' + (S.cloud ? (S.cloud === 'err' ? 'var(--red)' : cloudBad ? 'var(--amber)' : S.cloud === 'wait' ? 'var(--tx4)' : 'var(--green)') : S.syncFail ? 'var(--red)' : S.syncNeedsGrant ? 'var(--amber)' : S.syncName ? 'var(--green)' : 'var(--tx4)'),
+      syncSlashStyle:(S.cloud ? cloudBad : !S.syncName && !S.syncNeedsGrant) ? 'opacity:1' : 'opacity:0',
+      syncTipMain:S.cloud ? cloudShort : S.syncFail ? T.syncTipFail : S.syncNeedsGrant ? T.syncTipGrant : S.syncName ? T.syncTipOn : T.syncTipOff,
+      syncTipSub:S.syncName || '',
+      syncBtnClick:() => { if (S.syncNeedsGrant && this.fh) this.grantSync(); else this.syncShow(); },
+      showLocate:this.canSync() && (!!S.syncNeedsGrant || !!S.syncFail || (!S.syncName && !S.locateHide && (!!S.syncGone || !!S.everSynced || !!S.firstRun))),
+      locateTitle:S.syncNeedsGrant ? T.locateTitleGrant : S.syncFail ? T.locateTitleFail : S.syncGone ? T.locateTitleGone : T.locateTitleNew,
+      locateBody:S.syncNeedsGrant ? T.locateBodyGrant : S.syncFail ? T.locateBodyFail : S.syncGone
+        ? ((E ? 'Last connected file: ' : '上次连接的文件：') + (S.syncGone || 'truenet-data.json') + (E ? '. ' : '。') + T.locateHintGone)
+        : T.locateBodyNew,
+      locateHint:(S.syncGone || S.syncFail || S.syncNeedsGrant) ? '' : T.locateHintNew,
+      locateBtnLabel:S.syncNeedsGrant ? T.locateGrantBtn : S.syncFail ? T.locateRetry : T.locateBtn,
+      locateGo:() => { const st = this.state;
+        if (st.syncNeedsGrant && this.fh) this.grantSync();
+        else if (st.syncFail && this.fh){ this.setState({ syncFail:false }); this.syncWrite(); }
+        else this.pickSyncFile(false); },
+      locateDismiss:() => this.setState({ locateHide:true, syncFail:false }),
+      locateCanDismiss:!S.syncNeedsGrant,
+      syncStatus:S.syncName ? S.syncName : T.syncNone,
+      syncAtLabel:S.syncAt ? (E ? 'Last written ' : '上次写入 ') + new Date(S.syncAt).toTimeString().slice(0, 5) : '',
+      syncErr:S.syncErr || '', hasSyncErr:!!S.syncErr,
+      syncOpen:!!S.syncOpen, openSync:() => this.syncShow(), newKey:() => { this.setState({ syncOpen:false }); if (window.TruenetKey) window.TruenetKey(); },
+      hasBaks:!!window.__tnWeb && !!(S.baks || []).length, hasBakMsg:!!window.__tnWeb && !!S.bakMsg, bakMsg:S.bakMsg || '', bakMsgSt:'color:' + (S.bakBad ? 'var(--red)' : 'var(--green)'),
+      bakRows:!S.syncOpen || !window.__tnWeb ? [] : (S.baks || []).map(m => { const arm = S.bakArm === m.id, busy = S.bakBusy === m.id;
+        return { when:this.bakWhen(m.at), why:{ week:T.bakWeek, wipe:T.bakWipe, import:T.bakImp, restore:T.bakRes }[m.why] || '', cnt:m.n + L(' 笔',' entries'), label:busy ? T.bakIng : arm ? T.bakSure : T.bakGo, go:() => this.bakTap(m.id),
+          st:arm ? 'border:1px solid var(--red);background:var(--red);color:var(--onRed)' : 'border:1px solid var(--line);color:var(--tx2)' + (S.bakBusy ? ';opacity:.5;pointer-events:none' : '') }; }),
+      closeSync:() => this.setState({ syncOpen:false }),
+      pickSyncNew:() => this.pickSyncFile(true), pickSyncOpen:() => this.pickSyncFile(false),
+      grantSync:() => this.grantSync(), unlinkSync:() => this.unlinkSync(),
+      syncNow:() => this.syncNowRun(),
+      syncNowLabel:S.syncFlash || T.syncNow,
+      csvOpen:!!S.csv, openCsv:() => this.setState(s => ({ csv:{ text:'', step:1 },
+        csvEnv:s.csvEnv || (s.plans[0] ? s.plans[0].id : 'other') })),
+      closeCsv:() => this.setState({ csv:null }),
+      csvText:(S.csv || {}).text || '', onCsvText:e => this.setState(s => ({ csv:Object.assign({}, s.csv, { text:e.target.value }) })),
+      csvParse:() => this.parseCsv(),
+      csvStep2:!!(S.csv && S.csv.rows), csvStep1:!!(S.csv && !S.csv.rows),
+      csvRows:((S.csv || {}).rows || []).slice(0, 8).map(r => ({ d:r.date, a:F(r.amount), nt:r.note })),
+      csvCount:((S.csv || {}).rows || []).length,
+      csvSummary:S.csv && S.csv.rows
+        ? (E ? ((S.csv.rows.length) + ' rows · total ' + F(S.csv.rows.reduce((a, r) => a + r.amount, 0)))
+             : (S.csv.rows.length + ' 行 · 合计 ' + F(S.csv.rows.reduce((a, r) => a + r.amount, 0))))
+        : '',
+      csvErr:(S.csv || {}).err || '', hasCsvErr:!!(S.csv || {}).err,
+      csvFlip:!!(S.csv || {}).flip, toggleCsvFlip:() => this.setState(s => ({ csv:Object.assign({}, s.csv, { flip:!s.csv.flip, rows:null }) })),
+      csvFlipLabel:(S.csv || {}).flip ? (E ? '✓ Expenses are negative' : '✓ 支出为负数') : (E ? 'Expenses are negative' : '支出为负数'),
+      csvEnvLabel:envName(S.csvEnv || (S.plans[0] ? S.plans[0].id : 'other')),
+      csvEnvOptions:pjOpts.map(o => Object.assign({}, o, { pick:() => this.setState({ csvEnv:o.id }) })),
+      doCsvImport:() => this.commitCsv(),
+      t:T, isZh:!E, isEn:E,
+      openPicker:e => { try { e.currentTarget.showPicker(); } catch (err) {} },
+      /* 记账日期：单击日历图标打开选择器，双击跳到今天 */
+      qDatePick:e => { const el = e.currentTarget, r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        /* 日期文字右侧的空白和图标都算作日历点击区 */
+        const cx = this._qdCx || (this._qdCx = document.createElement('canvas').getContext('2d'));
+        cx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        const textEnd = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) + cx.measureText('00/00/0000').width + 3;
+        if (e.clientX < textEnd) { try { el.showPicker(); } catch (err) {} return; }
+        /* 不用浏览器自带选择器，改用页面自己的日历：单击稍等再开，双击直接跳到今天，不会闪 */
+        e.preventDefault();
+        if (this._qdT || e.detail >= 2) { clearTimeout(this._qdT); this._qdT = null; this.setState({ dpOpen:null, qDate:this.isoLocal(new Date()) }); return; }
+        const up = window.innerHeight - r.bottom < 320 && r.top > window.innerHeight - r.bottom;
+        const pos = { q:true, left:Math.round(r.left), top:Math.round(up ? r.top - 4 : r.bottom + 4), up };
+        this._qdT = setTimeout(() => { this._qdT = null; this.setState({ dpOpen:pos, dpView:qDateCur.slice(0, 7) }); }, 250); },
+      langLabel:E ? 'CN' : 'EN',
+      isDark:S.theme !== 'light', isLight:S.theme === 'light',
+      themeLabel:S.theme === 'light' ? L('切换深色','Dark mode') : L('切换浅色','Light mode'),
+      toggleTheme:() => this.setState(st => ({ theme:st.theme === 'light' ? 'dark' : 'light' })),
+      fxLayer:this.fxNode(),
+      ...(() => { const o = S.dpOpen, isQ = !!(o && o.q), ent = o && !isQ && S.entries.find(x => x.id === o.id);
+        if (!ent && !isQ) return { dpOpen:false, dpWk:[], dpDays:[] };
+        const cur = isQ ? qDateCur : ent.date;
+        const vw = S.dpView || (cur || '').slice(0, 7), [y, m] = vw.split('-').map(Number);
+        const first = new Date(y, m - 1, 1).getDay(), dim = new Date(y, m, 0).getDate(), today = this.isoLocal();
+        const pick = d => () => { if (isQ) { this.setState({ dpOpen:null, qDate:d }); return; }
+          this.setState({ dpOpen:null }); if (d !== ent.date) this.upd('entries', ent.id, 'date', d); };
+        const days = [];
+        for (let i = 0; i < first; i++) days.push({ n:'', style:'pointer-events:none', pick:null });
+        for (let d = 1; d <= dim; d++) { const iso = vw + '-' + String(d).padStart(2, '0'), sel = iso === cur;
+          days.push({ n:d, pick:pick(iso), style:sel ? 'background:var(--blue);color:#fff;font-weight:700' : iso === today ? 'color:var(--blue);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--blue)' : 'color:var(--tx2)' }); }
+        const mv = k => () => this.setState({ dpView:this.addMon(vw, k) });
+        return { dpOpen:true, dpClose:() => this.setState({ dpOpen:null }), dpPrev:mv(-1), dpNext:mv(1),
+          dpTitle:L(y + ' 年 ' + m + ' 月', new Date(y, m - 1, 1).toLocaleString('en', { month:'long' }) + ' ' + y),
+          dpWk:L(['日','一','二','三','四','五','六'], ['S','M','T','W','T','F','S']), dpDays:days,
+          dpTodayL:L('今天','Today'), dpToday:pick(today),
+          dpPosStyle:'left:' + Math.max(8, Math.min(o.left, window.innerWidth - 262)) + 'px;' + (o.up ? 'bottom:' + Math.round(window.innerHeight - o.top) + 'px' : 'top:' + o.top + 'px') }; })(),
+      fxLabel:S.fx === false ? L('互动反馈：已关闭','Reactions: off') : L('互动反馈：已开启','Reactions: on'),
+      fxBtnStyle:S.fx === false ? 'color:var(--tx3);opacity:.55' : 'color:var(--amber)',
+      toggleFx:() => this.setState(st => ({ fx:st.fx === false })),
+      fxMenuOpen:!!S.fxMenu, toggleFxMenu:() => this.setState(st => ({ fxMenu:!st.fxMenu, tip:null })), closeFxMenu:() => this.setState({ fxMenu:false }),
+      fxSwTrack:S.fx === false ? 'background:var(--line)' : 'background:var(--green)',
+      fxSwKnob:S.fx === false ? 'left:3px' : 'left:19px',
+      fxBodyStyle:S.fx === false ? 'opacity:.4;pointer-events:none' : '',
+      toggleFxEvery:() => this.setState(st => ({ fxEvery:!st.fxEvery })),
+      fxEvTrack:S.fxEvery ? 'background:var(--green)' : 'background:var(--line)',
+      fxEvKnob:S.fxEvery ? 'left:19px' : 'left:3px',
+      fxEveryOn:!!S.fxEvery, fxEveryOff:!S.fxEvery, fxEvState:S.fxEvery ? L('拉满','Maxed') : L('正常','Normal'),
+      fxEvStateStyle:S.fxEvery ? 'color:var(--green)' : 'color:var(--tx3)',
+      fxTones:[['mean', L('阴阳怪气','Snarky')], ['gentle', L('温柔','Gentle')], ['hype', L('捧杀','Over-hype')], ['cold', L('冷酷','Cold')], ['rand', L('随机','Random')]]
+        .map(([k, lb]) => { const cur = String(S.fxTone || 'mean').split(','), on = cur.includes(k);
+          return { label:lb, style:on ? 'background:var(--sel);color:var(--tx);border-color:var(--lineH)' : 'background:transparent;color:var(--tx2);border-color:var(--line)',
+            on:() => this.setState(s => { const c = String(s.fxTone || 'mean').split(',').filter(x => x !== 'rand');
+              if (k === 'rand') return { fxTone:'rand' };
+              const n = c.includes(k) ? c.filter(x => x !== k) : c.concat(k);
+              return { fxTone:(n.length ? n : [k]).join(',') }; }) }; }),
+      fxModes:[['full', L('全屏','Full screen')], ['tier', L('分级','Tiered')], ['toast', L('轻提示','Subtle')]]
+        .map(([k, lb]) => ({ label:lb, style:(S.fxMode || 'full') === k ? 'background:var(--sel);color:var(--tx);border-color:var(--lineH)' : 'background:transparent;color:var(--tx2);border-color:var(--line)', on:() => this.setState({ fxMode:k }) })),
+      fxModeNote:(S.fxMode || 'full') === 'tier' ? L('收入 1000+、大额支出、信封超标、结余转负、投资用全屏，其余用角落提示','Big income, large expenses, blown envelopes, negative net and investing go full screen; the rest show in the corner')
+        : (S.fxMode || 'full') === 'toast' ? L('全部在右下角轻提示','Everything shows quietly in the corner') : L('每个事件都全屏播放，点击可以再撒一把','Every event plays full screen; click to toss more'),
+      fxBig:S.fxBig || '', onFxBig:ev => this.setState({ fxBig:ev.target.value }),
+      fxTry:() => this.fxDemo(),
+      ...(() => {
+        const cm = S.fxCm || {}, ev = cm.ev || 'inc3', tone = cm.tone || 'all', CU = S.fxCustom || [];
+        const evName = k => { const r = this.FX_EVS.find(x => x[0] === k); return r ? (E ? r[2] : r[1]) : k; };
+        const toneOpts = [['all', L('所有语气','All tones')], ['mean', L('阴阳怪气','Snarky')], ['gentle', L('温柔','Gentle')], ['hype', L('捧杀','Over-hype')], ['cold', L('冷酷','Cold')]];
+        const toneName = k => (toneOpts.find(x => x[0] === k) || [k, k])[1];
+        const ph = (this.FX_EVS.find(x => x[0] === ev) || [])[3] || '';
+        const setCm = (k, v) => this.setState(s => ({ fxCm:Object.assign({}, s.fxCm, { [k]:v }) }));
+        return {
+          stop:e2 => e2.stopPropagation(), fxCmOpen:!!S.fxCm, fxCmBtnL:L('自定义文案','Custom lines') + (CU.length ? ' · ' + CU.length : ''),
+          openFxCm:() => this.setState({ fxMenu:false, fxCm:{ ev:'inc3', tone:'all', text:'' } }), closeFxCm:() => this.setState({ fxCm:null }),
+          fxCmEvOpts:this.FX_EVS.map(r => ({ v:r[0], label:E ? r[2] : r[1] })), fxCmEv:ev, onFxCmEv:e2 => setCm('ev', e2.target.value),
+          fxCmToneOpts:toneOpts.map(r => ({ v:r[0], label:r[1] })), fxCmTone:tone, onFxCmTone:e2 => setCm('tone', e2.target.value),
+          fxCmText:cm.text || '', onFxCmText:e2 => setCm('text', e2.target.value),
+          onFxCmKey:e2 => { if (e2.key === 'Enter') { e2.preventDefault(); this.addFxCustom(); } },
+          addFxCm:() => this.addFxCustom(), fxCmTryNew:() => { if (String(cm.text || '').trim()) this.fxDemo(ev, String(cm.text).trim()); },
+          fxCmPhNote:L('这个事件可用的占位符：','Placeholders for this event: ') + ph,
+          fxCmEmpty:!CU.length, fxCmHas:CU.length > 0,
+          fxCmList:this.FX_EVS.map(r => r[0]).flatMap(k => CU.filter(c => c.ev === k)).map(c => ({ id:c.id, text:c.text, tag:evName(c.ev) + ' · ' + toneName(c.tone),
+            play:() => this.fxDemo(c.ev, c.text), del:() => this.setState(s => ({ fxCustom:(s.fxCustom || []).filter(x => x.id !== c.id) })) }))
+        };
+      })(),
+      tipTheme:this.state.tip === 'theme', tipOnTheme:() => this.setState({ tip:'theme' }),
+      tipHelp:this.state.tip === 'help', tipExp:this.state.tip === 'exp', tipImp:this.state.tip === 'imp',
+      tipSync:this.state.tip === 'sync', tipWipe:this.state.tip === 'wipe',
+      tipOnHelp:() => this.setState({ tip:'help' }), tipOnExp:() => this.setState({ tip:'exp' }),
+      tipOnImp:() => this.setState({ tip:'imp' }), tipOnSync:() => this.setState({ tip:'sync' }),
+      tipOnWipe:() => this.setState({ tip:'wipe' }), tipOff:() => this.setState({ tip:null }),
+      toggleLang:() => this.setState({ lang:E ? 'zh' : 'en' }),
+      payCountLabel:E ? ('Actual this month (' + (S.pays || []).filter(q => (q.date || '').slice(0, 7) === S.month).length + ')')
+        : ('本月实收（' + (S.pays || []).filter(q => (q.date || '').slice(0, 7) === S.month).length + ' 笔）'),
+      netYrNote:E ? ('incl. one-offs · avg ' + F(M.netCash / 12) + '/mo') : ('含单笔入账，均摊 ' + F(M.netCash / 12) + '/月'),
+      overviewNote:E ? ('Allocation of ' + F(lumpNetAll) + ' of one-off income per year') : ('每年含单笔入账 ' + F(lumpNetAll) + ' 的分配'),
+      ledgerSummary:E ? (monthEntries.length + ' entries · actual ' + F(actual) + ' / planned ' + F(planTotal))
+        : ('本月已记 ' + monthEntries.length + ' 笔 · 实际 ' + F(actual) + ' / 规划 ' + F(planTotal)),
+      usageSub:(dayNow + '/' + days + ' · ' + (pacePct * 100).toFixed(0) + '%')
+        + (E ? ' · projects cumulative · click a category for 6 months' : '% 已过 · 项目按累计计 · 点分类看近 6 个月').replace('% 已过 ', ''),
+      cardNetMNote:M.baseFix ? L('手填月度总预算','manual monthly budget')
+        : M.payNone ? L('本月无实收 · 测算 ','No pay this month · estimate ') + F(M.netCashM) + L('/月','/mo')
+        : M.usePay ? L('本月实收合计 · 测算 ','Actual pay · estimate ') + F(M.netCashM) + L('/月','/mo')
+        : (E ? ('yr ' + F(M.netCash) + ' · effective ' + (M.eff * 100).toFixed(1) + '%') : ('年 ' + F(M.netCash) + ' · 有效税率 ' + (M.eff * 100).toFixed(1) + '%')),
+      cardDispNote:E ? ('Fixed costs ' + F(M.fixedM) + '/mo') : ('固定支出 ' + F(M.fixedM) + '/月'),
+      cardInvNote:E ? ('yr ' + F(yInvest) + ' (incl. one-offs)') : ('年 ' + F(yInvest) + '（含单笔分配）'),
+      dashPaceTitle:S.month.replace('-', ' / ') + (E ? ' spending vs planned budget' : ' 支出累计 vs 规划额度'),
+      blk,
+      savedNote:window.__tnWeb ? cloudShort : L('自动保存','Saved'), tabs:TABS.map(([id, label]) => ({ label, on:tab === id, off:tab !== id, go:() => this.setState({ tab:id }) })),
+      isIncome:tab === 'income', isPlan:tab === 'plan', isLedger:tab === 'ledger', isDash:tab === 'dash',
+
+      incomes:S.incomes.map(r => {
+        const hourly = r.payout === 'hourly', y = this.incAmt(r), wk = n(r.rate) * n(r.hpw);
+        const per = { semimonthly:24, biweekly:26, weekly:52, daily:260 }[r.payout];
+        return Object.assign({}, r, this.rowH('incomes', r), {
+          isHourly:hourly, notHourly:!hourly,
+          showCad:!!per,
+          cadNote:per ? (L('税前每次约 ','About ') + F(y / per) + L(' · 一年 ',' gross per paycheck · ') + per + L(' 次','/yr')) : '',
+          onRate:e => this.upd('incomes', r.id, 'rate', e.target.value),
+          onHpw:e => this.upd('incomes', r.id, 'hpw', e.target.value),
+          onWpy:e => this.upd('incomes', r.id, 'wpy', e.target.value),
+          hourNote:L('税前合计 ','Gross ') + F(y) + L('/年 · 发薪期间约 ','/yr · about ') + F(wk * 52 / 12) + L('/月（','/mo while working (') + F(wk) + L('/周）','/wk)')
+            + (n(r.wpy) && n(r.wpy) < 52 ? L(' · 只发 ',' · only ') + n(r.wpy) + L(' 周，下方税额按全年这一个总额估算',' weeks — tax below is estimated on that annual total') : ''),
+          onPayout:e => { const v = e.target.value;
+            this.setState(s => ({ incomes:s.incomes.map(x => x.id === r.id
+              ? Object.assign({}, x, { payout:v }, v === 'hourly' && x.hpw == null ? { hpw:40, wpy:52 } : {})
+              : x) })); } });
+      }),
+      addIncome:() => this.setState(s => ({ incomes:s.incomes.concat({ id:this.uid(), name:'', amount:'', payout:'monthly' }) })),
+      stateList:this.STATES.map(s => ({ id:s.id, name:(E && this.STATE_EN[s.id]) ? this.STATE_EN[s.id] : s.name })),
+      statusList:this.STATUSES.map(s => ({ id:s.id, label:(E && this.ST_EN[s.id]) ? this.ST_EN[s.id] : s.label })),
+      treatyList:this.TREATIES.map(s => ({ id:s.id, label:(E && this.TR_EN[s.id]) ? this.TR_EN[s.id] : s.label })),
+      stateId:S.stateId, statusId:S.statusId, treatyId:S.treatyId,
+      curSym:this.sym(), curId:S.cur || 'USD',
+      curList:this.CURS.map(c => ({ id:c[0], label:c[0] + '  ' + c[1].trim() })),
+      onCur:e => this.setState({ cur:e.target.value }),
+      onState:e => this.setState({ stateId:e.target.value }), onStatus:e => this.setState({ statusId:e.target.value }),
+      onTreaty:e => this.setState({ treatyId:e.target.value }),
+      treatyCustom:S.treatyId === 'custom', stateCustom:M.st.type === 'custom',
+      treatyAmt:S.treatyAmt, onTreatyAmt:e => this.setState({ treatyAmt:e.target.value }),
+      customRate:S.customRate, onCustomRate:e => this.setState({ customRate:e.target.value }),
+      customSd:S.customSd, onCustomSd:e => this.setState({ customSd:e.target.value }),
+      statusNote:M.stat.note || '',
+      statusShort:(M.stat.nra ? L('非居民 · ','Non-resident · ') : L('税务居民 · ','Tax resident · ')) + (M.stat.fica ? L('缴 FICA','pays FICA') : L('免 FICA','FICA exempt'))
+        + (M.stat.nra ? L(' · 一般不可用标准扣除',' · standard deduction generally unavailable') : L(' · 可用标准扣除',' · standard deduction available')),
+      helpOpen:!!S.help, openHelp:() => this.setState({ help:true }), closeHelp:() => this.setState({ help:false }),
+      wipeOpen:!!S.wipe,
+      openWipe:() => this.setState({ wipe:{ scope:'entries', text:'', arm:false } }),
+      closeWipe:() => this.setState({ wipe:null }),
+      wipeSummary:L('当前共 ','Currently ') + S.entries.length + L(' 笔记账、',' entries, ') + S.plans.length + L(' 个信封、',' envelopes, ')
+        + projs.length + L(' 个项目、',' projects, ') + S.fixed.length + L(' 项固定支出、',' fixed costs, ') + (S.pays || []).length + (window.__tnWeb ? L(' 笔实收记录。清空前会自动备份。',' paychecks. A backup is saved first.') : L(' 笔实收记录。清空后无法恢复。',' paychecks. This cannot be undone.')),
+      wipeEntriesStyle:wipeScope === 'entries' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      wipeAllStyle:wipeScope === 'all' ? 'background:rgba(242,99,122,.16);color:var(--red)' : 'color:var(--tx3)',
+      pickWipeEntries:() => this.setWipe('scope', 'entries'),
+      pickWipeAll:() => this.setWipe('scope', 'all'),
+      wipeScopeNote:wipeScope === 'all'
+        ? L('删除全部：收入、实收、固定支出、信封、项目、单笔分配、记账流水、历史月份。税务设置（州、身份、协定、401(k)）也会回到默认。','Deletes everything: income, paychecks, fixed costs, envelopes, projects, one-time allocations, entries and month history. Tax settings (state, status, treaty, 401(k)) also return to defaults.')
+        : L('只删记账流水和实收记录。收入、信封、项目、固定支出等规划都保留。','Deletes entries and paychecks only. Income, envelopes, projects and fixed costs are kept.'),
+      wipeText:(S.wipe || {}).text || '',
+      onWipeText:e => this.setWipe('text', e.target.value),
+      backupThenWipe:() => this.setState({ wipe:null, io:'export', ioText:JSON.stringify(this.snapshot(), null, 2) }),
+      wipeBtnLabel:!wipeOk ? L('请先输入「清空」','Type the word first') : wipeArm ? (window.__tnWeb ? L('再点一次','Click again') : L('再点一次 · 不可撤销','Click again · cannot be undone')) : L('确认清空','Confirm reset'),
+      wipeBtnStyle:!wipeOk ? 'background:transparent;border:1px solid var(--line);color:var(--tx3);pointer-events:none'
+        : wipeArm ? 'background:var(--red);border:1px solid var(--red);color:var(--onRed)'
+        : 'background:transparent;border:1px solid var(--redLine);color:var(--red)',
+      wipeStep:() => { if (!wipeOk) return; if (!wipeArm) this.setWipe('arm', true); else this.doWipe(); },
+      p401Mode:S.pretax.mode, onP401Mode:e => this.setP('mode', e.target.value),
+      p401:S.pretax.t401, onP401:e => this.setP('t401', e.target.value),
+      pRoth:S.pretax.roth, onPRoth:e => this.setP('roth', e.target.value),
+      pHsa:S.pretax.hsa, onPHsa:e => this.setP('hsa', e.target.value),
+      pHsaEr:S.pretax.hsaEr, onPHsaEr:e => this.setP('hsaEr', e.target.value),
+      pFsa:S.pretax.fsa, onPFsa:e => this.setP('fsa', e.target.value),
+      pFsaDep:S.pretax.fsaDep, onPFsaDep:e => this.setP('fsaDep', e.target.value),
+      pPrem:S.pretax.prem, onPPrem:e => this.setP('prem', e.target.value),
+      hsaSelfStyle:S.pretax.hsaFam ? 'color:var(--tx3)' : 'background:var(--sel);color:var(--tx)',
+      hsaFamStyle:S.pretax.hsaFam ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      setHsaSelf:() => this.setP('hsaFam', false), setHsaFam:() => this.setP('hsaFam', true),
+      pMatchRate:S.pretax.matchRate, onPMatchRate:e => this.setP('matchRate', e.target.value),
+      pMatchCap:S.pretax.matchCap, onPMatchCap:e => this.setP('matchCap', e.target.value),
+      pVest:S.pretax.vest, onPVest:e => this.setP('vest', e.target.value),
+      pEspp:S.pretax.espp, onPEspp:e => this.setP('espp', e.target.value),
+      pEsppDisc:S.pretax.esppDisc, onPEsppDisc:e => this.setP('esppDisc', e.target.value),
+      unitPh:S.pretax.mode === 'amt' ? (E ? '$ / yr' : '$ / 年') : '%',
+      retireNote:T.unitNote + '　' + L('你存 ','You put in ') + F(M.t401 + M.roth) + L('（递延率 ',' (deferral ') + M.deferPct.toFixed(1) + L('%）+ 公司给 ','%) + employer ') + F(M.matchVested)
+        + ' = ' + F(M.t401 + M.roth + M.matchVested) + L(' · 年度上限 $24,500',' · annual limit $24,500'),
+      healthNote:L('上限 HSA ','Limits: HSA ') + F(M.hsaCap) + L('（自缴与雇主缴存合计） · 医疗 FSA $3,400 · Dependent Care $5,000（按户）',
+          ' (employee + employer) · Medical FSA $3,400 · Dependent Care $5,000 per household')
+        + L(' · 保费与 FSA 同样免联邦 / 州 / FICA',' · premiums and FSA are exempt from federal, state and FICA')
+        + (M.st.noHsa ? L('。本州不认 HSA 州税抵扣，含雇主缴存已按州层应税计入。',
+            '. This state does not allow the HSA deduction — employer contributions are counted as state-taxable.') : ''),
+      esppNote:M.espp > 0 ? L('每年 ','Yearly ') + F(M.espp) + L(' 折扣买入 · 折扣浮盈 ',' bought at a discount · paper gain ') + F(M.esppGain) + L('（卖出时应税，不计入投入成本）',' (taxable on sale, not part of cost basis)') : L('税后扣款，不减税','After-tax deduction, no tax break'),
+      showRet:!(S.hid || {}).ret, showHealth:!(S.hid || {}).health, showEspp:!(S.hid || {}).espp,
+      delRet:() => this.hide('ret'), delHealth:() => this.hide('health'), delEspp:() => this.hide('espp'),
+      hasHidden:['ret', 'health', 'espp'].some(k => (S.hid || {})[k]),
+      hiddenBlocks:[['ret', L('退休账户 401(k)','Retirement 401(k)')], ['health', L('医疗账户 HSA / FSA','Health HSA / FSA')], ['espp', L('员工持股 ESPP','ESPP')]]
+        .filter(([k]) => (S.hid || {})[k]).map(([k, label]) => ({ label, add:() => this.hide(k, false) })),
+      warn401:M.over401, warn401Text:L('Traditional + Roth 401(k) 合计超过年度上限，已按上限等比缩减计算。','Traditional + Roth 401(k) exceed the annual limit; both were scaled down proportionally.'),
+
+      fGross:F(M.gross), fPretax:F(M.t401 + M.hsa), fFed:F(M.fed), fState:F(M.state),
+      hasFsa:M.fsa > 0.5, fFsa:F(M.fsa), fFsaM:F(M.fsa / 12),
+      fFica:F(M.fica), fFicaM:F(M.fica / 12), ficaLabel:M.stat.fica ? 'FICA' : L('FICA（身份豁免）','FICA (exempt)'),
+      incomeNet:S.incomes.map(i => {
+        const amt = this.incAmt(i);
+        if (i.payout === 'lump') {
+          const lt = M.lumpTax[i.id] || { tax:0, net:amt, rate:0 };
+          return { name:(i.name || L('单笔收入',' One-off')) + (i.payRef ? L(' · 实收',' · actual') : ''),
+            fGross:F(amt), fTax:lt.net_basis ? '—' : F(lt.tax),
+            rate:lt.net_basis ? L('（已税后）',' (after tax)') : '(' + (lt.rate * 100).toFixed(1) + '%)', fNet:F(lt.net) };
+        }
+        const sh = M.salary > 0 ? amt / M.salary : 0, tx = M.baseTax * sh, net = M.netCashM * 12 * sh;
+        return { name:(i.name || L('收入','Income')), fGross:F(amt), fTax:F(tx), rate:'(' + (amt > 0 ? tx / amt * 100 : 0).toFixed(1) + '%)', fNet:F(net) };
+      }),
+      incomeNetNote:L('已扣 401(k)/HSA/FSA/ESPP 共 ','401(k)/HSA/FSA/ESPP deducted: ') + F(M.t401 + M.roth + M.hsa + M.fsa + M.espp) + L('（进了账户，不是税）',' (into accounts, not tax)'),
+      fPkg:F(M.pkg), fPkgM:F(M.pkg / 12),
+      pkgNote:'Gross ' + F(M.gross) + (M.matchVested > 0 ? ' ＋ match ' + F(M.matchVested) : '')
+        + (M.hsaEr > 0 ? ' ＋ HSA ' + F(M.hsaEr) : ''),
+      fGrossM:F(M.gross / 12), fPretaxM:F((M.t401 + M.hsa) / 12), fFedM:F(M.fed / 12), fStateM:F(M.state / 12),
+      fNetCashAvgM:F(M.netCash / 12), fEff:(M.eff * 100).toFixed(1) + '%',
+      fNetCash:F(M.netCash), fNetYAll:F(sNetAll), fNetCashM:F(M.netM), fNetCashMEst:F(M.netCashM), fIntoAcct:F(M.intoAcct),
+      isPay:S.incView !== 'calc', isCalc:S.incView === 'calc',
+      payTabStyle:S.incView !== 'calc' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      calcTabStyle:S.incView === 'calc' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      showPay:() => this.setState({ incView:'pay' }), showCalc:() => this.setState({ incView:'calc' }),
+      incHint:'',
+      pays:(S.pays || []).filter(q => (q.date || '').slice(0, 7) === S.month)
+        .map((q, i) => ({ q, i })).sort((A, B) => (A.q.date || '').localeCompare(B.q.date || '') || A.i - B.i)
+        .map(({ q }) => Object.assign({}, q, {
+          onDate:e => this.upd('pays', q.id, 'date', e.target.value),
+          onName:e => this.upd('pays', q.id, 'name', e.target.value),
+          onAmt:e => this.upd('pays', q.id, 'amount', e.target.value),
+          onAmtFocus:e => { this._payFocus = { id:q.id, v:this.n(e.target.value) }; },
+          typeV:q.type || '', typeL:q.type ? ((this.payTypeList().find(r => r[0] === q.type) || [0, ''])[1]) : '',
+          tagStyle:q.type ? 'color:var(--tx3)' : 'color:var(--tx4)', inPad:'padding-right:' + (q.type ? 30 + [...((this.payTypeList().find(r => r[0] === q.type) || [0, ''])[1])].length * 12 + (q.type === 'loan' ? 24 : 0) : 28) + 'px',
+          openType:ev => { const b = ev.currentTarget.parentElement.getBoundingClientRect(), up = window.innerHeight - b.bottom < 300 && b.top > 300;
+            this.setState({ ptOpen:q.id, ptDraft:'', ptPos:{ left:Math.round(b.right - 200), top:Math.round(up ? b.top - 4 : b.bottom + 4), up } }); },
+          isLoan:q.type === 'loan', hasRec:q.type === 'loan' || q.type === 'refund',
+          ringDash:(() => { const a = this.n(q.amount), u = q.type === 'refund' ? this.reimRecs(q.id).reduce((x, r) => x + r.amt, 0) : this.n(q.off), f = a > 0 ? Math.min(1, u / a) : 0, c = 34.56; return (f * c).toFixed(2) + ' ' + c; })(),
+          offTip:q.type === 'refund' ? (this.reimLeft(q) > 0 ? L('未关联 ','Unlinked ') + F(this.reimLeft(q)) : L('已全部关联','Fully linked'))
+            : this.loanOut(q) > 0 ? L('待还 ','Due ') + F(this.loanOut(q)) : L('已结清','Settled'),
+          openOff:ev => { const b = ev.currentTarget.parentElement.parentElement.getBoundingClientRect(), up = window.innerHeight - b.bottom < 200 && b.top > 200;
+            this.setState({ offOpen:q.id, offPos:{ left:Math.round(b.right - 200), top:Math.round(up ? b.top - 4 : b.bottom + 4), up } }); },
+          onAmtBlur:e => { const f = this._payFocus, v = this.n(e.target.value); this._payFocus = null;
+            if (f && f.id === q.id && v > 0 && v !== f.v) { const cur = (this.state.pays || []).find(p => p.id === q.id); this.fxIncome(v, (cur || q).name, (cur || q).type); } },
+          onAmtKey:e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); e.target.blur(); } },
+          onDel:() => this.setState(s => {
+            const bound = s.incomes.filter(i => i.payRef === q.id).map(i => i.id);
+            return { pays:(s.pays || []).filter(p => p.id !== q.id),
+              incomes:s.incomes.filter(i => i.payRef !== q.id),
+              lumps:s.lumps.filter(l => bound.indexOf(l.src) < 0), carryFrom:null };
+          }) })),
+      ...(() => { const cur = (S.pays || []).find(p => p.id === S.ptOpen), pos = S.ptPos || { left:0, top:0 };
+        const setT = v => this.setState(s => ({ pays:(s.pays || []).map(p => p.id === s.ptOpen ? Object.assign({}, p, { type:v }) : p), ptOpen:null }));
+        const add = () => { const nm = String(S.ptDraft || '').trim(); if (!nm) return; const ex = this.payTypeList().find(r => r[1] === nm);
+          if (!ex) this.setState(s => ({ payTypes:(s.payTypes || []).concat(nm) })); setT(ex ? ex[0] : 'c:' + nm); };
+        const oq = (S.pays || []).find(p => p.id === S.offOpen && (p.type === 'loan' || p.type === 'refund')), op = S.offPos || { left:0, top:0 }, isRf = !!oq && oq.type === 'refund', od = !oq ? 0 : isRf ? this.reimLeft(oq) : this.loanOut(oq);
+        Object.assign(this._offV = {}, { offOpen:!!oq, offClose:() => this.setState({ offOpen:null }),
+          offPosStyle:'left:' + Math.max(8, op.left) + 'px;' + (op.up ? 'bottom:' + Math.round(window.innerHeight - op.top) + 'px' : 'top:' + op.top + 'px'),
+          offL:isRf ? L('报销记录','Linked projects') : L('抵扣记录','Offsets'),
+          offList:isRf ? this.reimRecs(oq.id).map(r => ({ name:r.name || L('项目','Project'), v:F(r.amt) })) : oq ? this.offRecs(oq.id).map(r => ({ name:r.name || L('项目','Project'), v:F(r.amt) })).concat(this.n(oq.off) > 0 ? [{ name:L('手动','Manual'), v:F(this.n(oq.off)) }] : []) : [],
+          offNone:isRf ? !this.reimRecs(oq.id).length : !!oq && !this.offRecs(oq.id).length && !(this.n(oq.off) > 0), offNoneL:L('暂无','None yet'),
+          offAmtL:isRf ? L('报销款','Reimbursement') : L('借款','Loan'), offAmt:oq ? F(this.n(oq.amount)) : '',
+          offDueL:isRf ? L('未关联','Unlinked') : L('待还','Due'), offDue:od > 0 ? F(od) : isRf ? L('已全部关联','Fully linked') : L('已结清','Settled'),
+          offDueStyle:'font-weight:700;color:' + (od > 0 ? 'var(--amber)' : 'var(--green)') });
+        return { ...this._offV, ptOpen:!!cur, ptClose:() => this.setState({ ptOpen:null }),
+          ptPosStyle:'left:' + Math.max(8, pos.left) + 'px;' + (pos.up ? 'bottom:' + Math.round(window.innerHeight - pos.top) + 'px' : 'top:' + pos.top + 'px'),
+          ptDraft:S.ptDraft || '', onPtDraft:e => this.setState({ ptDraft:e.target.value }),
+          onPtKey:e => { if (e.key === 'Enter') { e.preventDefault(); add(); } else if (e.key === 'Escape') { e.stopPropagation(); this.setState({ ptOpen:null }); } },
+          ptAdd:add, ptAddT:L('添加类型','Add type'),
+          ptOpts:this.payTypeList().map(r => ({ label:r[1], custom:r[0].indexOf('c:') === 0,
+            rowStyle:cur && cur.type === r[0] ? 'background:var(--sel);color:var(--tx);font-weight:700' : 'color:var(--tx2)',
+            pick:() => setT(r[0]),
+            del:ev => { ev.stopPropagation(); this.setState(s => ({ payTypes:(s.payTypes || []).filter(x => 'c:' + x !== r[0]),
+              pays:(s.pays || []).map(p => p.type === r[0] ? Object.assign({}, p, { type:'' }) : p) })); } })),
+          ptHasType:!!(cur && cur.type), ptClear:() => setT(''), ptClearL:L('不分类','No type') }; })(),
+      noPays:!(S.pays || []).some(q => (q.date || '').slice(0, 7) === S.month),
+      addPay:() => this.setState(s => ({ pays:(s.pays || []).concat({ id:this.uid(),
+        date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15',
+        name:'', amount:'' }) })),
+      ...(() => {
+        const nm = x => x.name || L('信封','Envelope');
+        const from = S.plans.some(x => x.id === S.mergeFrom) ? S.mergeFrom : ((S.plans[0] || {}).id || '');
+        const toList = S.plans.filter(x => x.id !== from);
+        const to = toList.some(x => x.id === S.mergeTo) ? S.mergeTo : ((toList[0] || {}).id || '');
+        const c = S.entries.filter(e => e.env === from).length;
+        const src = S.plans.find(x => x.id === from), dst = S.plans.find(x => x.id === to);
+        return {
+          mergeOpen:!!S.mergeOpen && S.plans.length > 1,
+          mergeBtnStyle:S.mergeOpen ? 'color:var(--tx);border-color:var(--lineH)' : '',
+          toggleMerge:() => this.setState(s => ({ mergeOpen:!s.mergeOpen })),
+          mergeFrom:from, mergeTo:to,
+          mergeFromOpts:S.plans.map(x => ({ id:x.id, name:nm(x) })),
+          mergeToOpts:toList.map(x => ({ id:x.id, name:nm(x) })),
+          onMergeFrom:e => this.setState({ mergeFrom:e.target.value }),
+          onMergeTo:e => this.setState({ mergeTo:e.target.value }),
+          mergeNote:src && dst ? ('「' + nm(src) + '」' + L('并入','→') + '「' + nm(dst) + '」' + L(' · 额度相加',' · limits add up')
+            + (c ? L(' · ',' · ') + c + L(' 笔账目一并移过去',' entries move with it') : '')) : '',
+          doMerge:() => this.mergeEnv(from, to),
+          cancelMerge:() => this.setState({ mergeOpen:false }) };
+      })(),
+      /* 到账概览：近 6 个月按类型堆叠 / 按类型合计（本月 · 今年 · 全部） */
+      ...(() => { const Lx = (a, b) => E ? b : a, N = v => this.n(v), ps = S.pays || [];
+        const PT = this.payTypeList(), tName = k => k === 'none' ? Lx('未分类','Untyped') : ((PT.find(r => r[0] === k) || [0, String(k).replace(/^c:/, '')])[1]);
+        const cols = ['var(--blue)', 'var(--green)', 'var(--violet)', 'var(--amber)', 'var(--cyan)', 'var(--pink)', 'var(--teal)', 'var(--orange)', 'var(--rose)', 'var(--gold)'];
+        const tCol = k => { if (k === 'none') return 'var(--tx3)'; const i = PT.findIndex(r => r[0] === k); return cols[(i < 0 ? 0 : i) % cols.length]; };
+        const mode = S.incDash === 'type' ? 'type' : 'mon', rng = ['ytd', 'all'].includes(S.incDashR) ? S.incDashR : 'mon';
+        const btn = on => 'border-radius:7px;padding:4px 10px;font-size:11.5px;line-height:1.4;white-space:nowrap;' + (on ? 'background:var(--blue);border:1px solid var(--blue);color:var(--inset2);font-weight:700' : 'border:1px solid var(--line);color:var(--tx2)');
+        const months = []; for (let i = 5; i >= 0; i--) months.push(this.shiftMonth(S.month, -i));
+        const md = months.map(m => { const by = {}; let tot = 0;
+          ps.filter(q => (q.date || '').slice(0, 7) === m).forEach(q => { const k = q.type || 'none', v = N(q.amount); by[k] = (by[k] || 0) + v; tot += v; });
+          return { m, by, tot }; });
+        const mx = Math.max(1, ...md.map(r => r.tot)), sum6 = md.reduce((a, r) => a + r.tot, 0);
+        const keys = []; md.forEach(r => Object.keys(r.by).forEach(k => { if (!keys.includes(k)) keys.push(k); }));
+        const inR = d => { const x = d || ''; return rng === 'mon' ? x.slice(0, 7) === S.month : rng === 'ytd' ? (x.slice(0, 4) === S.month.slice(0, 4) && x.slice(0, 7) <= S.month) : !!x; };
+        const tb = {}, tc = {}; let tt = 0;
+        ps.filter(q => inR(q.date)).forEach(q => { const k = q.type || 'none', v = N(q.amount); tb[k] = (tb[k] || 0) + v; tc[k] = (tc[k] || 0) + 1; tt += v; });
+        const tk = Object.keys(tb).sort((a, b) => tb[b] - tb[a]), tmx = Math.max(1, ...tk.map(k => Math.abs(tb[k])));
+        return {
+          idTitle:Lx('到账概览','Pay overview'),
+          idModes:[['mon', Lx('分月','By month')], ['type', Lx('分种类','By type')]].map(([k, lb]) => ({ label:lb, style:btn(k === mode), pick:() => this.setState({ incDash:k }) })),
+          idShowMon:mode === 'mon', idShowType:mode === 'type',
+          idBars:md.map((r, i) => ({ label:r.m.slice(2).replace('-', '/'), fT:r.tot > 0 ? this.fmtK(r.tot) : '',
+            colSt:'width:100%;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden;height:' + (r.tot > 0 ? Math.max(2, r.tot / mx * 100) : 0).toFixed(1) + '%',
+            segs:keys.filter(k => r.by[k] > 0).map(k => ({ st:'flex:' + r.by[k].toFixed(2) + ' 1 0;min-height:1px;background:' + tCol(k), tip:tName(k) + '  ' + F(r.by[k]) })),
+            lblSt:r.m === S.month ? 'color:var(--tx);font-weight:700' : 'color:var(--tx3)',
+            pick:() => { const d = i - (md.length - 1); if (d) this.goMonth(d); } })),
+          idLeg:keys.map(k => ({ name:tName(k), color:tCol(k) })),
+          idMonNote:Lx('近 6 个月合计 ','6-month total ') + F(sum6) + Lx(' · 月均 ',' · avg ') + F(sum6 / 6) + Lx(' · 点柱子切到该月',' · tap a bar to open that month'),
+          idRanges:[['mon', Lx('本月','This month')], ['ytd', Lx('今年','This year')], ['all', Lx('全部','All')]].map(([k, lb]) => ({ label:lb, style:btn(k === rng), pick:() => this.setState({ incDashR:k }) })),
+          idRows:tk.map(k => ({ name:tName(k), color:tCol(k), fV:F(tb[k]), pct:tt > 0 ? (tb[k] / tt * 100).toFixed(0) + '%' : '—', note:tc[k] + Lx(' 笔',''),
+            bar:'height:100%;width:' + (Math.max(0, tb[k]) / tmx * 100).toFixed(1) + '%;background:' + tCol(k) })),
+          idTypeEmpty:tk.length === 0, idTypeTot:Lx('合计 ','Total ') + F(tt) };
+      })(),
+      fPayM:F(M.payM), fPayYTD:F(M.payYTD), payCount:(S.pays || []).filter(q => (q.date || '').slice(0, 7) === S.month).length,
+      acctKinds:this.ACCT_KINDS.map(k => ({ id:k.id, label:E ? k.en : k.zh })),
+      accts:(Array.isArray(S.accts) ? S.accts : []).filter(a => (a.date || '').slice(0, 7) === S.month)
+        .map((a, i) => ({ a, i })).sort((A, B) => (A.a.date || '').localeCompare(B.a.date || '') || A.i - B.i)
+        .map(({ a }) => Object.assign({}, a, {
+          kind:a.kind || 't401',
+          onDate:e => this.upd('accts', a.id, 'date', e.target.value),
+          onKind:e => this.upd('accts', a.id, 'kind', e.target.value),
+          onAmt:e => this.upd('accts', a.id, 'amount', e.target.value),
+          onDel:() => this.setState(s => ({ accts:(Array.isArray(s.accts) ? s.accts : []).filter(x => x.id !== a.id) })) })),
+      noAccts:!(Array.isArray(S.accts) ? S.accts : []).some(a => (a.date || '').slice(0, 7) === S.month),
+      addAcct:() => this.setState(s => ({ accts:(Array.isArray(s.accts) ? s.accts : []).concat({ id:this.uid(),
+        date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15',
+        kind:'t401', amount:'' }) })),
+      fAcctM:F(acctM),
+      acctYtdNote:acctYTD > 0 ? (L('今年累计 ','YTD ') + F(acctYTD)) : '',
+      acctVsEst:M.acctFlow > 0 ? (L('测算 ','Estimate ') + F(M.acctFlow / 12) + L('/月','/mo')) : '',
+      fPayDiff:(M.payM - M.netCashM >= 0 ? '+' : '') + F(M.payM - M.netCashM),
+      payDiffStyle:'color:' + (M.payM <= 0 ? 'var(--tx3)' : M.payM >= M.netCashM ? 'var(--green)' : 'var(--amber)'),
+      paySource:M.baseFix ? L('规划按手填总预算 ','Planning on a manual budget of ') + F(M.netM) + L('/月','/mo')
+        : M.payNone ? L('本月还没有实收，额度为 0','No pay recorded yet this month — limits are 0')
+        : M.usePay ? L('本月按实收 ','Using actual pay ') + F(M.payM) + L(' 计算',' this month')
+        : (M.payM > 0
+            ? L('规划按测算 ','Planning on the estimate ') + F(M.netCashM) + L('/月 · 本月实收 ','/mo · actual ') + F(M.payM)
+            : L('本月无实收记录，按测算 ','No actual pay this month · estimating ') + F(M.netCashM) + L('/月','/mo')),
+      intoAcctNote:'401k ' + F(M.t401 + M.roth) + ' · match ' + F(M.matchVested) + ' · HSA ' + F(M.hsa + M.hsaEr) + ' · ESPP ' + F(M.espp)
+        + (M.esppGain > 0 ? L('（另有浮盈 ',' (+ paper gain ') + F(M.esppGain) + L('，卖出时应税）',', taxable on sale)') : ''),
+
+      fixed:S.fixed.filter(r => !fixIsDone(r) && (!this.fixBefore(r, S.month) || fixLogged[r.id] > 0)).map(r => { const used = fixLogged[r.id] || 0, ti = this.fixTerm(r, S.month);
+        const isTot = r.basis === 'total', mo = this.fixMonthly(r), plan = ti.active ? mo : 0;
+        return Object.assign({}, r, this.rowH('fixed', r), {
+          term:r.term == null ? '' : r.term,
+          amtVal:isTot ? (r.total == null ? '' : r.total) : (r.amount == null ? '' : r.amount),
+          onAmtVal:e => this.upd('fixed', r.id, isTot ? 'total' : 'amount', e.target.value),
+          basisLabel:isTot ? L('总','Σ') : L('月','mo'),
+          basisStyle:'color:' + (isTot ? 'var(--blue)' : 'var(--tx3)') + ';border-color:' + (isTot ? 'var(--blue)' : 'var(--line)'),
+          basisTitle:isTot
+            ? L('当前：填总额，按期数摊成月付。点击切回按月填','Total mode: amount ÷ term = monthly. Click for monthly mode')
+            : L('当前：填每月金额。点击切换为「总额 ÷ 期数」','Monthly mode. Click to enter a total split over N payments'),
+          onBasis:() => this.setState(s => ({ fixed:s.fixed.map(q => { if (q.id !== r.id) return q;
+            const t = Math.round(Number(q.term) || 0);
+            return q.basis === 'total'
+              ? Object.assign({}, q, { basis:'mo', amount:this.fixMonthly(q) ? +this.fixMonthly(q).toFixed(2) : '' })
+              : Object.assign({}, q, { basis:'total', term:t > 0 ? q.term : 12,
+                  total:+(((Number(q.amount) || 0) * (t > 0 ? t : 12)).toFixed(2)) || '', start:q.start || q.from || s.month });
+          }), carryFrom:null })),
+          moLabel:isTot && mo > 0 ? F(mo) : '',
+          onTerm:e => { const v = e.target.value;
+            this.setState(s => ({ fixed:s.fixed.map(q => q.id === r.id
+              ? Object.assign({}, q, { term:v, start:q.start || q.from || s.month }) : q), carryFrom:null })); },
+          termLabel:!ti.term ? ''
+            : ti.done ? L('已结清','Paid off')
+            : ti.pending ? (ti.start.replace('-', '/') + L(' 起',' start'))
+            : ti.idx + '/' + ti.term + L(' 期',''),
+          termStyle:'color:' + (ti.done ? 'var(--tx4)' : ti.left <= 1 && ti.active ? 'var(--green)' : 'var(--tx3)'),
+          termTitle:!ti.term ? L('留空＝长期支出；填数字＝分期总期数，到期自动停止计入',
+                                 'Blank = ongoing; a number = total installments, auto-stops when finished')
+            : (isTot ? L('总额 ','Total ') + F(Number(r.total) || 0) + L(' ÷ ',' ÷ ') + ti.term + L(' 期 = ',' = ') + F(mo) + L('/月','/mo') + ' · ' : '')
+              + L('首期 ','First ') + ti.start.replace('-', '/') + L(' · 共 ',' · ') + ti.term + L(' 期',' payments')
+              + L(' · 末期 ',' · last ') + this.addMon(ti.start, ti.term - 1).replace('-', '/')
+              + (ti.active ? L(' · 还剩 ',' · ') + ti.left + L(' 期',' left') : ''),
+          usedLabel:used > 0 ? F(used) : L('未记','—'),
+          usedStyle:'color:' + (used > plan + 0.5 ? 'var(--red)' : used > 0 ? 'var(--green)' : 'var(--tx4)'),
+          usedTitle:used > 0
+            ? (L('本月已记 ','Logged this month ') + F(used) + L(' · 规划 ',' · planned ') + F(plan)
+               + (Math.abs(used - plan) > 0.5 ? (used > plan ? L(' · 超 ',' · over ') : L(' · 少 ',' · under ')) + F(Math.abs(used - plan)) : ''))
+            : L('本月还没记这一项','Not logged this month') }); }),
+      hasFixDone:fixDone.length > 0,
+      fixDoneLabel:L('已结清 ','Paid off · ') + fixDone.length + L(' 项',' items') + ' · ' + F(fixDone.reduce((a, r) => a + this.fixMonthly(r) * (this.fixTerm(r, S.month).term || 1), 0)),
+      fixDoneCaret:S.fixArcOpen ? '▾' : '▸',
+      fixArcOpen:!!S.fixArcOpen,
+      toggleFixArc:() => this.setState(s => ({ fixArcOpen:!s.fixArcOpen })),
+      fixDoneRows:fixDone.map(r => { const ti = this.fixTerm(r, S.month);
+        return { id:r.id, name:r.name || L('未命名','Untitled'),
+          total:F(this.fixMonthly(r) * (ti.term || 1)),
+          range:ti.term > 1 ? ti.start.replace('-', '/') + ' – ' + this.addMon(ti.start, ti.term - 1).replace('-', '/') : ti.start.replace('-', '/'),
+          onDel:() => this.del('fixed', r.id) }; }),
+      hasFixTerm:S.fixed.some(r => !fixIsDone(r) && this.fixTerm(r, S.month).term > 0),
+      fixTermNote:(() => {
+        const t = S.fixed.filter(r => !fixIsDone(r) && this.fixTerm(r, S.month).term > 0 && (!this.fixBefore(r, S.month) || fixLogged[r.id] > 0));
+        if (!t.length) return '';
+        const act = t.filter(r => this.fixTerm(r, S.month).active);
+        const mo = act.reduce((x, r) => x + this.fixMonthly(r), 0);
+        return L('含分期 ', '') + act.length + L(' 项 · 按月摊入 ', act.length === 1 ? ' installment counted monthly: ' : ' installments counted monthly: ') + F(mo) + L('/月', '/mo')
+          + (act.length < t.length ? (L(' · ', ' · ') + (t.length - act.length) + L(' 项不在期内', ' out of term')) : '');
+      })(),
+      fixLoggedNote:S.fixed.length
+        ? (L('本月已记 ','Logged ') + F(fixLoggedTotal) + ' / ' + F(M.fixedM) + (fixCnt ? ' · ' + fixCnt + L(' 笔',' entries') : ''))
+        : '',
+      addFixed:() => this.setState(s => ({ fixed:s.fixed.concat({ id:this.uid(), name:'', amount:'', from:s.month }), carryFrom:null })),
+      fFixedM:F(M.fixedM), fDispM:F(dispM), plans, planSegs, envSplit,
+      yTotalPct:sReal ? '100%' : '—',
+      fixSplit, fixShareNote:M.netM > 0
+        ? L('占月到手现金 ','of monthly net cash ') + F(M.netM) + L(' 的 ',' — ') + (M.fixedM / M.netM * 100).toFixed(0) + '%'
+        : L('本月还没有实收，占比无法计算','No pay recorded this month — share unavailable'),
+      addPlan:() => this.setState(s => ({ plans:s.plans.concat({ id:this.uid(), name:'', amount:'', cat:'spend' }), carryFrom:null })),
+      openPj:() => this.setState({ pjModal:{ name:'', desc:'', start:todayISO, end:'', budget:'' } }),
+      hasProjects:projs.length > 0, noProjects:projs.length === 0,
+      pjSecNote:projs.length
+        ? projs.length + L(' 个项目 · 预算合计 ',' projects · budget ') + F(projs.reduce((a, p) => a + n(p.budget), 0)) + L(' · 已用 ',' · used ') + F(projs.reduce((a, p) => a + (pjUsed[p.id] || 0), 0))
+        : L('一段时间的集中花销（自驾游、搬家）· 设起止日期与总预算，记账时和信封平级','Concentrated spending over a period (a road trip, a move) · set dates and a budget; it sits alongside envelopes when you record'),
+      pjCards:projs.filter(p => !p.closed).map(p => {
+        const bud = n(p.budget), used = pjUsed[p.id] || 0, remB = bud - used;
+        const subSum = (p.subs || []).reduce((a, sb) => a + n(sb.amount), 0);
+        const cand = S.entries.filter(e => pjIn(p, e.date) && !this.pjParse(e.env)).length;
+        const mine = pjCnt[p.id] || 0, stt = pjStat(p);
+        return { id:p.id, name:p.name, desc:p.desc || '', start:p.start || '', end:p.end || '', budget:p.budget,
+          color:pjColor[p.id], status:stt,
+          statusStyle:'background:' + (stt === L('进行中','Active') ? 'rgba(45,212,167,.16);color:var(--green)' : stt === L('未开始','Upcoming') ? 'rgba(90,162,255,.16);color:var(--blue)' : 'rgba(143,161,189,.14);color:var(--tx3)'),
+          onName:e => this.upd('projects', p.id, 'name', e.target.value),
+          onDesc:e => this.upd('projects', p.id, 'desc', e.target.value),
+          onStart:e => this.upd('projects', p.id, 'start', e.target.value),
+          onEnd:e => this.upd('projects', p.id, 'end', e.target.value),
+          onBudget:e => this.upd('projects', p.id, 'budget', e.target.value),
+          onDel:() => this.delProject(p.id),
+          fUsed:F(used), fBud:F(bud), fRem:F(remB),
+          remStyle:'color:' + (remB < 0 ? 'var(--red)' : 'var(--green)'),
+          pctLabel:bud > 0 ? (used / bud * 100).toFixed(0) + '%' : L('未设预算','No budget'),
+          barStyle:'height:100%;width:' + (bud > 0 ? Math.min(100, used / bud * 100) : 0) + '%;background:' + (bud > 0 && used > bud ? 'var(--red)' : 'rgba(143,161,189,.42)'),
+          subs:(p.subs || []).map(sb => ({ id:sb.id, name:sb.name, amount:sb.amount,
+            fUsed:F(pjSubUsed[p.id + '|' + sb.id] || 0),
+            onName:e => this.updSub(p.id, sb.id, 'name', e.target.value),
+            onAmt:e => this.updSub(p.id, sb.id, 'amount', e.target.value),
+            onDel:() => this.delSub(p.id, sb.id) })),
+          addSub:() => this.addSub(p.id),
+          subNote:(p.subs || []).length
+            ? L('子项合计 ','Sub-items total ') + F(subSum) + (bud > 0 ? '，' + (subSum > bud ? L('超出总预算 ','over budget by ') + F(subSum - bud) : L('总预算还剩 ','budget left ') + F(bud - subSum)) : '') + ' · ' + mine + L(' 笔已归入',' entries assigned')
+            : L('还没有子项 · 记账时直接选项目名即可','No sub-items yet — just pick the project name when recording'),
+          grabLabel:L('归入区间内 ','Assign ') + cand + L(' 笔',''),
+          grabStyle:cand > 0 ? '' : 'opacity:.35;pointer-events:none',
+          onGrab:() => this.grabRange(p.id),
+          releaseLabel:L('移出 ','Release ') + mine + L(' 笔',''),
+          releaseStyle:mine > 0 ? '' : 'opacity:.35;pointer-events:none',
+          onRelease:() => this.releaseProject(p.id),
+          autoLabel:(p.auto ? '✓ ' : '') + L('区间内新消费默认归入','Auto-assign new spending in range'),
+          autoStyle:p.auto ? 'background:rgba(90,162,255,.16);border:1px solid var(--lineH);color:var(--tx)' : 'border:1px solid var(--line);color:var(--tx3)',
+          onAuto:() => { const on = !p.auto; this.setState(s => ({ projects:(s.projects || []).map(x => x.id === p.id ? Object.assign({}, x, { auto:on }) : (on ? Object.assign({}, x, { auto:false }) : x)),
+            qEnv:on ? this.pjKey(p.id) : (s.qEnv && this.pjParse(s.qEnv) && this.pjParse(s.qEnv).pid === p.id ? null : s.qEnv) })); },
+          reimb:!!p.reimb, reimbLabel:(p.reimb ? '✓ ' : '') + L('可报销','Reimbursable'),
+          reimbStyle:p.reimb ? 'background:rgba(90,162,255,.16);border:1px solid var(--lineH);color:var(--tx)' : 'border:1px solid var(--line);color:var(--tx3)',
+          onReimb:() => this.upd('projects', p.id, 'reimb', !p.reimb),
+          offH:L('抵扣借款','Offset a loan'), addOffL:L('+ 抵扣','+ Offset'),
+          reimH:L('报销款','Reimbursement'), addReimL:L('+ 报销额','+ Reimbursement'),
+          reimSum:(p.reims || []).some(o => n(o.amt) > 0) ? L('已报销 ','Reimbursed ') + F((p.reims || []).reduce((a, o) => a + n(o.amt), 0)) : '',
+          reims:(p.reims || []).map(o => ({ id:o.id, payId:o.payId || '', amt:o.amt || '',
+            opts:[{ v:'', label:L('选择报销款','Pick a reimbursement') }].concat((S.pays || []).filter(q => q.type === 'refund' && (q.id === o.payId || this.reimLeft(q) > 0)).sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+              .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('报销','Reimbursement')) + ' · ' + F(n(q.amount)) + (q.id === o.payId ? '' : ' · ' + L('剩 ','left ') + F(this.reimLeft(q))) }))),
+            onPay:e => this.updLink(p.id, 'reims', o.id, 'payId', e.target.value), onAmt:e => this.updLink(p.id, 'reims', o.id, 'amt', e.target.value),
+            onDel:() => this.updLink(p.id, 'reims', o.id, null) })),
+          addReim:() => this.setState(s => ({ projects:(s.projects || []).map(x => x.id !== p.id ? x : Object.assign({}, x, { reims:(x.reims || []).concat({ id:this.uid(), payId:'', amt:'' }) })) })),
+          ...(() => { const back = (p.reims || []).concat(p.offs || []).reduce((a, o) => a + n(o.amt), 0), g = back - used;
+            return { gapSpentL:L('花费','Spent'), gapSpent:F(used), gapBackL:L('已报','Back'), gapBack:F(back),
+              gapL:L('差额','Net'), gap:(g < 0 ? '−' : '+') + F(Math.abs(g)), gapStyle:'color:' + (g < 0 ? 'var(--red)' : g > 0 ? 'var(--green)' : 'var(--tx2)') }; })(),
+          offSum:(p.offs || []).some(o => n(o.amt) > 0) ? L('已抵扣 ','Offset ') + F((p.offs || []).reduce((a, o) => a + n(o.amt), 0)) : '',
+          offs:(p.offs || []).map(o => ({ id:o.id, loanId:o.loanId || '', amt:o.amt || '', date:this.offDate(o), onDate:e => this.updOff(p.id, o.id, 'date', e.target.value),
+            onLoan:e => this.updOff(p.id, o.id, 'loanId', e.target.value), onAmt:e => this.updOff(p.id, o.id, 'amt', e.target.value),
+            onDel:() => this.updOff(p.id, o.id, null) })),
+          addOff:() => this.setState(s => ({ projects:(s.projects || []).map(x => x.id !== p.id ? x : Object.assign({}, x, { offs:(x.offs || []).concat({ id:this.uid(), loanId:'', amt:'', date:this.isoLocal() }) })) })),
+          closeLabel:L('结项','Close out'),
+          onClose:() => this.upd('projects', p.id, 'closed', true) };
+      }),
+      refundOpts:[{ v:'', label:L('选择报销款','Pick a reimbursement') }].concat((S.pays || []).filter(q => q.type === 'refund').slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+        .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('报销','Reimbursement')) + ' · ' + F(n(q.amount)) }))),
+      loanOpts:[{ v:'', label:L('选择借款','Pick a loan') }].concat((S.pays || []).filter(q => q.type === 'loan').slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+        .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('借款','Loan')) + ' · ' + F(n(q.amount)) }))),
+      hasPjDone:projs.some(p => p.closed), pjReopenL:L('恢复','Reopen'),
+      pjDoneOpen:!!S.pjDoneOpen && projs.some(p => p.closed),
+      pjDoneCaret:(S.pjDoneOpen && projs.some(p => p.closed)) ? '▾' : '▸',
+      pjDoneBtnStyle:'color:var(--' + (projs.some(p => p.closed) ? 'tx3' : 'line3') + ')',
+      pjDoneLabel:L('已结项 ','Closed ') + projs.filter(p => p.closed).length + L(' 个','') ,
+      togglePjDone:() => this.setState(s2 => ({ pjDoneOpen:!s2.pjDoneOpen })),
+      pjDone:projs.filter(p => p.closed).map(p => {
+        const bud = n(p.budget), used = pjUsed[p.id] || 0;
+        return { id:p.id, name:p.name || L('项目','Project'), color:pjColor[p.id],
+          range:pjRange(p), cnt:pjCnt[p.id] || 0,
+          sum:F(used) + (bud > 0 ? ' / ' + F(bud) : ''),
+          onReopen:() => this.upd('projects', p.id, 'closed', false),
+          onDel:() => this.delProject(p.id) };
+      }),
+      pjDoneNote:L('结项后不再出现在记账分类里 · 已归入的账目保留','Closed projects no longer appear when recording · past entries are kept'),
+      lmModalOpen:!!S.lmModal,
+      lmIsPay:(S.lmModal || {}).mode !== 'calc', lmIsCalc:(S.lmModal || {}).mode === 'calc',
+      lmPayTabStyle:(S.lmModal || {}).mode !== 'calc' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      lmCalcTabStyle:(S.lmModal || {}).mode === 'calc' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      lmPickPay:() => this.setLm('mode', 'pay'), lmPickCalc:() => this.setLm('mode', 'calc'),
+      lmPayId:(S.lmModal || {}).payId || '', lmIncId:(S.lmModal || {}).incId || '',
+      lmName:(S.lmModal || {}).name || '', lmAmount:(S.lmModal || {}).amount || '',
+      onLmPay:e => this.setLm('payId', e.target.value), onLmInc:e => this.setLm('incId', e.target.value),
+      onLmName:e => this.setLm('name', e.target.value), onLmAmount:e => this.setLm('amount', e.target.value),
+      lmPayOpts:(S.pays || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        .filter(q => !S.incomes.some(i => i.payRef === q.id))
+        .map(q => ({ id:q.id, label:(q.date || '') + '　' + (q.name || L('实收','Paycheck')) + '　' + F(n(q.amount)) })),
+      lmHasPays:(S.pays || []).some(q => !S.incomes.some(i => i.payRef === q.id)),
+      lmNoPays:!(S.pays || []).some(q => !S.incomes.some(i => i.payRef === q.id)),
+      lmIncOpts:S.incomes.filter(i => i.payout === 'lump').map(i => ({ id:i.id,
+        label:(i.name || L('单笔收入','One-off')) + '　' + F(this.incAmt(i)) })),
+      lmNeedFields:!(S.lmModal || {}).incId,
+      lmCreateStyle:this.lmReady() ? '' : 'opacity:.45;pointer-events:none',
+      closeLm:() => this.setState({ lmModal:null }),
+      openLm:() => this.setState({ lmModal:{ mode:(S.pays || []).length ? 'pay' : 'calc', payId:'', incId:'', name:'', amount:'' } }),
+      createLm:() => this.createLump(),
+      pjModalOpen:!!S.pjModal,
+      pmName:(S.pjModal || {}).name || '', pmDesc:(S.pjModal || {}).desc || '',
+      pmStart:(S.pjModal || {}).start || '', pmEnd:(S.pjModal || {}).end || '', pmBudget:(S.pjModal || {}).budget || '',
+      onPm:k => e => this.setState(s => ({ pjModal:Object.assign({}, s.pjModal, { [k]:e.target.value }) })),
+      onPmName:e => this.setPm('name', e.target.value), onPmDesc:e => this.setPm('desc', e.target.value),
+      onPmStart:e => this.setPm('start', e.target.value), onPmEnd:e => this.setPm('end', e.target.value),
+      onPmBudget:e => this.setPm('budget', e.target.value),
+      closePj:() => this.setState({ pjModal:null }),
+      createPj:() => this.createProject(),
+      planScopeNote:S.carryFrom ? L('延续 ','Continuing ') + S.carryFrom.replace('-', '/') + L(' 的规划 · 直接编辑即成为本月独立版本',' · editing makes this month its own version')
+        : L('本月独立规划 · 只影响 ','Independent plan · affects only ') + S.month.replace('-', '/'),
+      canResetPlan:Object.keys(S.hist || {}).some(m => m < S.month),
+      resetPlan:() => this.resetPlan(),
+      fFlexM:Math.abs(rem) < 0.5 ? L('已分配完','Fully allocated') : rem < 0 ? '超配 ' + F(-rem) + L('/月','/mo') : F(rem) + L('/月','/mo'),
+      flexLabelM:Math.abs(rem) < 0.5 ? L('分配状态','Allocation') : rem < 0 ? L('超出可分配','Over available') : L('自由支配（未分配）','Unallocated'),
+      flexStyle:'color:' + (Math.abs(rem) < 0.5 ? 'var(--green)' : rem < 0 ? 'var(--red)' : 'var(--blue)'), lumpPools,
+      hasLumps:lumpPools.length > 0, noLumps:lumpPools.length === 0,
+      lumpCountLabel:lumpPools.length ? String(lumpPools.length) : '',
+      lumpSecNote:lumpPools.length
+        ? L('来自收入页的 ','From the income page: ') + lumpPools.length + L(' 笔 · 全年到手 ',' items · net for the year ') + F(lumpNetAll) + L(' · 到账后按笔规划',' · planned individually')
+        : L('Bonus、RSU、签字费等单笔入账 · 点右侧按钮新建，可绑定实收或测算','Bonus, RSU, signing — create one on the right, bound to actual pay or the estimator'),
+
+      month:S.month, monthLabel:S.month.replace('-', ' / '),
+      prevMonth:() => this.goMonth(-1),
+      ...(() => {
+        const [cy, cm] = S.month.split('-').map(Number);
+        const ys = [cy, new Date().getFullYear() + 1];
+        S.entries.forEach(e => { const y = +(e.date || '').slice(0, 4); if (y) ys.push(y); });
+        Object.keys(S.hist || {}).forEach(k => { const y = +k.slice(0, 4); if (y) ys.push(y); });
+        const lo = Math.min(...ys), hi = Math.max(...ys), yearOpts = [];
+        for (let y = hi; y >= lo; y--) yearOpts.push(String(y));
+        const jump = (y, m) => { const d = (y - cy) * 12 + (m - cm); if (d) this.goMonth(d); };
+        return { yearOpts, monOpts:Array.from({ length:12 }, (_, i) => String(i + 1).padStart(2, '0')),
+          pickY:String(cy), pickM:String(cm).padStart(2, '0'),
+          onPickY:e => jump(+e.target.value, cm), onPickM:e => jump(cy, +e.target.value) };
+      })(),
+      nextMonth:() => this.goMonth(1),
+      entryCount:monthEntries.length, fActual:F(actual), fPlanTotal:F(planTotal),
+      qAmt:S.qAmt || '', onQAmt:e => this.setState({ qAmt:e.target.value }),
+      qEnv:S.qEnv || (S.plans[0] ? S.plans[0].id : 'other'), onQEnv:e => this.setState({ qEnv:e.target.value }),
+      qDate:S.qDate || (isCur ? this.isoLocal(today) : S.month + '-01'), onQDate:e => this.setState({ qDate:e.target.value }),
+      qNote:S.qNote || '', onQNote:e => this.setState({ qNote:e.target.value }),
+      qRowTouch:() => { this._qRowAt = Date.now(); },
+      calcOpen:!!S.calcOpen, calcExpr:S.calcExpr || '',
+      calcPreview:(() => { const v = this.calcEval(S.calcExpr); return v == null || String(v) === String(S.calcExpr || '').trim() ? '' : '= ' + v; })(),
+      calcToggle:e => { e.stopPropagation(); this.setState(s => ({ calcOpen:!s.calcOpen, calcExpr:s.calcOpen ? '' : String(s.qAmt || '') })); },
+      onCalcExpr:e => this.setState({ calcExpr:e.target.value.replace(/[^0-9.+\-*/×÷−()\s]/g, '') }),
+      onCalcKey:e => {
+        if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); e.stopPropagation(); this.calcCommit(); }
+        else if (e.key === 'Escape') { e.stopPropagation(); this.setState({ calcOpen:false, calcExpr:'' }); }
+      },
+      calcKeys:['C','⌫','(',')','7','8','9','÷','4','5','6','×','1','2','3','−','0','.','=','+'].map(k => {
+        const op = '÷×−+'.indexOf(k) >= 0, eq = k === '=', fn = k === 'C' || k === '⌫' || k === '(' || k === ')';
+        return { label:k,
+          style:'height:30px;border-radius:7px;font-size:14px;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;' + (eq ? 'background:var(--blue);color:var(--inset2);font-weight:700' : op ? 'background:var(--card);color:var(--blue);font-weight:600' : fn ? 'background:var(--card);color:var(--tx3);font-size:12.5px' : 'background:var(--card2);color:var(--tx)'),
+          on:ev => { ev.stopPropagation();
+            if (eq) return this.calcCommit();
+            /* 在光标处插入 / 删除：点输入框里的某个位置，就从那里开始编辑；选中一段则替换或删掉那段 */
+            const el = document.getElementById('tn-calc-in'), x = S.calcExpr || '';
+            let a = el && el.selectionStart != null ? el.selectionStart : x.length, b = el && el.selectionEnd != null ? el.selectionEnd : x.length;
+            a = Math.min(a, x.length); b = Math.min(Math.max(a, b), x.length);
+            let nx, pos;
+            if (k === 'C') { nx = ''; pos = 0; }
+            else if (k === '⌫') { if (a !== b) { nx = x.slice(0, a) + x.slice(b); pos = a; } else if (a > 0) { nx = x.slice(0, a - 1) + x.slice(a); pos = a - 1; } else { nx = x; pos = 0; } }
+            else { nx = x.slice(0, a) + k + x.slice(b); pos = a + k.length; }
+            this.setState({ calcExpr:nx }, () => { const e2 = document.getElementById('tn-calc-in');
+              if (e2) { try { e2.focus(); e2.setSelectionRange(pos, pos); } catch (er) {} } }); } };
+      }),
+      calcKeep:e => e.preventDefault(),
+      addEntry:() => this.addEntry(),
+      envOptions:pjOpts,
+      qEnvLabel:envName(qEnvCur),
+      qAddHint:autoPj ? L('回车提交 · 当前日期默认归入「','Enter to submit · this date auto-assigns to "') + (autoPj.name || L('项目','Project')) + L('」','"')
+        : L('回车提交','Enter to submit'),
+      qEnvOpen:!!S.qEnvOpen,
+      envPopStyle:S.envPos ? ('left:' + S.envPos.left + 'px;top:' + S.envPos.top + 'px' + (S.envPos.up ? ';transform:translateY(-100%)' : '')) : 'display:none',
+      onEnvEnter:() => this.setState({ qEnvOpen:true }),
+      onEnvLeave:() => this.setState({ qEnvOpen:false, qEnvQ:'' }),
+      qEnvQ:S.qEnvQ || '',
+      onQEnvQ:e => this.setState({ qEnvQ:e.target.value }),
+      onQEnvQKey:e => {
+        if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (this._qEnvFirst) this.setState({ qEnv:this._qEnvFirst, qEnvOpen:false, qEnvQ:'' }); }
+        else if (e.key === 'Escape') this.setState({ qEnvOpen:false, qEnvQ:'' });
+      },
+      envProgress:envRows, paceNote:dayNow + '/' + days + ' · ' + (pacePct * 100).toFixed(0) + (E ? '% · projects counted cumulatively' : '% · 项目按累计计'),
+      rngBarShow:rngOn && rngMons > 1 && S.flowView !== 'chart',
+      rngMonthsShow:rngOn && rngView === 'months' && S.flowView !== 'chart',
+      rngMonthRows, rngTotalLabel:L('总计','Total'), rngTotalCnt:listEnts.length + L(' 笔',''), rngTotalSum:F(rngTotal), goRngAll:setRngView('all'),
+      rngCanBack:rngOn && rngView !== 'months', rngBack:setRngView('months'), rngBackLabel:L('‹ 按月','‹ By month'),
+      rngViewLabel:!rngOn ? '' : rngView === 'months' ? L('按月汇总 · 点月份看明细，点总计看全部','By month · tap a month or Total')
+        : rngView === 'all' ? L('全部 ','All ') + listEnts.length + L(' 笔',' entries') : rngView.replace('-', ' / ') + ' · ' + (listMonCnt[rngView] || 0) + L(' 笔 · ',' · ') + F(listMonSum[rngView] || 0),
+      rngSortShow:rngOn && rngView !== 'months',
+      rngSortDateStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (rngSort === 'date' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
+      rngSortAmtStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (rngSort === 'amt' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
+      rngSortDate:() => this.setState({ rngSort:'date' }), rngSortAmt:() => this.setState({ rngSort:'amt' }),
+      entries:shownEnts.map((e, j) => ({ id:e.id,
+        showHead:((rngOn && rngView === 'all' && rngSort === 'date') || (srOn && !rngOn)) && rngMons > 1 && (j === 0 || (shownEnts[j - 1].date || '').slice(0, 7) !== (e.date || '').slice(0, 7)),
+        headLabel:(e.date || '').slice(0, 7).replace('-', ' / '),
+        headSum:(listMonCnt[(e.date || '').slice(0, 7)] || 0) + L(' 笔 · ',' · ') + F(listMonSum[(e.date || '').slice(0, 7)] || 0),
+        day:(e.date || '').slice(5).replace('-', '/'), envFull:envName(e.env || 'other'), envLabel:(() => { const nm = envName(e.env || 'other'), q = this.pjParse(e.env || '');
+          if (q && selCat === 'pj:' + q.pid){ const P0 = projs.find(x => x.id === q.pid) || {}, sb = q.sid ? (P0.subs || []).find(x => x.id === q.sid) : null;
+            return sb ? (sb.name || L('子项','Sub-item')) : L('杂费','Misc'); }
+          return nm; })(),
+        envOpen:S.envEdit === e.id, envOpts:rowEnvOpts(e),
+        envBtnStyle:'font-size:12px;text-align:left;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 3px;border-radius:5px;border:1px solid '
+          + (S.envEdit === e.id ? 'var(--lineH)' : 'transparent') + ';color:' + ((e.env || 'other') === 'other' ? 'var(--tx3)' : 'var(--tx2)'),
+        toggleEnv:ev => { const b = ev && ev.currentTarget ? ev.currentTarget.getBoundingClientRect() : null;
+          const up = b && (window.innerHeight - b.bottom) < 260 && b.top > 260;
+          this.setState(s => ({ envEdit:s.envEdit === e.id ? null : e.id,
+            envPos:b ? { left:Math.round(b.left), top:Math.round(up ? b.top - 4 : b.bottom + 4), up } : null })); },
+        date:e.date || '',
+        openDate:ev => { ev.preventDefault(); const b = ev.currentTarget.getBoundingClientRect(), up = window.innerHeight - b.bottom < 320 && b.top > window.innerHeight - b.bottom;
+          this.setState({ dpOpen:{ id:e.id, left:Math.round(b.left), top:Math.round(up ? b.top - 4 : b.bottom + 4), up }, dpView:(e.date || this.isoLocal()).slice(0, 7) }); },
+        note:e.note || '', onNote:ev => this.upd('entries', e.id, 'note', ev.target.value),
+        amount:e.amount, onAmt:ev => this.upd('entries', e.id, 'amount', ev.target.value),
+        impStyle:e.imp ? 'color:var(--amber);font-weight:700' : 'color:var(--line3)',
+        toggleImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', e.id, 'imp', !e.imp); },
+        delLabel:S.delArm === e.id ? L('确认','Delete?') : '×',
+        delStyle:S.delArm === e.id
+          ? 'color:var(--red);font-weight:700;font-size:11.5px;border:1px solid var(--redLine);border-radius:6px;padding:2px 6px'
+          : 'color:var(--tx3);font-size:15px;padding:0 3px',
+        onDel:() => { if (S.delArm === e.id){ this.setState({ delArm:null }); this.del('entries', e.id); }
+          else { clearTimeout(this._da); this.setState({ delArm:e.id });
+            this._da = setTimeout(() => this.setState(st => st.delArm === e.id ? { delArm:null } : {}), 3500); } } })),
+      axSecOpen:!(S.secClosed || {}).ax, toggleAxSec:() => this.toggleSec('ax'),
+      axFrom, axTo, axFromD, axToD,
+      axKey:e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); try { e.currentTarget.showPicker(); } catch (_) {} } },
+      axPick:e => { try { e.currentTarget.showPicker(); } catch (_) {} },
+      onAxFrom:e => { const v = e.target.value; if (v) this.setState({ axFrom:v, axRel:0, axTo:axToD >= v ? axToD : v }); },
+      onAxTo:e => { const v = e.target.value; if (v) this.setState({ axTo:v, axRel:0, axFrom:axFromD <= v ? axFromD : v }); },
+      axOpts:[1, 3, 6, 12].map(k => ({ label:k === 1 ? L('本月','This month') : spanLbl(k),
+        style:axPreset(k) ? 'background:var(--blue);border:1px solid var(--blue);color:var(--inset2);font-weight:700'
+          : 'border:1px solid var(--line);color:var(--tx2)',
+        pick:() => this.setState({ axRel:k, axTo:null, axFrom:null }) })),
+      axNote:axFromD.replace(/-/g, '/') + ' – ' + axToD.replace(/-/g, '/') + ' · ' + axN + L(' 个月 · ',' months · ')
+        + axEnts.length + L(' 笔记账 · 只统计已记录的流水，不含规划',' entries · recorded flow only, no plan figures'),
+      axTitle:axT[axViewCur],
+      axSub:axT[axViewCur + 'Sub'],
+      axShowCat:axViewCur === 'cat', axShowMon:axViewCur === 'mon', axShowInc:axIsInc,
+      axGroupOpts:(axIsInc ? [['type', L('按类型','By type')], ['desc', L('按说明','By description')]]
+        : [['env', L('按信封','By envelope')], ['type', L('按类型','By type')], ['size', L('按金额大小','By amount')], ['kw', L('按备注','By note')], ['plan', L('计划内 / 外','Planned vs not')]])
+        .map(([k, lb]) => ({ k, label:lb })),
+      axGroupCur:axIsInc ? axIncG : axGroup,
+      onAxGroup:ev => this.setState(axIsInc ? { axIncG:ev.target.value, axIncTF:null } : { axGroup:ev.target.value, axTypeF:null }),
+      axShowSplit:!axIsInc && axGroup === 'env',
+      axHasTypeF:axIsInc ? !!axIncTF : !!axTypeF,
+      axTypeFLbl:axIsInc ? (axIncTF ? axPTName(axIncTF) + '  ×' : '') : (axTypeF ? axTypeDef[axTypeF][0] + '  ×' : ''),
+      clearAxTypeF:() => this.setState(axIsInc ? { axIncTF:null, axIncG:'type' } : { axTypeF:null, axGroup:'type' }),
+      axIncEmpty:axIsInc && axIncRows0.length === 0,
+      axIncRows:axIncRows0.map(r => ({ name:r.name, color:r.color,
+        fV:F(r.v), pct:axIncTot > 0 ? (r.v / axIncTot * 100).toFixed(1) + '%' : '—',
+        note:F(r.v / axN) + L('/月 均','/mo avg') + ' · ' + r.cnt + L(' 笔',''),
+        bar:'height:100%;width:' + (Math.max(0, r.v) / axIncMax * 100).toFixed(1) + '%;background:' + r.color,
+        cur:r.ty ? 'cursor:pointer' : 'cursor:default',
+        go:() => { if (r.ty) this.setState({ axIncG:'desc', axIncTF:r.ty }); } })),
+      axSplitLbl:axSplit ? L('合并子项','Merge sub-items') : L('拆分子项','Split sub-items'),
+      axSplitToggle:() => this.setState(s => ({ axSplit:!s.axSplit })),
+      axViewOpts:[['cat', axT.cat], ['inc', axT.inc], ['mon', axT.mon]].map(([k, lb]) => ({ label:lb,
+        style:k === axViewCur ? 'background:var(--blue);border:1px solid var(--blue);color:var(--inset2);font-weight:700'
+          : 'border:1px solid var(--line);color:var(--tx2)',
+        pick:() => this.setState({ axView:k }) })),
+      axSpanUnit:L('／','/ ') + spanLbl(axN),
+      fAxSpend:F(axSpendF), fAxIn:F(axIn), fAxLeft:F(axLeft), fAxAvg:(axAvgVal < 0 ? '−' : '') + F(Math.abs(axAvgVal)),
+      axAvgStyle:axAvgK === 'spend' ? 'color:var(--amber)' : axAvgK === 'in' ? 'color:var(--blue)' : 'color:' + (axAvgVal < 0 ? 'var(--red)' : 'var(--green)'),
+      cycAxAvg:() => this.setState({ axAvgK:{ left:'spend', spend:'in', 'in':'left' }[axAvgK] }),
+      axAvgRows:axAvgSer.length > 1 ? (() => { const mx = axAvgSer.reduce((a, b) => b.v > a.v ? b : a), mn = axAvgSer.reduce((a, b) => b.v < a.v ? b : a);
+        const mean = axAvgSer.reduce((a, b) => a + b.v, 0) / axAvgSer.length, sd = Math.sqrt(axAvgSer.reduce((a, b) => a + (b.v - mean) * (b.v - mean), 0) / axAvgSer.length);
+        const sg = v => (v < 0 ? '−' : '') + F(Math.abs(v));
+        return [{ k:L('最多 ','High ') + monL(mx.m), v:sg(mx.v) }, { k:L('最少 ','Low ') + monL(mn.m), v:sg(mn.v) },
+          { k:L('波动','Variation'), v:Math.abs(mean) > 0.005 ? (sd / Math.abs(mean) * 100).toFixed(0) + '%' : '—' }]; })() : [],
+      axLeftStyle:'color:' + (axLeft < 0 ? 'var(--red)' : 'var(--green)'),
+      axInNote:axIn > 0 ? (L('月均 ','avg ') + F(axIn / axN) + L('/月','/mo')) : L('这段时间没有实收记录','no pay recorded in range'),
+      fAxLeftX:F(axLeft), axLeftStyleX:'color:' + (axLeft < 0 ? 'var(--red)' : 'var(--green)'),
+      axLeftNoPay:axIn <= 0,
+      axSpendPj:(FO.pj ? [{ k:L('项目花费','Project spend'), v:F(axPJ.A), n:'', st:'color:var(--amber);font-weight:700', vst:'color:var(--amber);font-weight:700' }]
+        .concat(axPJ.P > 0 ? [{ k:L('其中未报销','Not yet reimbursed'), v:F(axPJ.P), n:L('暂不计入结余','left out of net'), st:'color:var(--tx3)', vst:'color:var(--tx2);font-weight:600' }] : []) : [])
+        .concat([['inv', L('投资','Investing')], ['fix', L('固定支出','Fixed costs')]].filter(([k]) => axExOut[k] > 0)
+          .map(([k, lb]) => ({ k:lb, v:F(axExOut[k]), n:L('不计入','excluded'), st:'color:var(--tx3)', vst:'color:var(--tx2);font-weight:600' }))),
+      axInPj:(FO.pj && FO.pj !== 'non' ? [{ k:L('项目报销/抵扣','Project reimb/offset'), v:F(axPJ.B), n:'', st:'color:var(--amber);font-weight:700', vst:'color:var(--amber);font-weight:700' }] : [])
+        .concat(this.payTypeList().concat([['none', L('未分类','Untyped')]]).filter(([k]) => axExIn[k] > 0)
+          .map(([k, lb]) => ({ k:k === 'loan' ? L('待还借款','Loans owed') : lb, v:F(axExIn[k]), n:L('不计入','excluded'), st:'color:var(--tx3)', vst:'color:var(--tx2);font-weight:600' }))),
+      axLeftRows:axIn <= 0 ? [] : (axC ? [{ k:FO.pj === 'non' ? L('项目花费','Project spend') : FO.pj === 'all' ? L('项目','Projects') : L('项目差额','Project net'), v:(axC < 0 ? '−' : '+') + F(Math.abs(axC)), st:'color:var(--amber);font-weight:700' }] : [])
+        .concat([{ k:L('支出','Spend'), v:'−' + F(axSpendF), st:'color:var(--tx3)' }, { k:L('到账','In'), v:'+' + F(axIn), st:'color:var(--tx3)' }]),
+      axLeftNoteX:axIn <= 0 ? L('需要先记实收','record pay first') : L('到账 ','in ') + F(axIn) + L(' − 支出 ',' − spend ') + F(axSpendF) + (axC ? (FO.pj === 'non' ? L(' ± 项目花费 ',' ± project spend ') : FO.pj === 'all' ? L(' ± 项目 ',' ± projects ') : L(' ± 项目差额 ',' ± project net ')) + (axC < 0 ? '−' : '+') + F(Math.abs(axC)) : ''),
+      axSpendPct:axIn > 0 ? (axSpendF / axIn * 100).toFixed(0) + L('% 的实收','% of pay') : L('无实收对照','no pay to compare'),
+      axAvgNote:axCntF ? (axCntF + L(' 笔 · 笔均 ',' entries · avg ') + F(axSpendF / axCntF)) : L('还没有记账','nothing recorded'),
+      axLeftNote:axIn > 0 ? (L('实收 ','pay ') + F(axIn) + L(' − 支出 ',' − spend ') + F(axSpend)) : L('需要先记实收','record pay first'),
+      axEmpty:!axIsInc && axRows.length === 0,
+      axRows:axRows.map(r => ({ k:r.k, ty:r.ty, grp:r.grp, name:r.name, color:r.color,
+        fV:F(r.v), pct:axSpend > 0 ? (r.v / axSpend * 100).toFixed(1) + '%' : '—',
+        note:F(r.v / axN) + L('/月 均','/mo avg') + (r.cnt ? ' · ' + r.cnt + L(' 笔','') : ''),
+        bar:'height:100%;width:' + (r.v / axMax * 100).toFixed(1) + '%;background:' + r.color,
+        go:() => { if (r.grp) return; if (r.ty){ this.setState({ axGroup:'env', axTypeF:r.ty }); return; } this.setState({ selCat:r.k, selRange:{ k:r.k, from:axFrom, to:axTo }, selDay:null, flowView:'list' }); this.scrollToFlow(); } })),
+      axMonGrid:[1, .75, .5, .25, 0].map(f => ({ label:this.fmtK(axMMax * f),
+        top:((1 - f / 1.14) * 100).toFixed(1) + '%' })),
+      axMonLeg:axRows.slice(0, 10).map(r => ({ name:r.name, color:r.color })),
+      axMonBars:axSeries.map(r => { const sg = axMSeg(r.m), tot = sg.reduce((a, s) => a + s.v, 0); return { label:r.m.slice(2).replace('-', '/'),
+        segs:sg.map(s => ({ st:'flex:' + s.v.toFixed(2) + ' 1 0;min-height:1px;background:' + s.r.color, tip:s.r.name + '  ' + F(s.v) })),
+        fSp:tot > 0 ? F(tot) : '', fIn:r.pin > 0 ? F(r.pin) : '',
+        inH:'width:100%;border-radius:4px 4px 0 0;background:var(--blue);opacity:.85;height:' + Math.max(r.pin > 0 ? 2 : 0, r.pin / (axMMax * 1.14) * 100).toFixed(1) + '%',
+        spH:'width:100%;height:' + Math.max(tot > 0 ? 2 : 0, tot / (axMMax * 1.14) * 100).toFixed(1) + '%',
+        isCur:r.m === S.month,
+        labStyle:'font-size:11.5px;font-variant-numeric:tabular-nums;text-align:center;padding-top:7px;color:' + (r.m === S.month ? 'var(--tx)' : 'var(--tx3)') + (r.m === S.month ? ';font-weight:700' : ''),
+        go:() => { const d = this.monIdx(r.m) - this.monIdx(S.month); if (d) this.goMonth(d); } }; }),
+      axMonChart:this.mkLine([
+        { name:L('实收','Pay recorded'), color:'var(--blue)', vals:axSeries.map(r => r.pin), w:2, area:'rgba(90,162,255,.12)' },
+        { name:L('实际支出','Actual spending'), color:'var(--violet)', vals:axSeries.map(r => r.sp), w:2.4 } ],
+        axSeries.map(r => r.m.slice(2).replace('-', '/'))),
+      axMonRows:axSeries.map(r => ({ label:r.m.slice(2).replace('-', '/'),
+        fSp:F(r.sp), fIn:r.pin > 0 ? F(r.pin) : '—',
+        spBar:'height:100%;width:' + (r.sp / axMMax * 100).toFixed(1) + '%;background:var(--violet)',
+        inBar:'height:100%;width:' + (r.pin / axMMax * 100).toFixed(1) + '%;background:rgba(90,162,255,.55)',
+        netLabel:r.pin > 0 ? ((r.net < 0 ? '−' : '+') + F(Math.abs(r.net))) : '',
+        netStyle:'color:' + (r.net < 0 ? 'var(--red)' : 'var(--tx3)'),
+        go:() => { const d = this.monIdx(r.m) - this.monIdx(S.month); if (d) this.goMonth(d); } })),
+      axSpendL:L('实际支出','Actual spending'), axInL:L('实收','Pay recorded'),
+      axLeftL:L('结余','Left over'), axAvgL:axAvgK === 'spend' ? L('月均支出','Spending / mo') : axAvgK === 'in' ? L('月均实收','Pay / mo') : L('月均结余','Left over / mo'),
+      axSecTitle:L('跨期实际','ACTUALS OVER TIME'),
+      noEntries:listEnts.length === 0 && S.flowView !== 'chart',
+      hasFlowFilter:!!selCat && S.flowView !== 'chart',
+      flowFilterLabel:selCat ? envName(canon(selCat)) + (rngOn ? ' · ' + (rngFrom === rngTo ? rngFrom.replace('-', '/') : rngFrom.replace('-', '/') + ' – ' + rngTo.replace('-', '/')) : '') : '',
+      flowFilterCount:selCat ? (listEnts.length + L(' 笔','') + (rngOn && listEnts.length ? ' · ' + F(listEnts.reduce((a, e) => a + n(e.amount), 0)) : '')) : '',
+      clearFlowFilter:() => this.setState({ selCat:null, selRange:null, selSub:null }),
+      subChips, hasSubChips:subChips.length > 2 && S.flowView !== 'chart',
+      hasFlowFilterAny:!!selCat,
+      drillIsMonth:S.drillView !== 'hist', drillIsHist:S.drillView === 'hist',
+      drillMonthStyle:S.drillView !== 'hist' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      drillHistStyle:S.drillView === 'hist' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      showDrillMonth:() => this.setState({ drillView:'month' }),
+      showDrillHist:() => this.setState({ drillView:'hist' }),
+      drillMonthLabel:S.month.replace('-', ' / '),
+      drillHistLabel:E ? '6 mo' : '近 6 月',
+      envColStyle:(selCat && !bulkShow && !selPid ? 'display:none;' : '') + 'width:' + this.envColW() + 'px',
+      colDragStyle:this.state.envColWDrag ? 'background:linear-gradient(var(--blue2),var(--blue2)) center/2px 100% no-repeat' : '',
+      startColDrag:ev => this.startColDrag(ev),
+      catColW:this.colW('catColW', 132),
+      catDragStyle:this.state.catColWDrag ? 'background:linear-gradient(var(--blue2),var(--blue2)) center/2px 100% no-repeat' : '',
+      startCatDrag:ev => this.startColDrag(ev, 'catColW', 132),
+      resetCatW:() => { this.setState({ catColW:132 }); try { localStorage.removeItem('truenet.catColW'); } catch (_) {} },
+      resetColW:() => { this.setState({ envColW:108 }); try { localStorage.removeItem('truenet.envColW'); } catch (_) {} },
+      bulkShow:bulkShow && S.flowView !== 'chart',
+      bulkLabel:L('把这 ','Move these ') + listEnts.length + L(' 笔归入',' to'),
+      bulkOpts:rawOptsAll.filter(o => !o.h && o.id !== selCat).map(o => ({ id:o.id, label:o.m ? o.label + ' · ' + o.m.replace('-', '/') : envName(o.id) })),
+      bulkNew:S.bulkNew || '', onBulkNew:ev => this.setState({ bulkNew:ev.target.value }),
+      bulkAmt:S.bulkAmt == null ? '' : S.bulkAmt, onBulkAmt:ev => this.setState({ bulkAmt:ev.target.value }),
+      bulkAmtPh:F(listEnts.reduce((a, e) => a + n(e.amount), 0)).replace(this.sym(), ''),
+      bulkPick:ev => { const v = ev.target.value; if (v) this.bulkMove(listEnts.map(e => e.id), v); },
+      bulkCreate:() => { const nm = String(S.bulkNew || '').trim(); if (nm) this.bulkMove(listEnts.map(e => e.id), null, nm); },
+      bulkCreateStyle:'border-radius:8px;padding:6px 12px;font-size:12px;white-space:nowrap;flex:none;' + (String(S.bulkNew || '').trim() ? 'background:var(--blue);color:var(--inset2);font-weight:700' : 'border:1px solid var(--line);color:var(--tx3);pointer-events:none'),
+      isFlowList:S.flowView !== 'chart', isFlowChart:S.flowView === 'chart', cal,
+      srShow:!!(S.srOpen || sq), sq:S.sq || '',
+      sqHas:!!S.sq, clearSq:() => this.setState({ sq:'' }),
+      onSq:ev => this.setState({ sq:ev.target.value, flowView:'list' }),
+      onSqKey:ev => { if (ev.key === 'Escape') this.setState({ sq:'', srOpen:false }); },
+      toggleSr:() => this.setState(s => s.srOpen || s.sq ? { srOpen:false, sq:'' } : { srOpen:true, flowView:'list' }),
+      srBtnStyle:'display:flex;align-items:center;justify-content:center;width:30px;height:28px;border-radius:8px;flex:none;border:1px solid ' + (S.srOpen || sq ? 'var(--focus);color:var(--tx);background:rgba(90,162,255,.14)' : 'var(--line);color:var(--tx3)'),
+      srMonStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (!S.sqAll ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
+      srAllStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (S.sqAll ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
+      srSetMon:() => this.setState({ sqAll:false }), srSetAll:() => this.setState({ sqAll:true }),
+      srSummary:srOn ? (listEnts.length ? listEnts.length + L(' 笔 · ',' · ') + F(listEnts.reduce((a, e) => a + n(e.amount), 0)) : L('没有匹配','No match')) : '',
+      srMonLabel:L('本月','This month'), srAllLabel:L('全部月份','All months'),
+      srPh:L('搜索备注、分类、金额或日期','Search note, category, amount or date'),
+      flowListStyle:S.flowView !== 'chart' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      flowChartStyle:S.flowView === 'chart' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
+      showFlowList:() => this.setState({ flowView:'list' }), showFlowChart:() => this.setState({ flowView:'chart' }),
+      inViewEst:S.inView === 'est',
+      inViewLabel:S.inView === 'est' ? L('测算','Estimate') : L('实收','Actual'),
+      inViewHint:S.inView === 'est'
+        ? L('当前显示测算到手。点一下切回本月实收。','Showing the estimated take-home. Click to switch back to actual pay.')
+        : L('当前显示本月实收。点一下看测算到手作对比。','Showing actual pay this month. Click to compare with the estimate.'),
+      toggleInView:() => this.setState(s => ({ inView:s.inView === 'est' ? 'act' : 'est' })),
+      fMonthIn:F(incF),
+      fMonthOut:F(outF), monthInNote:S.inView === 'est'
+        ? L('按测算 · 本月实收 ','Estimate · actual ') + F(M.payM)
+        : M.payM > 0 ? L('本月实收合计 · 测算 ','Actual pay · estimate ') + F(M.netCashM) : L('本月还没有实收 · 测算 ','No pay yet · estimate ') + F(M.netCashM),
+      ...(() => { const inc = incF;
+        const inv = S.entries.filter(e => (e.date || '').slice(0, 7) === S.month && catById[e.env] === 'invest').reduce((a, e) => a + n(e.amount), 0);
+        const ex = inc - (outMonth - inv), sp = S.statPop;
+        const tg = k => () => { this.statPopWire(); this.setState(s => ({ statPop:s.statPop === k ? null : k })); };
+        const sg = v => (v < 0 ? '−' : '+') + F(Math.abs(v)), col = v => 'color:' + (v < 0 ? 'var(--red)' : 'var(--green)');
+        const tot = 'border-top:1px solid var(--line);margin-top:2px;padding-top:6px';
+        const exO = { inv:0, fix:0, pj:0 };
+        const exNm = { inv:L('投资','Investing'), fix:L('固定支出','Fixed costs'), pj:L('项目','Projects') };
+        const outRows = outF !== outMonth ? [{ k:L('记账合计','All recorded'), v:F(outMonth) }].concat(Object.keys(exO).filter(k => exO[k] > 0).map(k => ({ k:'− ' + exNm[k], v:F(exO[k]) })),
+            [{ k:L('计入','Counted'), v:F(outF), rowStyle:tot, vStyle:'color:var(--amber)' }])
+          : [{ k:L('合计（含已记的固定支出）','Total (incl. logged fixed)'), v:F(outMonth) }];
+        const exI = {};
+        const tyNm = k => k === '_off' ? L('借款抵扣（本月）','Loan offsets (this month)') : k === '_pj' ? L('关联到已排除项目','Linked to excluded projects') : k === 'none' ? L('未分类','Untyped') : ((this.payTypeList().find(r => r[0] === k) || [0, k])[1]);
+        const inRows = [{ k:L('本月实收合计','Actual pay recorded'), v:F(M.payM), vStyle:S.inView === 'est' || payF !== M.payM ? '' : 'color:var(--blue)' }]
+          .concat(Object.keys(exI).map(k => ({ k:(exI[k] < 0 ? '+ ' : '− ') + tyNm(k), v:F(Math.abs(exI[k])) })),
+            payF !== M.payM ? [{ k:L('计入','Counted'), v:F(payF), rowStyle:tot, vStyle:S.inView === 'est' ? '' : 'color:var(--blue)' }] : [],
+            [{ k:L('测算','Estimate'), v:F(M.netCashM), vStyle:S.inView === 'est' ? 'color:var(--blue)' : '', rowStyle:tot },
+             { k:L('点「实收 / 测算」切换大数字','Toggle the tag to switch'), v:'', rowStyle:'font-size:11px' }]);
+        const netRows = [{ k:L('到手','Income'), v:F(inc) }, { k:L('− 实际支出','− Spending'), v:F(outF) }]
+          .concat(cM ? [{ k:FO.pj === 'non' ? L('± 项目花费','± Project spend') : FO.pj === 'all' ? L('± 项目','± Projects') : L('± 项目差额','± Project net'), v:sg(cM), vStyle:col(cM) }] : [],
+            [{ k:L('结余','Net'), v:sg(inc - outF + cM), vStyle:col(inc - outF + cM), rowStyle:tot }]);
+        const mk = (k, rows) => ({ open:sp === k, toggle:tg(k), rows:rows.map(r => Object.assign({ rowStyle:'', vStyle:'' }, r)) });
+        const pops = { popOut:mk('out', outRows), popIn:mk('in', inRows), popNet:mk('net', netRows) };
+        return Object.assign(pops, { statOutNote:L('含已记的固定支出','incl. logged fixed costs'), statNetNote:L('到手 − 实际支出','income − spending'), netExInv:'', netExInvStyle:'' }); })(),
+      fMonthNet:F(incF - outF + cM),
+      monthNetStyle:'color:' + (incF - outF + cM < 0 ? 'var(--red)' : 'var(--green)'),
+      ...(() => { const cnt = (FO.inv ? 1 : 0) + (FO.fix ? 1 : 0) + (FO.pj ? 1 : 0) + Object.keys(FI).filter(k => FI[k]).length, pos = S.fltPos || { left:0, top:0 };
+        const setO = (k, v) => { const c = this.fltGet(); this.setState({ flt:{ out:Object.assign({}, c.out, { [k]:v }), inc:c.inc || {} } }); };
+        const setI = (k, v) => { const c = this.fltGet(); this.setState({ flt:{ out:c.out || {}, inc:Object.assign({}, c.inc, { [k]:v }) } }); };
+        const box = on => ({ mark:on ? '✓' : '', boxStyle:on ? 'background:var(--blue);color:var(--inset2);border:1px solid var(--blue)' : 'border:1px solid var(--line3)', rowStyle:on ? 'color:var(--tx)' : 'color:var(--tx2)' });
+        return { fltBtnL:L('筛选','Filter') + (cnt ? ' · ' + cnt : ''),
+          fltBtnStyle:cnt ? 'color:var(--blue);background:rgba(90,162,255,.12)' : 'color:var(--tx3)',
+          openFlt:ev => { const b = ev.currentTarget.getBoundingClientRect(), up = window.innerHeight - b.bottom < 420 && b.top > window.innerHeight - b.bottom;
+            this.setState({ fltOpen:true, fltPos:{ left:Math.round(b.right - 240), top:Math.round(up ? b.top - 4 : b.bottom + 4), up } }); },
+          fltOpen:!!S.fltOpen, fltClose:() => this.setState({ fltOpen:false }),
+          fltPosStyle:'left:' + Math.max(8, pos.left) + 'px;' + (pos.up ? 'bottom:' + Math.round(window.innerHeight - pos.top) + 'px;max-height:' + Math.max(160, Math.round(pos.top - 12)) + 'px' : 'top:' + pos.top + 'px;max-height:' + Math.max(160, Math.round(window.innerHeight - pos.top - 12)) + 'px') + ';overflow-y:auto',
+          fltOutH:L('支出 · 不计入','Spending · exclude'), fltInH:L('到账 · 不计入','Income · exclude'),
+          fltPjH:L('项目','Projects'),
+          fltPjRow:[['pj', L('项目单列','Show projects separately')]].map(([k, lb]) => Object.assign({ label:lb,
+            toggle:() => setO('pj', FO.pj ? '' : 'reimb') }, box(!!FO.pj))),
+          fltOutOpts:[['inv', L('投资','Investing')], ['fix', L('固定支出','Fixed costs')]].map(([k, lb]) => Object.assign({ label:lb,
+            toggle:() => setO(k, k === 'pj' ? (FO.pj ? '' : 'all') : !FO[k]) }, box(!!FO[k]))),
+          fltPjOn:!!FO.pj,
+          fltPendRow:FO.pj && FO.pj !== 'non' ? [Object.assign({ label:L('未报销的项目暂不计入结余','Skip not-yet-reimbursed projects'),
+            toggle:() => setO('pjPend', !FO.pjPend) }, box(!!FO.pjPend))] : [],
+          fltPjOpts:[['reimb', L('可报销','Reimbursable')], ['non', L('非报销','Non-reimb.')], ['all', L('全部','All')]].map(([k, lb]) => ({ label:lb, pick:() => setO('pj', k),
+            style:FO.pj === k ? 'background:var(--blue);color:var(--inset2);font-weight:700' : 'border:1px solid var(--line);color:var(--tx2)' })),
+          fltAll:(() => { const ik = this.payTypeList().filter(r => r[0] !== 'refund').map(r => r[0]).concat(['none']);
+            const tot = 3 + ik.length, on = (FO.inv ? 1 : 0) + (FO.fix ? 1 : 0) + (FO.pj ? 1 : 0) + ik.filter(k => FI[k]).length, all = on === tot;
+            const b = box(all); if (!on) b.boxStyle = 'border:1px solid color-mix(in oklab, var(--tx3), var(--tx) 20%)'; if (on && !all) { b.mark = '–'; b.boxStyle = 'border:1px solid var(--blue);color:var(--blue)'; }
+            const sel = !on;
+            return Object.assign(b, { label:sel ? L('全选','Select all') : L('全不选','Clear all'), rowStyle:'color:var(--tx2)',
+              toggle:() => { const c = this.fltGet(), inc = {}; ik.forEach(k => { inc[k] = sel; });
+                this.setState({ flt:{ out:Object.assign({}, c.out, { inv:sel, fix:sel, pj:sel ? (FO.pj || 'all') : '', pjPend:sel ? c.out.pjPend : false }), inc:Object.assign({}, c.inc, inc) } }); } }); })(),
+          fltInOpts:this.payTypeList().filter(r => r[0] !== 'refund').sort((x, y) => (y[0] === 'loan') - (x[0] === 'loan')).concat([['none', L('未分类','Untyped')]]).map(([k, lb]) => Object.assign({ label:k === 'loan' ? L('待还借款','Loans due') : lb, toggle:() => setI(k, !FI[k]) }, box(!!FI[k]))) }; })(),
+
+      actualRate:totalY > 0 ? rateNum.toFixed(1) + '%' : '—', rateStyle:'color:' + (rateNum >= goalRate ? 'var(--green)' : 'var(--amber)'),
+      planRateL:L('规划储蓄投资率','Planned save + invest rate'),
+      planRateNote:L('年储蓄投资 ','Saved + invested ') + F(savedY) + L(' / 总到手 ',' / total net ') + F(totalY)
+        + L('（401(k)/HSA/雇主 match ' + F(acctY) + ' ＋ 储蓄投资信封 ' + F(ySave + yInvest) + '，不含未分配结余）',
+            ' (401(k)/HSA/match ' + F(acctY) + ' + save/invest envelopes ' + F(ySave + yInvest) + ', excludes unallocated)'),
+      rateNote:(savedY > 0
+        ? (L('账户 ','Accounts ') + F(acctY) + (ySave + yInvest > 0 ? L(' ＋ 储蓄投资信封 ',' + save/invest envelopes ') + F(ySave + yInvest) : L('（无储蓄投资信封）',' (no save/invest envelopes)'))
+           + ' = ' + F(savedY) + ' / ' + F(totalY))
+        : L('还没有 401(k)/HSA 或储蓄投资信封','No 401(k)/HSA or save/invest envelopes yet'))
+        + L(' · 目标 ',' · target ') + goalRate + '%',
+      fLumpNet:F(lumpNetAll), fInvestM:F(investM), fInvestY:F(yInvest),
+      colSpanL:L('区间合计 · ',"Window · ") + spanN + L(' 个月',' mo'),
+      planSegsY:BLS.map(b => ({ style:'width:' + Math.max(0, b.y) / blsSum * 100 + '%;background:' + b.color })),
+      planBlocks:BLS.map(b => ({ name:b.name, color:b.color, fM:b.m === null ? '—' : F(b.m), fY:F(b.y),
+        pct:sReal ? (b.y / sBase * 100).toFixed(0) + '%' : '—',
+        mStyle:(b.m !== null && b.m < 0) ? 'color:var(--red)' : '', yStyle:b.y < 0 ? 'color:var(--red)' : '',
+        go:() => this.jumpTo(b.tgt) })),
+      planNote:L('固定+消费合计 ','Fixed + spending ') + F(yFixed + ySpend) + (yReal ? L('/年（占到手 ','/yr (') + ((yFixed + ySpend) / yBase * 100).toFixed(0) + L('%）','% of net)') : L('/年','/yr')) + L(' · 生存线 ',' · floor ') + F(M.fixedM) + L('/月','/mo') + lumpNote,
+      yrSecOpen:!(S.secClosed || {}).yr, toggleYrSec:() => this.toggleSec('yr'),
+      yrNote:spanN + L(' 个月',' months'),
+      spanNote:spanFrom.replace('-', '/') + ' – ' + spanTo.replace('-', '/') + ' · ' + spanN + L(' 个月 · ',' months · ') + yrInclStr,
+      showWhere:yrViewCur === 'where', showWealth:yrViewCur === 'wealth',
+      yrChartTitle:yrViewCur === 'where' ? T.yrWhere : T.yrWealth,
+      yrChartSub:yrViewCur === 'where' ? T.yrWhereSub : T.yrWealthSub,
+      yrViewOpts:[['where', T.yrWhere], ['wealth', T.yrWealth]].map(([k, lb]) => ({ label:lb,
+        style:k === yrViewCur ? 'background:var(--blue);border:1px solid var(--blue);color:var(--inset2);font-weight:700'
+          : 'border:1px solid var(--line);color:var(--tx2)',
+        pick:() => this.setState({ yrView:k }) })),
+      spanFrom, spanTo,
+      onSpanFrom:e => { const v = e.target.value; if (v) this.setState(s => ({ spanFrom:v,
+        spanTo:s.spanTo && this.monIdx(s.spanTo) >= this.monIdx(v) ? s.spanTo : this.addMon(v, 11) })); },
+      onSpanTo:e => { const v = e.target.value; if (v) this.setState(s => ({ spanTo:v,
+        spanFrom:this.monIdx(v) >= this.monIdx(s.spanFrom || s.month) ? (s.spanFrom || s.month) : v })); },
+      spanOpts:[6, 12].map(k => ({ label:spanLbl(k), on:isPreset(k),
+        style:isPreset(k) ? 'background:var(--blue);border:1px solid var(--blue);color:var(--inset2);font-weight:700'
+          : 'background:transparent;border:1px solid var(--line);color:var(--tx2)',
+        pick:setSpan(k) })),
+      spanUnit:L('／','/ ') + spanLbl(spanN),
+      yrIncl:yrInclStr,
+      fYrTotal:F(totalS), fYrCash:F(sNetAll), fYrPretax:F(taxAdv),
+      yrRate:totalS > 0 ? rateS.toFixed(1) + '%' : '—', yrRateStyle:'color:' + (rateS >= goalRate ? 'var(--green)' : 'var(--amber)'),
+      yrRateFill:'height:100%;width:' + Math.min(100, Math.max(0, rateS)) + '%;background:' + (rateS >= goalRate ? 'var(--green)' : 'var(--amber)'),
+      yrRateMark:'position:absolute;top:-3px;bottom:-3px;left:' + Math.min(100, goalRate) + '%;width:2px;background:var(--tx2)',
+      yrRateNote:L('净增财富 ÷ 到手合计 · 目标 ','Wealth added ÷ total in · target ') + goalRate + '%' + (sFlex < -0.5
+        ? L(' · 已扣除超支缺口',' · shortfall deducted')
+        : L(' · 其中纯投资 ',' · investing alone ') + investRate.toFixed(1) + '%'),
+      fYrSaved:(savedS < 0 ? '−' : '') + F(Math.abs(savedS)),
+      yrSavedStyle:'color:' + (savedS < 0 ? 'var(--red)' : 'var(--green)'),
+      fYrOut:F(sFixed + sSpend),
+      yrOutPct:sReal ? ((sFixed + sSpend) / sBase * 100).toFixed(0) + L('% 的到手现金','% of net cash') : '—',
+      yrItems:yrItems.map(i => ({ name:i.name, cat:i.cat, note:i.note, color:i.color, fY:F(i.y),
+        fM:F(i.y / spanN) + L('/月','/mo'),
+        pct:sReal ? (i.y / sBase * 100).toFixed(1) + '%' : '—',
+        bar:'height:100%;width:' + Math.min(100, i.y / yrMax * 100) + '%;background:' + i.color + ';opacity:.75',
+        go:() => this.jumpTo(i.tgt, i.rid) })),
+      yrNoItems:yrItems.length === 0,
+      hasGap:sFlex < -0.5,
+      fGap:'−' + F(Math.abs(sFlex)),
+      gapNote:L('缺口：这段时间的规划支出超过预计到手，已从净增财富中扣除','Shortfall: planned spending exceeds expected net cash in this window — already deducted from wealth added'),
+      wealthRows:WL.map(w => ({ name:w.name, color:w.color, fY:F(w.v), pct:(w.v / wlSum * 100).toFixed(0) + '%',
+        bar:'height:100%;width:' + (w.v / wlSum * 100) + '%;background:' + w.color + ';opacity:.75' })),
+      wealthSegs:WL.map(w => ({ style:'width:' + (w.v / wlSum * 100) + '%;background:' + w.color })),
+      wealthNote:L('税优账户 ','Tax-advantaged ') + F(taxAdv) + (totalS > 0 ? L('（占到手合计 ',' (') + taxAdvPct.toFixed(0) + L('%）','% of total in)') : ''),
+      usePct:usePctNum.toFixed(0) + '%', useStyle:'color:' + useCol,
+      useDetail:L('已用 ','Used ') + F(actual) + L(' / 规划 ',' / planned ') + F(planTotal),
+      useFill:'height:100%;width:' + Math.min(100, usePctNum) + '%;background:' + useCol,
+      usePaceMark:'position:absolute;top:0;bottom:0;left:' + (pacePct * 100).toFixed(1) + '%;width:2px;background:var(--tx2)',
+      fPaceTarget:F(planTotal * pacePct), trend, cum, pace, taxBar, taxRows,
+      chartToggles, chartCountNote, toggleAllCharts,
+      allChartsLabel:allOn ? L('全不选','Clear all') : L('全选','Select all'),
+      allChartsMark:allOn ? '✓' : '',
+      allChartsBoxStyle:allOn ? 'background:var(--blue);border:1px solid var(--blue);color:var(--inset2)'
+        : 'background:transparent;border:1px solid var(--line);color:transparent',
+      showSk:isOn('sk'), sk:skV, skEmpty:skV.empty, showWf:isOn('wf'), wf:wfV, tmCards,
+      showTrend:isOn('trend'), showCum:isOn('cum'), showPb:isOn('pb'), showPace:isOn('pace'), showTax:isOn('tax'),
+      showStack:isOn('stack'), showVs:isOn('vs'), showSr:isOn('sr'), showDow:isOn('dow'),
+      showHeat:isOn('heat'), showWi:isOn('wi'), showK:isOn('k401'), showBr:isOn('br'), showSpan:isOn('span'),
+      spanCols, spanNoData:spanCols.length === 0,
+      spanLegend:spanLegend.map(l => ({ name:l.name, color:l.color,
+        fAmt:(l.neg ? '−' : '') + F(l.v), pct:(l.v / Math.max(1, sBase) * 100).toFixed(0) + '%' })),
+      spanChartNote:spanFrom.replace('-', '/') + ' – ' + spanTo.replace('-', '/') + ' · ' + spanN + L(' 个月 · 到手合计 ',' months · total in ') + F(totalS)
+        + L(' · 储蓄投资率 ',' · save + invest ') + (totalS > 0 ? rateS.toFixed(1) + '%' : '—')
+        + L(' · 净增财富 ',' · wealth added ') + (savedS < 0 ? '−' : '') + F(Math.abs(savedS)),
+      wi, wiRows, wiNote, wiOn, wiVal:String(wiIdx), wiMax:String(wiSteps.length - 1),
+      kCols, kRows, kNote, kLegend, brRows, brNote, brDetail,
+      heatRows, heatLabels, heatNote, heatDetail,
+      stackCols, stackLegend, stackNote, vsRows, vsNote, sr, dowRows, dowNote,
+      noVsRows:vsRows.length === 0,
+
+      ioOpen:!!S.io, ioImport:S.io === 'import', ioExport:!!S.io && S.io !== 'import',
+      ioCanDl:!!S.io && S.io !== 'import' && (!!S.canDl || window.self === window.top), ioSave:() => this.ioSave(),
+      ioCopyL:S.ioOk ? T.ioCopied : T.ioCopy,
+      ioCopy:() => { const ok = () => { this.setState({ ioOk:T.ioCopied }); setTimeout(() => this.setState({ ioOk:'' }), 2500); };
+        const old = () => { const el = document.getElementById('tn-io'); if (!el) return; el.focus(); el.select(); try { if (document.execCommand('copy')) ok(); } catch (err) {} };
+        try { navigator.clipboard.writeText(S.ioText || '').then(ok, old); } catch (err) { old(); } },
+      onIoFile:e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader();
+        r.onload = () => this.setState({ ioText:String(r.result || ''), ioErr:'' }); r.readAsText(f); },
+      ioTitle:S.io === 'import' ? L('导入配置','Import config') : L('导出配置','Export config'),
+      ioDesc:S.io === 'import' ? L('选择之前导出的 JSON 文件，或把内容粘贴到下面，再点「应用导入」。','Pick a previously exported JSON file or paste it below, then Apply import.') : window.__tnWeb ? L('这是当前全部数据的 JSON 备份。','A JSON backup of all current data.') : L('复制下面的 JSON 备份；数据同时已自动存在本浏览器。','Copy the JSON below as a backup. Your data is also saved in this browser automatically.'),
+      ioText:S.ioText || '',
+      onIoText:e => this.setState({ ioText:e.target.value, ioErr:'' }),
+      ioErr:S.ioErr || '', hasIoErr:!!S.ioErr, ioOk:S.ioOk || '', hasIoOk:!!S.ioOk,
+      doExport:() => this.setState({ io:'export', ioText:JSON.stringify(this.snapshot(), null, 2) }),
+      doImport:() => this.setState({ io:'import', ioText:'', ioErr:'', ioOk:'' }),
+      applyImport:() => this.applyImport(),
+      closeIo:() => this.setState({ io:null, ioErr:'' }),
+    };
+  }
+  applyImport(){
+    const E = this.state.lang === 'en';
+    let r;
+    try { r = JSON.parse(this.state.ioText); }
+    catch (err) { this.setState({ ioErr:E ? 'Could not parse that as JSON — check for a missing bracket or comma.' : 'JSON 解析失败——检查是不是少了括号或逗号。' }); return; }
+    if (!r || typeof r !== 'object' || Array.isArray(r)){ this.setState({ ioErr:E ? 'That is valid JSON but not a config object.' : '是合法 JSON，但不是配置对象。' }); return; }
+    if (r.v !== 2){ this.setState({ ioErr:E ? 'Missing "v": 2 at the top level — this is not a Truenet export.' : '顶层缺少 "v": 2，这不是 Truenet 导出的配置。' }); return; }
+    const keys = Object.keys(r).filter(k => k !== 'v').length;
+    this.UIK.concat(['savedAt','syncAt','syncName','syncNeedsGrant','syncGone','syncFail','syncFlash','everSynced','locateHide']).forEach(k => delete r[k]);
+    /* 网页版：上次导入之后在网页版里新记、新加的，文件里没有也留着 */
+    if (this._cm) { this.bakAdd('import'); this.cStamp(); const M = this._cm, lim = M.imp || 2;
+      for (const k in this.CL) { if (!Array.isArray(r[k])) continue; const has = {}; r[k].forEach(x => { if (x && x.id) has[x.id] = 1; });
+        r[k] = r[k].concat(this.cRows(this.state, k).filter(([p, x]) => (M.u[p] || 0) > lim && x.id && !has[x.id]).map(q => q[1])); } }
+    r.io = null; r.ioText = ''; r.ioErr = '';
+    r.ioOk = E ? ('Imported · ' + keys + ' sections replaced') : ('已导入 · 覆盖 ' + keys + ' 个字段');
+    this.setState(r, () => { if (!this._cm) return; this.saveNow(); this._cm.imp = this._cm.t; this.cMetaSave(); });
+    setTimeout(() => this.setState({ ioOk:'' }), 4000);
+  }
+  /* 导出成文件：手机走系统的分享面板（存到「文件」或发出去），电脑直接下载 */
+  async ioSave(){
+    const filename = 'truenet-data.json', data = this.state.ioText || '';
+    if (this.state.mob && navigator.canShare) { try { const f = new File([data], filename, { type:'application/json' }); if (navigator.canShare({ files:[f] })) { await navigator.share({ files:[f] }); return; } } catch (e) { if ((e || {}).name === 'AbortError') return; } }
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type:'application/json' })); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  addMv(){
+    const d = this.state.mvDraft || {};
+    const v = this.n(d.value), date = d.date || this.isoLocal(new Date());
+    if (!(v > 0)) return;
+    this.setState(s => ({ mv:(s.mv || []).filter(x => x.date !== date).concat({ id:this.uid(), date, value:v }),
+      mvDraft:{ date:this.isoLocal(new Date()), value:'' }, invForm:null }));
+  }
+  addWd(){
+    const d = this.state.wdDraft || {}, v = this.n(d.value), date = d.date || this.isoLocal(new Date());
+    if (!(v > 0)) return;
+    this.setState(s => ({ invWd:(Array.isArray(s.invWd) ? s.invWd : []).concat({ id:this.uid(), date, amount:v }), wdDraft:null, invForm:null, invTab:'flow' }));
+  }
+  setOB(k, v){ this.setState(s => ({ openBal:Object.assign({}, s.openBal, { [k]:k === 'asOf' ? v : this.n(v) }) })); }
+  parseCsv(){
+    const E = this.state.lang === 'en';
+    const raw = ((this.state.csv || {}).text || '').trim();
+    if (!raw){ this.setState(s => ({ csv:Object.assign({}, s.csv, { err:E ? 'Paste some CSV first.' : '先粘贴 CSV 内容。' }) })); return; }
+    const flip = !!(this.state.csv || {}).flip;
+    const split = line => { const out = []; let cur = '', q = false;
+      for (let i = 0; i < line.length; i++){ const c = line[i];
+        if (c === '"'){ if (q && line[i + 1] === '"'){ cur += '"'; i++; } else q = !q; }
+        else if (c === ',' && !q){ out.push(cur); cur = ''; } else cur += c; }
+      out.push(cur); return out.map(x => x.trim()); };
+    const lines = raw.split(/\r?\n/).filter(l => l.trim());
+    const cells = lines.map(split);
+    const isNum = x => x !== '' && isFinite(parseFloat(String(x).replace(/[$,\s]/g, '')));
+    const toNum = x => parseFloat(String(x).replace(/[$,\s]/g, '')) || 0;
+    const toDate = x => { const s2 = String(x).trim();
+      let m2 = s2.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (m2) return m2[1] + '-' + m2[2].padStart(2, '0') + '-' + m2[3].padStart(2, '0');
+      m2 = s2.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+      if (m2){ const y = m2[3].length === 2 ? '20' + m2[3] : m2[3];
+        return y + '-' + m2[1].padStart(2, '0') + '-' + m2[2].padStart(2, '0'); }
+      return null; };
+    const body = cells.filter(r => r.some(c => toDate(c)));
+    if (!body.length){ this.setState(s => ({ csv:Object.assign({}, s.csv, { err:E ? 'No date column found. Rows need a date like 2026-09-01 or 09/01/2026.' : '没找到日期列。每行需要像 2026-09-01 或 09/01/2026 这样的日期。' }) })); return; }
+    const rows = [];
+    body.forEach(r => {
+      let date = null, amount = 0, note = '';
+      const texts = [];
+      let best = null;
+      r.forEach(c => {
+        const d = toDate(c);
+        if (d && !date){ date = d; return; }
+        if (isNum(c)){ const v = toNum(c); if (best === null || Math.abs(v) > Math.abs(best)) best = v; return; }
+        if (c) texts.push(c);
+      });
+      if (!date || best === null) return;
+      amount = flip ? -best : best;
+      if (amount <= 0) return;
+      note = texts.sort((a, b) => b.length - a.length)[0] || '';
+      rows.push({ date, amount:Math.round(amount * 100) / 100, note:note.slice(0, 60) });
+    });
+    if (!rows.length){ this.setState(s => ({ csv:Object.assign({}, s.csv, { err:E ? 'Found dates but no positive amounts. Try toggling "Expenses are negative".' : '找到了日期但没有正金额。试试切换「支出为负数」。' }) })); return; }
+    rows.sort((a, b) => a.date < b.date ? -1 : 1);
+    this.setState(s => ({ csv:Object.assign({}, s.csv, { rows, err:'' }) }));
+  }
+  commitCsv(){
+    const rows = (this.state.csv || {}).rows || [];
+    if (!rows.length) return;
+    const S0 = this.state;
+    const env = S0.csvEnv || (S0.plans[0] ? S0.plans[0].id : 'other');
+    const add = rows.map(r => ({ id:this.uid(), date:r.date, amount:r.amount, env, note:r.note }));
+    this.setState(s => ({ entries:s.entries.concat(add), csv:null }));
+    const d = this.monIdx(add[add.length - 1].date) - this.monIdx(S0.month); if (d) this.goMonth(d);
+  }
+  hide(k, v){ this.setState(s => ({ hid:Object.assign({}, s.hid, { [k]:v !== false }) })); }
+  setWipe(k, v){ this.setState(s => ({ wipe:Object.assign({}, s.wipe, { [k]:v }, k === 'scope' || k === 'text' ? { arm:false } : {}) })); }
+  doWipe(){
+    this.bakAdd('wipe');
+    const scope = (this.state.wipe || {}).scope || 'entries';
+    if (scope === 'entries'){
+      this.setState({ entries:[], pays:[], wipe:null, selDay:null, selCat:null, qAmt:'', qNote:'' });
+      return;
+    }
+    const d = this.defaults();
+    this.setState(Object.assign({}, d, { incomes:[], fixed:[], plans:[], lumps:[], projects:[], entries:[], pays:[],
+      hist:{}, carryFrom:null, hid:{}, pjOpen:{}, selDay:null, selCat:null,
+      qAmt:'', qNote:'', qEnv:null, qDate:null, tab:'dash', io:null, ioText:'', pjModal:null, help:false, wipe:null,
+      goals:[], openBal:{}, csv:null, mv:[], mvOpen:false, mvDraft:null }));
+  }
+  setGm(k, v){ this.setState(s => ({ glModal:Object.assign({}, s.glModal, { [k]:v }) })); }
+  createGoal(){
+    const f = this.state.glModal || {};
+    const nm = (f.name || '').trim() || (this.state.lang === 'en' ? 'New goal' : '新目标');
+    this.setState(s => ({
+      goals:(Array.isArray(s.goals) ? s.goals : []).concat({ id:this.uid(), name:nm, target:f.target || '', due:f.due || '', saved:'' }),
+      glModal:null, secClosed:Object.assign({}, s.secClosed, { goals:false }) }));
+  }
+  toggleSec(k){ this.setState(s => ({ secClosed:Object.assign({}, s.secClosed, { [k]:!((s.secClosed || {})[k]) }) })); }
+  jumpTo(tgt, rid){
+    if (!tgt) return;
+    const sec = tgt === 'lump' ? 'lump' : 'mon';
+    this.setState(s => ({ secClosed:Object.assign({}, s.secClosed, { [sec]:false }) }));
+    const run = () => {
+      const sect = document.getElementById('anchor-' + tgt);
+      let row = null;
+      if (rid){ try { row = document.querySelector('[data-row="' + rid + '"]'); } catch (err) {} }
+      const el = row || sect;
+      if (!el) return;
+      let sc = el.parentElement, box = null;
+      while (sc) {
+        const ov = getComputedStyle(sc).overflowY;
+        if ((ov === 'auto' || ov === 'scroll') && sc.scrollHeight > sc.clientHeight + 4) { box = sc; break; }
+        sc = sc.parentElement;
+      }
+      if (box) {
+        const r = el.getBoundingClientRect(), br = box.getBoundingClientRect();
+        box.scrollTop = box.scrollTop + (r.top - br.top) - (this.state.mob ? 76 : 24);
+      }
+      const page = (row && sect) ? sect : (box ? null : el);
+      if (page){
+        const pr = page.getBoundingClientRect();
+        const sy = window.scrollY || document.documentElement.scrollTop || 0;
+        window.scrollTo(0, Math.max(0, sy + pr.top - 90));
+      }
+      clearTimeout(this._flashT);
+      if (this._flashEl && this._flashEl !== el) this._flashEl.style.boxShadow = 'none';
+      this._flashEl = el;
+      el.style.boxShadow = '0 0 0 2px var(--focus)' + (row ? ', 0 0 0 6px rgba(90,162,255,.14)' : '');
+      this._flashT = setTimeout(() => { el.style.boxShadow = 'none'; this._flashEl = null; }, row ? 2000 : 1100);
+    };
+    setTimeout(run, 60);
+  }
+  setLm(k, v){ this.setState(s => ({ lmModal:Object.assign({}, s.lmModal, { [k]:v }) })); }
+  lmReady(){
+    const f = this.state.lmModal || {};
+    if (f.mode === 'calc') return !!f.incId || this.n(f.amount) > 0;
+    return !!f.payId;
+  }
+  createLump(){
+    const f = this.state.lmModal || {};
+    if (!this.lmReady()) return;
+    const en = this.state.lang === 'en';
+    const after = id => {
+      this.setState(s => ({ lmModal:null, tab:'plan', mTab:'plan', mPl:'pj',
+        secClosed:Object.assign({}, s.secClosed, { lump:false }) }));
+      setTimeout(() => this.jumpTo('lump'), 80);
+      return id;
+    };
+    if (f.mode === 'calc'){
+      if (f.incId) return after(f.incId);
+      const id = this.uid();
+      this.setState(s => ({ incomes:s.incomes.concat({ id, name:(f.name || '').trim() || (en ? 'One-off' : '单笔收入'),
+        amount:f.amount || '', payout:'lump' }) }));
+      return after(id);
+    }
+    const q = (this.state.pays || []).find(p => p.id === f.payId);
+    if (!q) return;
+    const id = this.uid();
+    this.setState(s => ({ incomes:s.incomes.concat({ id, name:(q.name || '').trim() || (en ? 'One-off' : '单笔入账'),
+      amount:q.amount || '', payout:'lump', basis:'net', payRef:q.id }) }));
+    return after(id);
+  }
+  setPm(k, v){ this.setState(s => ({ pjModal:Object.assign({}, s.pjModal, { [k]:v }) })); }
+  createProject(){
+    const f = this.state.pjModal || {};
+    this.setState(s => ({ projects:(s.projects || []).concat({ id:this.uid(), name:f.name || (this.state.lang === 'en' ? 'New project' : '新项目'), desc:f.desc || '',
+      start:f.start || '', end:f.end || '', budget:f.budget || '', auto:false, subs:[] }), pjModal:null, tab:'plan', mTab:'plan', mPl:'pj',
+      secClosed:Object.assign({}, s.secClosed, { pj:false }) }));
+  }
+  delProject(pid){
+    this.setState(s => ({ projects:(s.projects || []).filter(p => p.id !== pid),
+      entries:s.entries.map(e => { const q = this.pjParse(e.env); return q && q.pid === pid ? Object.assign({}, e, { env:'other' }) : e; }) }));
+  }
+  updSub(pid, sid, k, v){
+    this.setState(s => ({ projects:(s.projects || []).map(p => p.id !== pid ? p
+      : Object.assign({}, p, { subs:(p.subs || []).map(x => x.id === sid ? Object.assign({}, x, { [k]:v }) : x) })) }));
+  }
+  addSub(pid){
+    this.setState(s => ({ projects:(s.projects || []).map(p => p.id !== pid ? p
+      : Object.assign({}, p, { subs:(p.subs || []).concat({ id:this.uid(), name:'', amount:'' }) })) }));
+  }
+  delSub(pid, sid){
+    this.setState(s => ({ projects:(s.projects || []).map(p => p.id !== pid ? p
+      : Object.assign({}, p, { subs:(p.subs || []).filter(x => x.id !== sid) })),
+      entries:s.entries.map(e => e.env === this.pjKey(pid, sid) ? Object.assign({}, e, { env:this.pjKey(pid) }) : e) }));
+  }
+  inProj(p, d){ return !!d && (!p.start || d >= p.start) && (!p.end || d <= p.end); }
+  grabRange(pid){
+    this.setState(s => { const p = (s.projects || []).find(x => x.id === pid); if (!p) return {};
+      return { entries:s.entries.map(e => (this.inProj(p, e.date) && !this.pjParse(e.env))
+        ? Object.assign({}, e, { env:this.pjKey(pid) }) : e) }; });
+  }
+  releaseProject(pid){
+    this.setState(s => ({ entries:s.entries.map(e => { const q = this.pjParse(e.env);
+      return q && q.pid === pid ? Object.assign({}, e, { env:'other' }) : e; }) }));
+  }
+  autoProj(date){
+    return (this.state.projects || []).find(p => p.auto && !p.closed && this.inProj(p, date)) || null;
+  }
+  calcEval(x){
+    const s = String(x || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
+    if (!s || !/^[0-9.+\-*/()]+$/.test(s)) return null;
+    let i = 0;
+    const atom = () => { if (s[i] === '-' || s[i] === '+') { const g = s[i++] === '-' ? -1 : 1; return g * atom(); }
+      if (s[i] === '(') { i++; const v = sum(); if (s[i++] !== ')') throw 0; return v; }
+      const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+    const mul = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? v * w : v / w; } return v; };
+    const sum = () => { let v = mul(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = mul(); v = o === '+' ? v + w : v - w; } return v; };
+    try { const v = sum(); return i === s.length && isFinite(v) ? Math.round(v * 100) / 100 : null; } catch (e) { return null; }
+  }
+  calcCommit(){
+    const v = this.calcEval(this.state.calcExpr);
+    if (v == null) return;
+    this.setState({ qAmt:String(v), calcOpen:false, calcExpr:'' });
+  }
+  addEntry(){
+    const S = this.state, amt = this.n(S.qAmt);
+    if (!amt) return;
+    const today = new Date();
+    const date = S.qDate || (this.ym(today) === S.month ? this.isoLocal(today) : S.month + '-01');
+    const ap = this.autoProj(date);
+    const env = S.qEnv || (ap ? this.pjKey(ap.id) : (S.plans[0] ? S.plans[0].id : 'other'));
+    const en = { id:this.uid(), date, amount:amt, env, note:S.qNote || '' };
+    this.fxCheckSpend(en);
+    this.setState(s => ({ entries:s.entries.concat(en),
+      qAmt:'', qNote:'' }));
+    const d = this.monIdx(date) - this.monIdx(S.month); if (d) this.goMonth(d);
+  }
+  FX_FULL = { inc3:1, inc2:1, big:1, balNeg:1, envOver:1, invest:1 };
+  FX_TH = {
+    inc3:{ c:'#ffd76a', sh:'#b81c31', pill:'#c41e35', glow:'rgba(255,200,80,.55)', bg:'rgba(70,8,14,.6)', kinds:['env','coin','coin'], fx:'fall', n:48, vis:['ingot','wallet',null] },
+    inc2:{ c:'#8ff0b2', sh:'#1d6b3d', pill:'#23824a', glow:'rgba(110,230,160,.4)', bg:'rgba(6,40,24,.52)', kinds:['bill','coin'], fx:'burst', n:36, shake:1, vis:['wallet','piggy',null] },
+    inc1:{ c:'#ffe2a8', sh:'#9a4f22', pill:'#a85a2a', glow:'rgba(255,200,140,.35)', bg:'rgba(40,20,8,.48)', kinds:['rice'], fx:'radial', n:16, vis:['bowl','bowl','piggy'] },
+    invest:{ c:'#7ef0c8', sh:'#0e5a44', pill:'#13805f', glow:'rgba(90,230,180,.4)', bg:'rgba(4,38,30,.55)', kinds:['coin'], fx:'up', n:26, vis:['chart','piggy'] },
+    spend:{ c:'#cdbbff', sh:'#43297f', pill:'#5b3fa6', glow:'rgba(170,140,255,.35)', bg:'rgba(22,12,48,.52)', kinds:['coin', 'bill'], fx:'fly', n:14, vis:['card','receipt',null] },
+    imp:{ c:'#ffa3d6', sh:'#7a1650', pill:'#a3236d', glow:'rgba(255,120,200,.35)', bg:'rgba(50,8,36,.55)', kinds:['bill','coin'], fx:'radial', n:18, vis:['stamp','stamp','card'] },
+    envOver:{ c:'#ff9a9a', sh:'#7d0f1c', pill:'#b3202f', glow:'rgba(255,90,90,.35)', bg:'rgba(60,6,12,.62)', kinds:['coin','bill'], fx:'drop', n:22, vis:['env','env','receipt'], shake:1 },
+    pace:{ c:'#ffb27a', sh:'#7a3a0c', pill:'#b0561a', glow:'rgba(255,150,80,.3)', bg:'rgba(52,22,4,.55)', kinds:['coin'], fx:'drop', n:8, vis:['pace','hourglass'] },
+    big:{ c:'#a8d0ff', sh:'#173d73', pill:'#2457a3', glow:'rgba(120,170,255,.35)', bg:'rgba(8,22,50,.58)', kinds:['bill'], fx:'fly', n:22, vis:['card','receipt'] },
+    balNeg:{ c:'#ff7a7a', sh:'#3a0b0b', pill:'#8a1d1d', glow:'rgba(255,80,80,.25)', bg:'rgba(14,14,18,.72)', kinds:['coinG'], fx:'fall', n:26, shake:1, vis:['battery','battery',null] },
+    zero:{ c:'#9ff4ff', sh:'#0b5563', pill:'#11798c', glow:'rgba(120,230,255,.4)', bg:'rgba(4,36,44,.55)', kinds:['spark'], fx:'radial', n:22, vis:['zero','zero','piggy'] }
+  };
+  fxF(v){ return this.sym() + Math.round(Math.abs(v)).toLocaleString('en-US'); }
+  fxLine(key, tone, data){
+    const E = this.state.lang === 'en', C = (window.TN_FX_COPY || {})[E ? 'en' : 'zh'] || {};
+    /* 每笔消费借用大额支出的部分文案：阴阳、捧杀全借；温柔、冷酷只借与金额无关的那句 */
+    const BORROW = { mean:null, hype:null, gentle:[3], cold:[4] };
+    const bigL = key === 'spend' ? ((C.big || {})[tone] || []) : [];
+    const borrowed = BORROW[tone] ? BORROW[tone].map(i => bigL[i]).filter(Boolean) : bigL;
+    const itL = data.it ? (this.state.fxCustom || []).filter(c => c.ev === 'it_' + data.it && (c.tone === 'all' || c.tone === tone)).map(c => c.text) : [];
+    if (itL.length) key = 'it_' + data.it;
+    const list = itL.length ? itL : ((C[key] || {})[tone] || []).concat(borrowed,(this.state.fxCustom || []).filter(c => c.ev === key && (c.tone === 'all' || c.tone === tone)).map(c => c.text));
+    const fb = E ? { inc3:'Fortune is here!', inc2:'Money is spilling out!', inc1:'Dinner is covered!' } : { inc3:'恭喜发财！', inc2:'钱要扑出来了！', inc1:'有饭吃了！' };
+    if (!list.length) return fb[key] || '';
+    this._fxLast = this._fxLast || {};
+    let i = Math.floor(Math.random() * list.length);
+    if (list.length > 1 && i === this._fxLast[key + tone]) i = (i + 1) % list.length;
+    this._fxLast[key + tone] = i;
+    return list[i].replace(/\{(\w+)\}/g, (m, k) => data[k] != null ? data[k] : '');
+  }
+  fxFire(key, data, force){
+    const S = this.state, T = this.FX_TH[key]; data = data || {};
+    if ((!force && S.fx === false) || !T) return;
+    const TONES = ['mean', 'gentle', 'hype', 'cold'];
+    const tSel = S.fxTone === 'rand' ? TONES : String(S.fxTone || 'mean').split(',').filter(x => TONES.includes(x)), tPool = tSel.length ? tSel : ['mean'];
+    const tone = tPool[Math.floor(Math.random() * tPool.length)];
+    const md = S.fxMode || 'full', full = md === 'full' || (md === 'tier' && !!this.FX_FULL[key]);
+    const R = (a, b) => a + Math.random() * (b - a), parts = [];
+    if (full) for (let i = 0; i < T.n; i++) {
+      const k = T.kinds[i % T.kinds.length], s = R(.75, 1.2), r = R(-480, 480);
+      if (T.fx === 'fall') parts.push({ k, s, r, x:R(0, 100), dx:R(-14, 14) + 'vw', d:key === 'balNeg' ? R(3, 4.4) : R(2, 3.3), dl:R(0, 1.5) });
+      else if (T.fx === 'burst') parts.push({ k, s, r, dx:R(-46, 46) + 'vw', dy:R(-64, -32) + 'vh', d:R(1.6, 2.4), dl:R(.15, .7) });
+      else if (T.fx === 'radial') parts.push({ k, s:R(.8, 1.3), r, dx:R(-160, 160) + 'px', dy:R(-170, -60) + 'px', d:R(1, 1.5), dl:R(.35, .8) });
+      else if (T.fx === 'up') parts.push({ k, s, r, x:R(0, 100), dx:R(-8, 8) + 'vw', d:R(2.2, 3.4), dl:R(0, 1.6) });
+      else if (T.fx === 'drop') parts.push({ k, s, r, dx:R(-140, 140) + 'px', d:R(1.2, 1.9), dl:R(.5, 1.6) });
+      else parts.push({ k, s, r, dx:R(-48, 48) + 'vw', d:R(1.6, 2.6), dl:R(.2, 1.1) });
+    }
+    clearTimeout(this._fxT); clearTimeout(this._fxT2);
+    const line = data.raw ? data.raw.replace(/\{(\w+)\}/g, (m, k) => data[k] != null ? data[k] : '') : this.fxLine(key, tone, data);
+    const vl = data.vis !== undefined ? [data.vis] : [].concat(T.vis === undefined ? null : T.vis), vis = vl[Math.floor(Math.random() * vl.length)];
+    this.setState({ fxBurst:{ id:this.uid(), key, full, line, vis, chip:data.chip || '', p:data.p, p2:data.p2, parts, extra:[] } });
+    this._fxT = setTimeout(() => this.fxClose(), 6000);
+  }
+  IT_RX = { sal:/工资|薪|salary|pay ?check|payroll|wage/i, bonus:/奖金|年终|绩效|bonus/i, side:/副业|兼职|外快|稿费|接单|freelance|side|gig/i,
+    refund:/退款|退税|报销|返现|refund|reimburs|rebate|cash ?back|tax return/i, gift:/红包|礼金|压岁|gift|red packet/i, yield:/利息|分红|股息|收益|interest|dividend/i };
+  IT_VIS = { loan:'receipt', sal:'wallet', bonus:'ingot', side:'piggy', refund:'receipt', gift:'ingot', yield:'chart' };
+  payTypeList(){ const E = this.state.lang === 'en';
+    return [['sal', E ? 'Salary' : '工资'], ['bonus', E ? 'Bonus' : '奖金'], ['refund', E ? 'Reimburse' : '报销'], ['loan', E ? 'Loan' : '借款'], ['side', E ? 'Side gig' : '副业']]
+      .concat((this.state.payTypes || []).map(nm => ['c:' + nm, nm])); }
+  offRecs(qid){ const r = []; (this.state.projects || []).forEach(p => (p.offs || []).forEach(o => { if (o.loanId === qid && this.n(o.amt) > 0) r.push({ pid:p.id, name:p.name, amt:this.n(o.amt) }); })); return r; }
+  reimRecs(qid){ const r = []; (this.state.projects || []).forEach(p => (p.reims || []).forEach(o => { if (o.payId === qid && this.n(o.amt) > 0) r.push({ pid:p.id, name:p.name, amt:this.n(o.amt) }); })); return r; }
+  reimLeft(q){ return Math.max(0, this.n(q.amount) - this.reimRecs(q.id).reduce((a, r) => a + r.amt, 0)); }
+  pyHit(lb, q){
+    const s = (lb || '').toLowerCase().replace(/\s+/g, '');
+    if (!q || s.includes(q)) return true;
+    const P = window.pinyinPro; if (!P || !/[\u4e00-\u9fff]/.test(s)) return false;
+    this._py = this._py || {};
+    let e = this._py[s];
+    if (!e) { const full = P.pinyin(s, { toneType:'none', type:'array' }).map(x => x.toLowerCase());
+      e = this._py[s] = { full:full.join(''), ini:full.map(x => x[0] || '').join('') }; }
+    return e.full.includes(q) || e.ini.includes(q);
+  }
+  loanOut(q){ if (!q || q.type !== 'loan') return 0; return Math.max(0, this.n(q.amount) - this.n(q.off) - this.offRecs(q.id).reduce((a, r) => a + r.amt, 0)); }
+  updLink(pid, key, oid, k, v){ this.setState(s => ({ projects:(s.projects || []).map(p => p.id !== pid ? p : Object.assign({}, p, { [key]:k === null
+    ? (p[key] || []).filter(o => o.id !== oid) : (p[key] || []).map(o => o.id === oid ? Object.assign({}, o, { [k]:v }) : o) })) })); }
+  updOff(pid, oid, k, v){ this.updLink(pid, 'offs', oid, k, v); }
+  pjNet(FO, inR){ return this.pjSum(FO, inR).C; }
+  pjSum(FO, inR){ const S = this.state, pays = S.pays || [], r = { A:0, B:0, C:0, P:0 }; if (!FO || !FO.pj) return r;
+    (S.projects || []).forEach(p => { if (!this.pjEx(p, FO)) return;
+      const links = (p.reims || []).filter(o => o.payId && this.n(o.amt) > 0).map(o => [(pays.find(q => q.id === o.payId) || {}).date || '', this.n(o.amt)])
+        .concat((p.offs || []).filter(o => o.loanId && this.n(o.amt) > 0).map(o => [this.offDate(o), this.n(o.amt)]));
+      const B = links.filter(x => x[0] && inR(x[0])).reduce((a, x) => a + x[1], 0);
+      const A = S.entries.filter(e => { const q = this.pjParse(e.env || ''); return q && q.pid === p.id && inR(e.date); }).reduce((a, e) => a + this.n(e.amount), 0);
+      r.A += A; r.B += B;
+      if (FO.pjPend && this.pjPending(p, links)) { r.P += A; return; }
+      r.C += B - A; });
+    return r; }
+  pjPending(p, links){ return !!p.reimb && !p.closed && !links.length; }
+  pjEx(p, FO){ return !!FO.pj && (FO.pj === 'all' || (FO.pj === 'reimb') === !!p.reimb); }
+  linkEx(q, FO){ let t = 0; if (!FO || !FO.pj) return 0;
+    (this.state.projects || []).forEach(p => { if (!this.pjEx(p, FO)) return;
+      if (!(this._FI || {}).loan) (p.offs || []).forEach(o => { if (o.loanId === q.id) t += this.n(o.amt); }); (p.reims || []).forEach(o => { if (o.payId === q.id) t += this.n(o.amt); }); });
+    return t; }
+  planCfg(mk){ const S = this.state, pick = (by, dflt) => { by = by || {}; if (by[mk] != null) return by[mk];
+      const ks = Object.keys(by).filter(k => k < mk).sort(); return ks.length ? by[ks[ks.length - 1]] : dflt; };
+    const m = pick(S.planBaseBy, S.planBase); return { mode:m === 'pay' ? 'pay' : m === 'fix' ? 'fix' : 'est', fix:pick(S.planFixBy, S.planFix) }; }
+  offDate(o){ return o.date || ((this.state.pays || []).find(q => q.id === o.loanId) || {}).date || ''; }
+  offInc(FI, FO, inR){ if (!FI || !FI.loan) return 0; const S = this.state; let t = 0;
+    (S.projects || []).forEach(p => { if (this.pjEx(p, FO)) return; (p.offs || []).forEach(o => {
+      const q = (S.pays || []).find(x => x.id === o.loanId && x.type === 'loan'); if (q && this.n(o.amt) > 0 && inR(this.offDate(o))) t += this.n(o.amt); }); });
+    return t; }
+  fltGet(){ const f = this.state.flt || { out:{}, inc:{ loan:!this.state.netLoan } };
+    return f.inc && f.inc.refund ? { out:f.out, inc:Object.assign({}, f.inc, { refund:false }) } : f; }
+  invSet(){ const S = this.state, s = {}, nm = {}, nk = x => String(x || '').toLowerCase().replace(/\s+/g, ''), all = [];
+    Object.keys(S.hist || {}).forEach(m => (((S.hist[m] || {}).plans) || []).forEach(r => all.push(r))); S.plans.forEach(r => all.push(r));
+    all.forEach(r => { if (r.cat === 'invest') { s[r.id] = 1; if (r.name) nm[nk(r.name)] = 1; } }); all.forEach(r => { if (r.name && nm[nk(r.name)]) s[r.id] = 1; }); return s; }
+  outEx(e, FO){ const env = e.env || 'other';
+    if (FO.fix && env.indexOf('fix:') === 0) return 'fix';
+    const q = this.pjParse(env);
+    if (q && FO.pj) { const p = (this.state.projects || []).find(x => x.id === q.pid) || {}; if (this.pjEx(p, FO)) return 'pj'; }
+    if (FO.inv && (this._inv || {})[env]) return 'inv';
+    return ''; }
+  incBase(q, FI){ const k = q.type || 'none', a = this.n(q.amount); if (!FI[k]) return a; return k === 'loan' ? Math.min(a, this.n(q.off)) : 0; }
+  incCounted(q, FI, FO){ return Math.max(0, this.incBase(q, FI) - this.linkEx(q, FO)); }
+  fxIncome(v, name, type){
+    const it = (type && type.indexOf('c:') !== 0) ? type : Object.keys(this.IT_RX).find(k => this.IT_RX[k].test(name || '')), d = { amt:this.fxF(v), name:name || '', chip:'+' + this.fxF(v) + (name ? ' · ' + name : '') };
+    if (it) { d.it = it; d.vis = this.IT_VIS[it]; }
+    this.fxFire(v >= 5000 ? 'inc3' : v >= 1000 ? 'inc2' : 'inc1', d);
+  }
+  fxImp(e){
+    const S = this.state, m = (e.date || '').slice(0, 7);
+    const c = S.entries.filter(x => x.imp && (x.date || '').slice(0, 7) === m).length + 1;
+    this.fxFire('imp', { n:String(c), chip:S.lang === 'en' ? '#' + c + ' this month' : '本月第 ' + c + ' 笔' });
+  }
+  histPlan(id){ const H = this.state.hist || {}, ms = Object.keys(H).sort().reverse();
+    for (const m of ms) { const r = ((H[m] || {}).plans || []).find(x => x.id === id); if (r) return r; } return null; }
+  fxEnvName(env, plan){
+    const E = this.state.lang === 'en';
+    if (plan) return plan.name || (E ? 'Envelope' : '信封');
+    const q = this.pjParse(env || '');
+    if (q) { const p = (this.state.projects || []).find(x => x.id === q.pid) || {}, sb = q.sid ? (p.subs || []).find(x => x.id === q.sid) : null;
+      return (p.name || (E ? 'Project' : '项目')) + (sb && sb.name ? ' · ' + sb.name : ''); }
+    if ((env || '').indexOf('fix:') === 0) { const f = (this.state.fixed || []).find(x => 'fix:' + x.id === env); if (f) return f.name || (E ? 'Fixed' : '固定支出'); }
+    return E ? 'Uncategorized' : '未分类';
+  }
+  fxCheckSpend(en){
+    const S = this.state, n = v => this.n(v), c = this._fxCtx || {}, amt = n(en.amount), E = S.lang === 'en', F = v => this.fxF(v);
+    const planOf = id => S.plans.find(r => r.id === id), plan = planOf(en.env) || this.histPlan(en.env);
+    if (plan && plan.cat === 'invest') return this.fxFire('invest', { amt:F(amt), chip:'+' + F(amt) + (E ? ' invested' : ' · 投资') });
+    if (plan && plan.cat === 'save') return;
+    const m = (en.date || '').slice(0, 7), ev = [];
+    const big = n(S.fxBig); if (big > 0 && amt >= big) ev.push([3, 'big', { amt:F(amt), chip:'−' + F(amt) }]);
+    if (m === c.month){
+      const me = S.entries.filter(e => (e.date || '').slice(0, 7) === m), sum = a => a.reduce((t, e) => t + n(e.amount), 0);
+      const t0 = sum(me), t1 = t0 + amt;
+      if (c.inc > 0 && c.inc - t0 >= 0 && c.inc - t1 < 0) ev.push([5, 'balNeg', { bal:F(t1 - c.inc), chip:(E ? 'Net ' : '结余 ') + '−' + F(t1 - c.inc) }]);
+      if (plan && n(plan.amount) > 0){
+        const lim = n(plan.amount), u0 = sum(me.filter(e => e.env === plan.id)), u1 = u0 + amt, nm = plan.name || (E ? 'Envelope' : '信封');
+        if (u1 > lim + .005) ev.push([4, 'envOver', { env:nm, over:F(u1 - lim), chip:nm + ' ' + F(u1) + ' / ' + F(lim) }]);
+      }
+      const isSp = id => { const p = planOf(id); return id === 'other' || (p && (!p.cat || p.cat === 'spend')); };
+      const bud = S.plans.filter(r => !r.cat || r.cat === 'spend').reduce((t, r) => t + n(r.amount), 0);
+      if (c.isCur && bud > 0 && isSp(en.env)){
+        const sp = sum(me.filter(e => isSp(e.env))) + amt;
+        if (sp / bud > c.pacePct + .10) { const a = Math.round(sp / bud * 100), b = Math.round(c.pacePct * 100);
+          ev.push([2, 'pace', { spent:a + '%', time:b + '%', gap:(a - b) + '%', p:sp / bud, p2:c.pacePct,
+            chip:(E ? 'Time ' : '时间 ') + b + '% · ' + (E ? 'Spent ' : '花费 ') + a + '%' }]); }
+      }
+    }
+    if (!ev.length) {
+      if (S.fxEvery) { const nm = this.fxEnvName(en.env, plan);
+        this.fxFire('spend', { amt:F(amt), env:nm, chip:'−' + F(amt) + ' · ' + nm }); }
+      return;
+    }
+    ev.sort((a, b) => b[0] - a[0]); this.fxFire(ev[0][1], ev[0][2]);
+  }
+  FX_EVS = [['inc3', '收入 · 5000 以上', 'Income · 5000+', '{amt}'], ['inc2', '收入 · 1000 以上', 'Income · 1000+', '{amt}'], ['inc1', '收入 · 其他', 'Income · other', '{amt}'],
+    ['invest', '投资 / 定投入账', 'Investing', '{amt}'], ['spend', '每笔消费', 'Every expense', '{amt} {env}'], ['imp', '不理性消费', 'Impulse spend', '{n}'], ['envOver', '信封超标', 'Envelope over', '{env} {over}'],
+    ['pace', '支出超过时间进度', 'Ahead of pace', '{time} {spent} {gap}'], ['big', '单笔大额支出', 'Large expense', '{amt}'], ['balNeg', '本月结余转负', 'Net negative', '{bal}'], ['zero', '零支出日', 'No-spend day', '{day}'],
+    ['it_sal', '收入类型 · 工资', 'Income type · Salary', '{amt} {name}'], ['it_bonus', '收入类型 · 奖金', 'Income type · Bonus', '{amt} {name}'],
+    ['it_side', '收入类型 · 副业', 'Income type · Side gig', '{amt} {name}'], ['it_refund', '收入类型 · 退款/报销', 'Income type · Refund', '{amt} {name}'],
+    ['it_gift', '收入类型 · 红包/礼金', 'Income type · Gift', '{amt} {name}'], ['it_yield', '收入类型 · 利息/分红', 'Income type · Interest', '{amt} {name}'],
+    ['it_loan', '收入类型 · 借款', 'Income type · Loan', '{amt} {name}']];
+  addFxCustom(){
+    const d = this.state.fxCm || {}, text = String(d.text || '').trim(); if (!text) return;
+    this.setState(s => ({ fxCustom:(s.fxCustom || []).concat({ id:this.uid(), ev:d.ev || 'inc3', tone:d.tone || 'all', text }), fxCm:Object.assign({}, s.fxCm, { text:'' }) }));
+  }
+  fxDemo(k0, raw){
+    const E = this.state.lang === 'en', F = v => this.fxF(v), ks = Object.keys(this.FX_TH), k = k0 || ks[Math.floor(Math.random() * ks.length)];
+    const nm = E ? 'Dining' : '餐饮', day = E ? 'Yesterday' : '昨天';
+    const D = { inc3:{ amt:F(5200), chip:'+' + F(5200) }, inc2:{ amt:F(1800), chip:'+' + F(1800) }, inc1:{ amt:F(320), chip:'+' + F(320) },
+      invest:{ amt:F(500), chip:'+' + F(500) + (E ? ' invested' : ' · 投资') }, spend:{ amt:F(38), env:nm, chip:'−' + F(38) + ' · ' + nm }, imp:{ n:'3', chip:E ? '#3 this month' : '本月第 3 笔' },
+      envOver:{ env:nm, over:F(36), chip:nm + ' ' + F(436) + ' / ' + F(400) },
+      pace:{ spent:'61%', time:'40%', gap:'21%', p:.61, p2:.4, chip:(E ? 'Time 40% · Spent 61%' : '时间 40% · 花费 61%') },
+      big:{ amt:F(2400), chip:'−' + F(2400) }, balNeg:{ bal:F(120), chip:(E ? 'Net ' : '结余 ') + '−' + F(120) }, zero:{ day, chip:day + ' ' + F(0) } };
+    if (k.indexOf('it_') === 0) { const it = k.slice(3), nmI = (this.FX_EVS.find(r => r[0] === k) || [])[E ? 2 : 1].split('· ')[1];
+      this.setState({ fxMenu:false }); return this.fxFire('inc2', { amt:F(1800), name:nmI, it, vis:this.IT_VIS[it], chip:'+' + F(1800) + ' · ' + nmI, raw }, true); }
+    this.setState({ fxMenu:false }); this.fxFire(k, Object.assign({}, D[k], raw ? { raw } : {}), true);
+  }
+  fxZeroCheck(){
+    const S = this.state; if (S.fx === false) return;
+    const d = new Date(); d.setDate(d.getDate() - 1); const y = this.isoLocal(d);
+    d.setDate(d.getDate() - 14); const y14 = this.isoLocal(d);
+    if (S.fxZero === y || S.entries.some(e => e.date === y) || !S.entries.some(e => e.date && e.date < y && e.date >= y14)) return;
+    const day = S.lang === 'en' ? 'Yesterday' : '昨天';
+    this.setState({ fxZero:y }); this.fxFire('zero', { day, chip:day + ' ' + this.fxF(0) });
+  }
+  fxMore(ev){
+    const b = this.state.fxBurst; if (!b || b.closing || !b.full) return;
+    const T = this.FX_TH[b.key], R = (a, c) => a + Math.random() * (c - a), pts = [];
+    for (let i = 0; i < 14; i++) pts.push({ k:T.kinds[i % T.kinds.length], dx:R(-170, 170) + 'px', dy:R(-170, 110) + 'px', r:R(-360, 360), s:R(.7, 1.1) });
+    this.setState({ fxBurst:Object.assign({}, b, { extra:b.extra.slice(-6).concat({ id:this.uid(), x:ev.clientX, y:ev.clientY, pts }) }) });
+    clearTimeout(this._fxT); this._fxT = setTimeout(() => this.fxClose(), 6000);
+  }
+  fxClose(){
+    clearTimeout(this._fxT);
+    if (!this.state.fxBurst || this.state.fxBurst.closing) return;
+    this.setState(s => ({ fxBurst:Object.assign({}, s.fxBurst, { closing:true }) }));
+    this._fxT2 = setTimeout(() => this.setState({ fxBurst:null }), 320);
+  }
+  fxPiece(k, sym, s){
+    const h = React.createElement, z = 'flex:none;';
+    if (k === 'coin') return h('div', { style:{ width:30 * s, height:30 * s, borderRadius:'50%', background:'radial-gradient(circle at 35% 30%,#fff4b8,#f5c542 45%,#c8901a)', border:'2px solid #a8720e',
+      display:'flex', alignItems:'center', justifyContent:'center', color:'#7a4d00', fontWeight:900, fontSize:14 * s, boxShadow:'0 3px 8px rgba(0,0,0,.25)' } }, sym.trim().slice(-1));
+    if (k === 'coinG') return h('div', { style:{ width:30 * s, height:30 * s, borderRadius:'50%', background:'radial-gradient(circle at 35% 30%,#e9e9ee,#9a9aa6 50%,#5d5d68)', border:'2px solid #4a4a54',
+      display:'flex', alignItems:'center', justifyContent:'center', color:'#33333b', fontWeight:900, fontSize:14 * s, boxShadow:'0 3px 8px rgba(0,0,0,.35)' } }, sym.trim().slice(-1));
+    if (k === 'spark') return h('div', { style:{ width:14 * s, height:14 * s, background:'#d8fbff', transform:'rotate(45deg)', borderRadius:2, boxShadow:'0 0 12px rgba(150,240,255,.9)' } });
+    if (k === 'env') return h('div', { style:{ width:26 * s, height:34 * s, borderRadius:4, background:'linear-gradient(#b81c31 0 34%,#d7263d 34%)', boxShadow:'0 3px 8px rgba(0,0,0,.25)',
+      display:'flex', justifyContent:'center', paddingTop:7 * s, boxSizing:'border-box' } }, h('div', { style:{ width:10 * s, height:10 * s, borderRadius:'50%', background:'#ffcf4a' } }));
+    if (k === 'bill') return h('div', { style:{ width:52 * s, height:26 * s, borderRadius:3, background:'#3fae6a', border:'2px solid #2b8a50', boxShadow:'0 3px 8px rgba(0,0,0,.22)',
+      display:'flex', alignItems:'center', justifyContent:'center', color:'#e9ffef', fontWeight:900, fontSize:12 * s } },
+      h('div', { style:{ width:15 * s, height:15 * s, borderRadius:'50%', border:'1.5px solid rgba(255,255,255,.75)', display:'flex', alignItems:'center', justifyContent:'center' } }, sym.trim().slice(-1)));
+    return h('div', { style:{ width:6 * s, height:10 * s, borderRadius:'50%', background:'#fffaf0', boxShadow:'0 1px 2px rgba(0,0,0,.2)' } });
+  }
+  fxVis(b, T, E){
+    const h = React.createElement, v = b.vis, sym = this.sym().trim().slice(-1), A = (o, s, k) => h('div', { key:k, style:Object.assign({ position:'absolute' }, o) }, s);
+    const glint = A({ inset:0, overflow:'hidden', borderRadius:'inherit', pointerEvents:'none' },
+      A({ top:0, bottom:0, left:0, width:'35%', background:'linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)', animation:'tnGlint 2.2s .6s ease-in-out infinite' }), 'gl');
+    if (v === 'ingot') return h('div', { key:'vis', style:{ position:'relative', width:200, height:120, animation:'tnRise .7s cubic-bezier(.2,.9,.3,1.2) both' } },
+      A({ left:52, right:52, top:4, height:74, borderRadius:'50% 50% 40% 40% / 60% 60% 40% 40%', background:'radial-gradient(circle at 40% 30%,#fff3b0,#f2c23c 50%,#c48a14)', boxShadow:'inset 0 -6px 10px rgba(120,70,0,.35)' }, null, 'd'),
+      A({ left:0, right:0, top:40, height:76, borderRadius:'46% 46% 50% 50% / 38% 38% 62% 62%', background:'linear-gradient(#ffe68a,#e8b22e 45%,#b07a12)', boxShadow:'0 12px 26px rgba(0,0,0,.35)', overflow:'hidden' },
+        [A({ left:'18%', right:'18%', top:0, height:22, borderRadius:'0 0 50% 50%', background:'rgba(150,90,0,.35)' }, null, 'r'), glint], 'b'));
+    if (v === 'wallet') return h('div', { key:'vis', style:{ position:'relative', width:210, height:140, animation:'tnRise .6s cubic-bezier(.2,.9,.3,1.2) both' } },
+      [0, 1, 2].map(j => A({ left:30 + j * 44, top:14 - j * 4, transform:'rotate(' + (j * 9 - 9) + 'deg)', animation:'tnBob 1.4s ' + (.5 + j * .2) + 's ease-in-out infinite' }, this.fxPiece('bill', this.sym(), 1.05), 'bl' + j)),
+      A({ left:0, right:0, bottom:0, height:96, borderRadius:16, background:'linear-gradient(#8f5d36,#6a4123)', border:'2px solid #4f2f18', boxShadow:'0 12px 28px rgba(0,0,0,.35)' },
+        A({ inset:7, borderRadius:11, border:'2px dashed rgba(255,220,170,.35)' }), 'w'),
+      A({ right:-8, top:70, width:62, height:38, borderRadius:10, background:'#5a3519', border:'2px solid #3f2410', display:'flex', alignItems:'center', justifyContent:'center' },
+        h('div', { style:{ width:14, height:14, borderRadius:'50%', background:'radial-gradient(circle at 35% 30%,#fff4b8,#e0aa2a)' } }), 'cl'));
+    if (v === 'piggy') return h('div', { key:'vis', style:{ position:'relative', width:190, height:140, animation:'tnRise .6s cubic-bezier(.2,.9,.3,1.2) both' } },
+      A({ left:66, top:-20, animation:'tnSlot 1.3s .5s ease-in infinite', zIndex:0 }, this.fxPiece('coin', this.sym(), 1.15), 'cn'),
+      A({ left:40, top:22, width:30, height:30, background:'#f57fa6', borderRadius:'6px 60% 6px 60%', transform:'rotate(-20deg)' }, null, 'ear'),
+      [34, 64, 112, 140].map((x, j) => A({ left:x, bottom:0, width:18, height:26, borderRadius:'4px 4px 8px 8px', background:'#f07aa0' }, null, 'lg' + j)),
+      A({ left:14, right:14, top:30, height:94, borderRadius:'50%', background:'radial-gradient(circle at 40% 35%,#ffd0e0,#ff9cbf 55%,#e86a95)', boxShadow:'0 12px 26px rgba(0,0,0,.3)', zIndex:1 },
+        [A({ left:'38%', top:8, width:40, height:7, borderRadius:4, background:'#7a2346' }, null, 's'), A({ right:44, top:30, width:9, height:9, borderRadius:'50%', background:'#3a1424' }, null, 'e')], 'body'),
+      A({ right:0, top:58, width:34, height:30, borderRadius:'50%', background:'#ff8fb4', border:'2px solid #e86a95', zIndex:2, display:'flex', alignItems:'center', justifyContent:'center', gap:5 },
+        [0, 1].map(j => h('div', { key:j, style:{ width:5, height:8, borderRadius:'50%', background:'#9c3560' } })), 'sn'));
+    if (v === 'card') return h('div', { key:'vis', style:{ position:'relative', width:240, height:150, borderRadius:16, overflow:'hidden', background:'linear-gradient(135deg,' + T.pill + ',' + T.sh + ')',
+      border:'1px solid rgba(255,255,255,.3)', boxShadow:'0 16px 34px rgba(0,0,0,.4)', animation:'tnSwipe .8s cubic-bezier(.2,.8,.3,1) both' } },
+      A({ left:0, right:0, top:22, height:30, background:'rgba(0,0,0,.45)' }, null, 'mg'),
+      A({ left:22, top:68, width:40, height:30, borderRadius:6, background:'linear-gradient(135deg,#ffe9a0,#d4a43a)', border:'1px solid #a8780e' }, null, 'chip'),
+      A({ left:22, bottom:16, color:'rgba(255,255,255,.9)', fontSize:17, fontWeight:700, letterSpacing:'.12em', fontVariantNumeric:'tabular-nums' }, '•••• •••• 2026', 'no'),
+      A({ right:18, top:70, width:44, height:28 }, [A({ left:0, top:0, width:28, height:28, borderRadius:'50%', background:'rgba(255,255,255,.55)' }, null, 'a'), A({ left:16, top:0, width:28, height:28, borderRadius:'50%', background:'rgba(255,255,255,.3)' }, null, 'b')], 'lg'), glint);
+    if (v === 'receipt') { const rows = [70, 52, 84, 46, 62];
+      return h('div', { key:'vis', style:{ transform:'rotate(-3deg)', filter:'drop-shadow(0 12px 22px rgba(0,0,0,.35))' } },
+        h('div', { style:{ width:210, background:'#fffdf5', padding:'18px 18px 30px', boxSizing:'border-box', display:'grid', gap:9, color:'#3a3a3a', fontVariantNumeric:'tabular-nums',
+          clipPath:'polygon(0 0,100% 0,100% calc(100% - 10px),90% 100%,80% calc(100% - 10px),70% 100%,60% calc(100% - 10px),50% 100%,40% calc(100% - 10px),30% 100%,20% calc(100% - 10px),10% 100%,0 calc(100% - 10px))',
+          animation:'tnUnroll 1.1s .1s steps(14) both' } },
+          rows.map((w, j) => h('div', { key:j, style:{ display:'flex', justifyContent:'space-between', gap:10 } }, h('div', { style:{ height:8, width:w + '%', borderRadius:4, background:'#d8d4c8' } }),
+            h('div', { style:{ height:8, width:'16%', borderRadius:4, background:'#c9c4b6' } }))),
+          h('div', { style:{ borderTop:'2px dashed #bbb', paddingTop:9, display:'flex', justifyContent:'space-between', fontWeight:900, fontSize:16 } }, h('span', null, E ? 'TOTAL' : '合计'), h('span', null, (b.chip || '').split(' ')[0])))); }
+    if (v === 'battery') return h('div', { key:'vis', style:{ display:'flex', alignItems:'center', animation:'tnRise .5s both' } },
+      h('div', { style:{ width:220, height:92, border:'7px solid #f1f1f4', borderRadius:16, padding:7, boxSizing:'border-box' } },
+        h('div', { style:{ height:'100%', borderRadius:7, background:T.c, '--w0':'78%', '--w':'7%', animation:'tnDrain 1.6s .4s cubic-bezier(.6,0,.4,1) both, tnBlink .6s 2s ease-in-out infinite' } })),
+      h('div', { style:{ width:12, height:34, borderRadius:'0 6px 6px 0', background:'#f1f1f4' } }));
+    if (v === 'hourglass') { const glass = (top) => h('div', { style:{ position:'relative', width:96, height:62, clipPath:top ? 'polygon(0 0,100% 0,56% 100%,44% 100%)' : 'polygon(44% 0,56% 0,100% 100%,0 100%)', background:'rgba(255,255,255,.18)' } },
+        h('div', { style:{ position:'absolute', left:0, right:0, bottom:0, height:top ? '40%' : '62%', background:T.c } }));
+      return h('div', { key:'vis', style:{ display:'flex', flexDirection:'column', alignItems:'center', animation:'tnFlip 2.4s .4s ease-in-out infinite' } },
+        h('div', { style:{ width:120, height:12, borderRadius:6, background:'#c98f55' } }), glass(true), glass(false), h('div', { style:{ width:120, height:12, borderRadius:6, background:'#c98f55' } })); }
+    if (v === 'bowl') {
+      const steam = [0, 1, 2].map(j => h('div', { key:'st' + j, style:{ position:'absolute', bottom:78, left:44 + j * 30, width:14, height:34, borderRadius:'50%',
+        border:'3px solid rgba(255,255,255,.75)', borderColor:'rgba(255,255,255,.75) transparent transparent rgba(255,255,255,.75)', animation:'tnSteam 1.6s ' + (.5 + j * .35) + 's ease-out infinite' } }));
+      return h('div', { key:'vis', style:{ position:'relative', width:150, height:110, animation:'tnRise .7s cubic-bezier(.2,.9,.3,1.2) both' } }, steam,
+        h('div', { style:{ position:'absolute', left:14, right:14, top:22, height:44, borderRadius:'50%', background:'radial-gradient(ellipse at 50% 30%,#fff,#f3ead8)' } }),
+        h('div', { style:{ position:'absolute', left:0, right:0, top:44, height:62, borderRadius:'0 0 80px 80px / 0 0 62px 62px', background:'linear-gradient(#e2574c,#b63a32)', boxShadow:'0 8px 20px rgba(0,0,0,.3)' } },
+          h('div', { style:{ position:'absolute', left:0, right:0, top:14, height:5, background:'#ffd27a', opacity:.9 } })),
+        h('div', { style:{ position:'absolute', left:52, bottom:96, width:6, height:92, borderRadius:3, background:'#d9a066', transform:'rotate(28deg)', transformOrigin:'bottom' } }),
+        h('div', { style:{ position:'absolute', left:68, bottom:96, width:6, height:92, borderRadius:3, background:'#c98f55', transform:'rotate(38deg)', transformOrigin:'bottom' } }));
+    }
+    if (v === 'chart') return h('svg', { key:'vis', width:240, height:120, viewBox:'0 0 240 120', style:{ overflow:'visible', animation:'tnRise .6s both' } },
+      h('polyline', { points:'4,110 46,92 82,98 122,64 158,72 198,32 236,10', fill:'none', stroke:T.c, strokeWidth:6, strokeLinecap:'round', strokeLinejoin:'round',
+        strokeDasharray:420, style:{ '--len':420, animation:'tnDraw 1.1s .2s cubic-bezier(.4,0,.2,1) both' } }),
+      h('circle', { cx:236, cy:10, r:9, fill:T.c, style:{ animation:'tnPop .4s 1.2s both', transformOrigin:'236px 10px' } }));
+    if (v === 'stamp') return h('div', { key:'vis', style:{ border:'5px solid #ff4d8d', color:'#ff4d8d', fontSize:50, fontWeight:900, padding:'4px 22px', borderRadius:10,
+      letterSpacing:'.08em', background:'rgba(255,77,141,.08)', margin:'6px 0 14px', animation:'tnStamp .45s cubic-bezier(.3,1.4,.5,1) both' } }, E ? 'IMPULSE' : '非理性');
+    if (v === 'env') return h('div', { key:'vis', style:{ position:'relative', width:180, height:116, animation:'tnRise .5s both, tnShake .6s .5s ease-in-out 3' } },
+      h('div', { style:{ position:'absolute', inset:0, borderRadius:8, background:'#ead9b4', boxShadow:'0 10px 28px rgba(0,0,0,.35)' } }),
+      h('div', { style:{ position:'absolute', left:0, right:0, top:0, height:70, background:'#d8c294', clipPath:'polygon(0 0,100% 0,50% 100%)', borderRadius:'8px 8px 0 0' } }),
+      h('div', { style:{ position:'absolute', left:'calc(50% - 9px)', top:0, bottom:0, width:18, background:'#3a0a10',
+        clipPath:'polygon(40% 0,70% 18%,30% 38%,75% 58%,35% 80%,60% 100%,45% 100%,20% 80%,60% 58%,15% 38%,55% 18%,25% 0)', animation:'tnIn .2s .6s both' } }));
+    const bar = (p, col, d) => h('div', { style:{ position:'relative', height:18, borderRadius:9, background:'rgba(255,255,255,.14)', overflow:'hidden' } },
+      h('div', { style:{ position:'absolute', left:0, top:0, bottom:0, borderRadius:9, background:col, '--w':Math.min(100, p * 100).toFixed(1) + '%', animation:'tnFill 1.2s ' + d + 's cubic-bezier(.2,.8,.3,1) both' } }));
+    const W = 'min(440px,72vw)', lab = t => h('div', { style:{ fontSize:13, color:'rgba(255,255,255,.85)', width:44, flex:'none' } }, t);
+    if (v === 'pace') return h('div', { key:'vis', style:{ width:W, display:'grid', gap:10 } },
+      h('div', { style:{ display:'flex', alignItems:'center', gap:10 } }, lab(E ? 'Time' : '时间'), h('div', { style:{ flex:1 } }, bar(b.p2 || 0, 'rgba(255,255,255,.75)', .2))),
+      h('div', { style:{ display:'flex', alignItems:'center', gap:10 } }, lab(E ? 'Spent' : '花费'), h('div', { style:{ flex:1 } }, bar(b.p || 0, T.c, .5))));
+    if (v === 'zero') return h('div', { key:'vis', style:{ width:150, height:150, borderRadius:'50%', border:'8px solid ' + T.c, color:T.c, fontSize:86, fontWeight:900,
+      display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 0 40px ' + T.glow, animation:'tnPop .6s cubic-bezier(.2,.9,.3,1.2) both' } }, '0');
+    return null;
+  }
+  fxNode(){
+    const b = this.state.fxBurst; if (!b) return null;
+    const h = React.createElement, E = this.state.lang === 'en', sym = this.sym(), T = this.FX_TH[b.key];
+    if (!T) return null;
+    const mb = !!this.state.mob;
+    if (!b.full) return h('div', { key:b.id, onClick:() => this.fxClose(), style:{ position:'fixed', ...(mb ? { left:16, right:16, top:'calc(env(safe-area-inset-top) + ' + (this.state.mToast ? 122 : 64) + 'px)' } : { right:20, bottom:20, width:'min(360px,calc(100vw - 40px))' }), zIndex:999,
+      display:'flex', gap:14, alignItems:'center', padding:'14px 16px', borderRadius:14, background:'var(--pop)', border:'1px solid var(--line)', boxShadow:'0 14px 36px var(--shadow)', cursor:'pointer',
+      animation:b.closing ? 'tnOut .32s ease forwards' : 'tnToast .35s cubic-bezier(.2,.9,.3,1.2) both' } },
+      h('div', { style:{ width:44, height:44, flex:'none', borderRadius:12, background:T.pill, display:'flex', alignItems:'center', justifyContent:'center', animation:'tnBob 1.6s ease-in-out infinite' } },
+        this.fxPiece(T.kinds[0] === 'rice' ? 'coin' : T.kinds[0], sym, .85)),
+      h('div', { style:{ minWidth:0, display:'grid', gap:4 } },
+        h('div', { style:{ fontSize:14, fontWeight:700, color:'var(--tx)', lineHeight:1.45, textWrap:'pretty' } }, b.line),
+        b.chip ? h('div', { style:{ fontSize:12, color:'var(--tx2)', fontVariantNumeric:'tabular-nums' } }, b.chip) : null));
+    const len = [...b.line].length, fs = (mb ? .72 : 1) * (E ? (len <= 22 ? 60 : len <= 40 ? 46 : 36) : (len <= 8 ? 66 : len <= 14 ? 52 : len <= 22 ? 42 : 34));
+    const AN = {
+      fall:p => ({ left:p.x + '%', top:0, animation:'tnFall ' + p.d + 's ' + p.dl + 's linear both' }),
+      burst:p => ({ left:'50%', bottom:'6vh', animation:'tnBurst ' + p.d + 's ' + p.dl + 's both' }),
+      radial:p => ({ left:'50%', top:'calc(46% - 80px)', animation:'tnRadial ' + p.d + 's ' + p.dl + 's ease-out both' }),
+      up:p => ({ left:p.x + '%', bottom:-50, animation:'tnUp ' + p.d + 's ' + p.dl + 's cubic-bezier(.3,.1,.6,1) both' }),
+      drop:p => ({ left:'50%', top:'38%', animation:'tnDrop ' + p.d + 's ' + p.dl + 's cubic-bezier(.5,0,.9,.6) both' }),
+      fly:p => ({ left:'50%', top:'52%', animation:'tnFly ' + p.d + 's ' + p.dl + 's cubic-bezier(.2,.6,.4,1) both' }) };
+    const kids = [h('div', { key:'glow', style:{ position:'absolute', left:'50%', top:'46%', width:560, height:560, margin:'-280px 0 0 -280px', borderRadius:'50%',
+      background:'radial-gradient(circle,' + T.glow + ',transparent 65%)', animation:'tnGlow 2.4s ease-in-out infinite', pointerEvents:'none' } })];
+    b.parts.forEach((p, i) => kids.push(h('div', { key:'p' + i, style:Object.assign({ position:'absolute', '--dx':p.dx, '--dy':p.dy, '--r':p.r + 'deg', pointerEvents:'none' }, AN[T.fx](p)) },
+      this.fxPiece(p.k, sym, p.s))));
+    b.extra.forEach(x => x.pts.forEach((p, i) => kids.push(h('div', { key:x.id + i, style:{ position:'absolute', left:x.x - 14, top:x.y - 14, '--dx':p.dx, '--dy':p.dy, '--r':p.r + 'deg',
+      animation:'tnRadial .9s cubic-bezier(.2,.8,.4,1) both', pointerEvents:'none' } }, this.fxPiece(p.k, sym, p.s)))));
+    const center = [], vis = this.fxVis(b, T, E); if (vis) center.push(vis);
+    center.push(h('div', { key:'msg', style:{ fontSize:fs, fontWeight:900, color:T.c, textShadow:'0 4px 0 ' + T.sh + ', 0 10px 32px ' + T.glow, letterSpacing:'.02em', lineHeight:1.4,
+      textAlign:'center', maxWidth:'min(980px,90vw)', textWrap:'balance',
+      animation:T.shake ? 'tnPop .6s .2s cubic-bezier(.2,.9,.3,1.2) both, tnShake .7s .8s ease-in-out 2' : 'tnPop .6s ' + (vis ? .3 : 0) + 's cubic-bezier(.2,.9,.3,1.2) both' } }, b.line));
+    if (b.chip) center.push(h('div', { key:'chip', style:{ fontSize:24, fontWeight:800, color:'#fff', background:T.pill, padding:'6px 18px', borderRadius:999, fontVariantNumeric:'tabular-nums',
+      boxShadow:'0 6px 18px rgba(0,0,0,.3)', animation:'tnPop .5s .5s cubic-bezier(.2,.9,.3,1.2) both, tnBob 1.8s 1.1s ease-in-out infinite' } }, b.chip));
+    kids.push(h('div', { key:'c', onClick:ev => { ev.stopPropagation(); this.fxMore(ev); },
+      style:{ position:'absolute', left:'50%', top:'46%', transform:'translate(-50%,-50%)', width:'max-content', maxWidth:'92vw', padding:28, boxSizing:'border-box',
+        display:'flex', flexDirection:'column', alignItems:'center', gap:30, cursor:'pointer' } }, center));
+    kids.push(h('div', { key:'hint', style:{ position:'absolute', left:0, right:0, bottom:22, textAlign:'center', color:'rgba(255,255,255,.88)', fontSize:12.5, pointerEvents:'none', animation:'tnIn .4s 1s both' } },
+      mb ? (E ? 'Tap the middle to toss more · tap around it to close' : '点中间再撒一把 · 点四周关闭') : E ? 'Click the middle to toss more · Click around it or press Esc to close' : '点中间再撒一把 · 点四周或 Esc 关闭'));
+    kids.push(h('button', { key:'x', onClick:ev => { ev.stopPropagation(); this.fxClose(); }, 'aria-label':E ? 'Close' : '关闭',
+      style:{ position:'absolute', top:mb ? 'calc(env(safe-area-inset-top) + 14px)' : 18, right:mb ? 16 : 20, width:mb ? 44 : 34, height:mb ? 44 : 34, textAlign:'center', borderRadius:mb ? 12 : 8, color:'#fff', fontSize:20, background:'rgba(255,255,255,.12)', border:'1px solid rgba(255,255,255,.25)' } }, '×'));
+    return h('div', { key:b.id, onClick:() => this.fxClose(),
+      style:{ position:'fixed', inset:0, zIndex:999, overflow:'hidden', cursor:'default', userSelect:'none', background:'radial-gradient(circle at 50% 46%,transparent 0,' + T.bg + ' 70%)',
+        animation:b.closing ? 'tnOut .32s ease forwards' : 'tnIn .25s ease both' } }, kids);
+  }
+
+  /* =====================================================================
+     云同步。读写都经过 gh.js：你自己 GitHub 私有仓库里的 JSON 文件
+     - 每份文档是 ledger/ 里的一个文件，存一次就是一次提交
+     - 把要同步的内容拆成「路径 → 值」，每条路径记最后修改时间；合并时谁新用谁，删除留一条删除记录
+     - 文档：core（设置、项目、目标、投资……）、h-年（各月规划）、e-年-月（记账）、p-年（到账）
+     - 本机另存一份 meta（每条路径的指纹和时间），用来认出本机改了什么
+     - 月份、页签、外观、语言、展开收起这些跟着设备走，不同步
+     ===================================================================== */
+  CMK = 'truenet_cloud_meta';
+  CL = { entries:'e', pays:'p', accts:'a', projects:'j', goals:'g', mv:'m', invWd:'w', recons:'r', incomes:'i', fxCustom:'c' };
+  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','treatyId','treatyAmt','customRate','customSd','cur','appName'];
+  CP = ['fixed','plans','lumps'];
+  cSet(st, more){ if (this.state.cloud !== st || more) this.setState(Object.assign({ cloud:st }, more)); }
+  /* 键排好序的 JSON：存进去再读出来键的顺序会变，比对前先统一 */
+  cCanon(v){
+    if (Array.isArray(v)) return '[' + v.map(x => this.cCanon(x)).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + this.cCanon(v[k])).join(',') + '}';
+    return JSON.stringify(v === undefined ? null : v);
+  }
+  cHash(s){ let a = 5381, b = 52711; for (let i = s.length; i--;) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 33) ^ c; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); }
+  cClone(v){ return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+  /* 一个列表里每行的路径；没有 id 的行用序号，重复的 id 加尾巴 */
+  cRows(s, k){ const seen = {}; return (Array.isArray(s[k]) ? s[k] : []).filter(Boolean).map((r, i) => { let p = this.CL[k] + '/' + (r.id || '#' + i); while (seen[p]) p += '~'; seen[p] = 1; return [p, r]; }); }
+  cFlat(s){
+    const it = {}, gp = {}, ord = {}; s = s || this.snapshot();
+    for (const k in this.CL) this.cRows(s, k).forEach(([p, r]) => {
+      const g = k === 'entries' ? 'e-' + (/^\d{4}-\d{2}/.test(r.date || '') ? r.date.slice(0, 7) : 'x') : k === 'pays' ? 'p-' + (/^\d{4}/.test(r.date || '') ? r.date.slice(0, 4) : 'x') : 'core';
+      it[p] = r; gp[p] = g; (ord[g] = ord[g] || []).push(p); });
+    this.CS.forEach(k => { if (s[k] !== undefined) { it['s/' + k] = s[k]; gp['s/' + k] = 'core'; } });
+    const ms = Object.keys(s.hist || {}).filter(m => s.hist[m]).sort();
+    ms.forEach(m => this.CP.forEach(l => { const p = 'h/' + m + '/' + l; it[p] = s.hist[m][l] || []; gp[p] = 'h-' + m.slice(0, 4); }));
+    return { it, gp, ord, ms };
+  }
+  /* 开机：本机那份 meta 和数据是同一次存的才用，否则只当旧数据处理（云端优先，本机多出来的补上去） */
+  cBoot(){
+    let M = null; try { M = JSON.parse(localStorage.getItem(this.CMK) || 'null'); } catch (err) {}
+    const S = this.state, ok = M && M.v === 1 && !S.firstRun && S.csid && M.sid === S.csid;
+    this._cm = ok ? M : { v:1, uid:M && !S.firstRun ? M.uid : null, t:0, u:{}, h:{}, d:{}, g:{} };
+    this._cr = {}; this.cStamp(ok ? 0 : S.firstRun ? 1 : 2);
+  }
+  cMetaSave(){ if (!this._cm || this._cLock) return; try { localStorage.setItem(this.CMK, JSON.stringify(this._cm)); } catch (err) {} }
+  /* 对比现在的数据和上次的指纹，给改过的路径记时间；boot：1 = 空白起始设置，2 = 来历不明的旧数据 */
+  cStamp(boot){
+    const M = this._cm; if (!M || this._cLock) return 0;
+    const F = this._cf = this.cFlat(), J = {}, skip = {}, now = Math.max(Date.now(), M.t + 1); let n = 0;
+    for (const p in F.it) J[p] = this.cCanon(F.it[p]);
+    /* 只是翻到过、内容和相邻月份一样的月份不算改过，不上传，免得盖掉另一台设备真正改过的规划 */
+    F.ms.forEach((m, i) => { const P = (x, l) => 'h/' + x + '/' + l, own = x => this.CP.some(l => M.u[P(x, l)]), eq = x => this.CP.every(l => J[P(m, l)] === J[P(x, l)]);
+      if (own(m)) return; const a = F.ms[i - 1], z = F.ms[i + 1];
+      if (a ? eq(a) : z && own(z) ? eq(z) : this.CP.every(l => !F.it[P(m, l)].length)) this.CP.forEach(l => { skip[P(m, l)] = 1; }); });
+    for (const p in F.it) { if (skip[p]) continue; const h = this.cHash(J[p]); if (p[0] === 'e' || p[0] === 'p') M.g[p] = F.gp[p];
+      if (M.h[p] !== h) { M.h[p] = h; M.u[p] = boot || now; delete M.d[p]; n++; } }
+    for (const p in M.h) if (!(p in F.it)) { delete M.h[p]; delete M.u[p]; M.d[p] = now; n++; }
+    const old = now - 180 * 864e5; for (const p in M.d) if (M.d[p] < old) { delete M.d[p]; delete M.g[p]; }
+    if (n && !boot) M.t = now;
+    return n;
+  }
+  cDocOf(p){ return p[0] === 'h' ? 'h-' + p.slice(2, 6) : p[0] === 'e' || p[0] === 'p' ? this._cm.g[p] || 'core' : 'core'; }
+  /* 本机视角下每个文档应有的时间表 */
+  cView(){ const M = this._cm, F = this._cf, V = {}, at = g => V[g] || (V[g] = { u:{}, d:{} });
+    for (const p in F.it) if (M.u[p]) at(F.gp[p]).u[p] = M.u[p];
+    for (const p in M.d) at(this.cDocOf(p)).d[p] = M.d[p];
+    return V; }
+  cDoc(g){ const F = this._cf, v = this.cView()[g] || { u:{}, d:{} }, it = {}; for (const p in v.u) it[p] = this.cClone(F.it[p]);
+    return { v:1, at:Date.now(), it, u:Object.assign({}, v.u), d:Object.assign({}, v.d), o:F.ord[g] || [] }; }
+  cDirty(){
+    const M = this._cm, V = this.cView(), R = this._cr, same = (a, b) => { const x = Object.keys(a), y = Object.keys(b); return x.length === y.length && x.every(k => a[k] === b[k]); };
+    if (!Object.keys(R).length && !Object.keys(M.d).length && !Object.keys(M.u).some(p => M.u[p] > 1)) return [];   /* 云端空、本机也只有起始设置：等真正改了再传 */
+    return Object.keys(Object.assign({}, V, R)).filter(g => { const v = V[g] || { u:{}, d:{} }, r = R[g] || { u:{}, d:{} }; return !same(v.u, r.u) || !same(v.d, r.d); }).sort();
+  }
+  async cloudInit(){
+    if (!window.__tnWeb) return;
+    window.__tnApp = this;
+    this.cBoot(); this.cMetaSave(); this.bakInit(); this.cSet('wait');
+    this._cOn = () => { if (this._cready) this.cFlushSoon(50); }; window.addEventListener('online', this._cOn);
+    const C = window.claude; if (!C || !C.use) return this.cSet('none');
+    /* 页面更新到新版本时会重新载入，正在输入的那几样带过去 */
+    if (C.hot) { try { const K = ['mTab','mAmt','mDate','mImp']; C.hot.snapshot(() => K.reduce((o, k) => { if (this.state[k] != null) o[k] = this.state[k]; return o; }, {})); if (C.hot.ready) C.hot.ready(d => { if (d && this.state.mob) this.setState(K.reduce((o, k) => { if (d[k] != null) o[k] = d[k]; return o; }, {})); }); } catch (err) {} }
+    C.use('downloads').then(d => { this._dl = d; if (d) this.setState({ canDl:true }); }).catch(() => {});
+    let db = null, id = null;
+    try { const r = await Promise.all([C.use('db'), C.use('user')]); db = r[0]; id = r[1] ? await r[1].id() : null; } catch (err) {}
+    if (!db || !id) return this.cSet('none');
+    /* 同一个浏览器换了账号：上一个人的数据不能带进来 */
+    if (this._cm.uid && this._cm.uid !== id) { this._cLock = true;
+      await new Promise(ok => this.setState(Object.assign(this.blank(), { mob:this.state.mob, cloud:'wait' }), ok));
+      this._cLock = false; this._cm = { v:1, uid:id, t:0, u:{}, h:{}, d:{}, g:{} }; this.cStamp(1); }
+    this._cm.uid = id; this._cdb = db; this._cc = db.collection('data/users/' + id); this.cSub();
+  }
+  cSub(){
+    clearTimeout(this._cto); this._cto = setTimeout(() => { if (!this._cready) this.cSet('offline'); }, 10000);
+    if (this._cun) { try { this._cun(); } catch (err) {} }
+    this._cun = this._cc.onSnapshot(q => this.cSnap(q), e => { clearTimeout(this._cto); const c = (e || {}).code;
+      if (c === 'unavailable') { this.cSet('offline'); setTimeout(() => this.cSub(), 15000); } else this.cSet('err'); });
+  }
+  cSnap(q){
+    if (q.metadata && q.metadata.fromCache) return;   /* 没和云端确认过的不算数 */
+    clearTimeout(this._cto); this._cready = true; this._cq = q.docs.map(d => ({ id:d.id, data:d.data() })).filter(d => d.data && d.data.v === 1);
+    this.cMerge();
+  }
+  cMerge(){
+    if (this._cLock) { this._cAgain = true; return; }
+    this.cStamp();   /* 先把本机还没记时间的修改记上，再和云端比 */
+    const M = this._cm, R = {}, D = {}, ch = {}, docs = this._cq; let n = 0;
+    this._cr = {}; docs.forEach(({ id, data }) => { const u = data.u || {}, d = data.d || {}, it = data.it || {}; this._cr[id] = { u, d };
+      for (const p in u) if (p in it && (!R[p] || u[p] > R[p].u)) R[p] = { u:u[p], v:it[p], g:id };
+      for (const p in d) if (!D[p] || d[p] > D[p].t) D[p] = { t:d[p], g:id }; });
+    for (const p in R) if (R[p].u > M.t) M.t = R[p].u;   /* 两台设备的钟有快慢：之后本机的修改一定比见过的都新，删掉的不会又冒出来 */
+    for (const p in D) if (D[p].t > M.t) M.t = D[p].t;
+    const mine = p => Math.max(M.u[p] || 0, M.d[p] || 0);
+    for (const p in R) { const r = R[p]; if ((D[p] && D[p].t > r.u) || r.u <= mine(p)) continue;
+      ch[p] = this.cClone(r.v); n++; M.u[p] = r.u; M.h[p] = this.cHash(this.cCanon(r.v)); delete M.d[p]; if (p[0] === 'e' || p[0] === 'p') M.g[p] = r.g; }
+    for (const p in D) { const d = D[p]; if ((R[p] && R[p].u >= d.t) || d.t <= mine(p)) continue;
+      if (M.h[p]) { ch[p] = undefined; n++; } delete M.u[p]; delete M.h[p]; M.d[p] = d.t; if (p[0] === 'e' || p[0] === 'p') M.g[p] = d.g; }
+    const done = () => { this._cLock = false; this.saveNow(); if (this._cAgain) { this._cAgain = false; this.cMerge(); } else { this.cFlushSoon(300); this.bakSoon(); } };
+    if (!n) { if (this.state.firstRun) this.setState({ firstRun:false }); this.cSet(this._cw ? 'save' : 'ok', this._cw ? null : { cloudAt:Date.now() }); return done(); }
+    this._cLock = true;
+    this.setState(Object.assign(this.cApply(ch), { firstRun:false, cloud:'ok', cloudAt:Date.now() }), done);
+  }
+  /* 把合并结果放回 state：ch 是 路径 → 新值（undefined = 删掉） */
+  cApply(ch){
+    const S = this.state, M = this._cm, o = {}, by = {}, rank = {}; let k0 = 0;
+    this._cq.slice().sort((a, b) => a.id < b.id ? -1 : 1).forEach(d => (d.data.o || []).forEach(p => { if (!(p in rank)) rank[p] = k0++; }));
+    for (const p in ch) (by[p.slice(0, 2)] = by[p.slice(0, 2)] || []).push(p);
+    for (const k in this.CL) { const ps = by[this.CL[k] + '/']; if (!ps) continue;
+      const left = {}, out = []; ps.forEach(p => { left[p] = 1; });
+      this.cRows(S, k).forEach(([p, r]) => { if (!left[p]) out.push(r); else { delete left[p]; if (ch[p] !== undefined) out.push(ch[p]); } });
+      Object.keys(left).filter(p => ch[p] !== undefined).sort((a, b) => (p => p in rank ? rank[p] : 1e9)(a) - (p => p in rank ? rank[p] : 1e9)(b)).forEach(p => out.push(ch[p]));
+      o[k] = out; }
+    (by['s/'] || []).forEach(p => { if (ch[p] !== undefined) o[p.slice(2)] = ch[p]; });
+    if (by['h/']) {
+      const H = Object.assign({}, S.hist, { [S.month]:this.snapPlan(S) });
+      by['h/'].forEach(p => { const [, m, l] = p.split('/'), b = H[m] = Object.assign({}, H[m]); if (ch[p] === undefined) delete b[l]; else b[l] = ch[p]; });
+      /* 没真正改过的月份丢掉，等翻到时按最新的规划重新延续 */
+      Object.keys(H).forEach(m => { if (!this.CP.some(l => M.u['h/' + m + '/' + l])) delete H[m]; });
+      const ms = Object.keys(H).sort();
+      ms.forEach((m, i) => this.CP.forEach(l => { if (H[m][l]) return; const q = ms.slice(0, i).reverse().find(x => H[x][l]); H[m][l] = q ? this.cClone(H[q][l]) : []; }));
+      const own = !!H[S.month], src = own ? S.month : ms.filter(m => m < S.month).pop() || ms.filter(m => m > S.month)[0], b = this.clonePlan(src ? H[src] : {});
+      Object.assign(o, { hist:H, fixed:b.fixed, plans:b.plans, lumps:b.lumps, carryFrom:own || !src ? null : src });
+    }
+    return o;
+  }
+  cFlushSoon(ms){ if (!this._cc || !this._cready) return; clearTimeout(this._cft); this._cft = setTimeout(() => this.cFlush(), ms == null ? 1200 : ms); }
+  async cFlush(){
+    if (this._cw || !this._cc || !this._cready || this._cLock) return;
+    this.cStamp(); if (!this.cDirty().length) return;
+    this._cw = true; this.cSet('save');
+    try {
+      for (let i = 0; i < 500; i++) {
+        this.cStamp(); const g = this.cDirty()[0]; if (!g) break;
+        const doc = this.cDoc(g), none = !Object.keys(doc.u).length && !Object.keys(doc.d).length, ref = this._cc.doc(g);
+        await Promise.race([none ? ref.delete() : ref.set(doc), new Promise((_, no) => setTimeout(() => no({ code:'unavailable' }), 30000))]);
+        if (none) delete this._cr[g]; else this._cr[g] = { u:doc.u, d:doc.d };
+      }
+      this._ct = this._cx = 0; this.cSet('ok', { cloudAt:Date.now() }); this.bakSoon();
+    } catch (e) {
+      const c = (e || {}).code || 'unavailable';
+      /* 另一台设备刚提交过：gh.js 已经把新的读回来合并了，马上再提交一次 */
+      if (c === 'conflict' && (this._cx = (this._cx || 0) + 1) < 8) { this._cw = false; this.cMetaSave(); clearTimeout(this._cft); this._cft = setTimeout(() => this.cFlush(), 400 + Math.random() * 1200); return; }
+      const hard = ['quota_exceeded','invalid_argument','revoked','not_granted','capability_disabled','capability_removed'].indexOf(c) >= 0;
+      this.cSet(hard ? 'err' : 'offline');
+      if (!hard) { this._ct = Math.min(6, (this._ct || 0) + 1); clearTimeout(this._cft); this._cft = setTimeout(() => this.cFlush(), Math.min(90000, 4000 * Math.pow(2, this._ct - 1))); }
+    }
+    this._cw = false; this.cMetaSave();
+  }
+  cloudNow(){ if (!this._cc) return this.cloudInit(); if (!this._cready || this.state.cloud === 'err') this.cSub(); this._ct = 0; this.cFlushSoon(0); if (this.state.cloud === 'ok') this.cSet('ok', { cloudAt:Date.now() }); }
+  /* 网页版第一次在一台设备上打开：先空着等云端，不放示例数据 */
+  blank(){ return Object.assign(this.defaults(), { firstRun:true, tab:'dash', incomes:[], fixed:[], plans:[], lumps:[], projects:[], entries:[], pays:[], accts:[], goals:[], mv:[], invWd:[], recons:[], fxCustom:[] }); }
+
+  /* =====================================================================
+     自动备份。
+     - 只有两个文件，都是新的盖掉旧的，不会越存越多：backup/week.json 每周一份，没有改动就不重复存；backup/before.json 是清空、导入、恢复之前的那一份
+     - 格式和「导出」一样，直接拿来导入也行；backup/index.json 记着两份各是什么时候存的
+     ===================================================================== */
+  BQK = 'truenet_bak_queue';
+  bakWait(p){ return Promise.race([p, new Promise((_, no) => setTimeout(() => no({ code:'unavailable' }), 60000))]); }
+  /* 内容指纹：直接用云同步给每条路径算好的那份 */
+  bakSig(){ this.cStamp(); const h = this._cm.h; return this.cHash(Object.keys(h).sort().map(p => p + h[p]).join()); }
+  bakText(){ const s = this.snapshot(), o = { v:2, month:s.month }; Object.keys(this.CL).concat(this.CS, this.CP, ['hist']).forEach(k => { if (s[k] !== undefined) o[k] = s[k]; }); return JSON.stringify(o, null, 1); }
+  /* 把当下这份排进队列：先留在本机，连得上就传，传完才从队列里去掉。账本是空的就不存，免得把有内容的盖掉 */
+  bakAdd(why){
+    const S = this.state; if (!this._cm || !['entries','pays','incomes','fixed','plans','projects'].some(k => (S[k] || []).length)) return false;
+    const at = Date.now(), slot = why === 'week' ? 'week' : 'before';
+    this._bq = (this._bq || []).filter(q => q.slot !== slot).concat({ slot, uid:this._cm.uid, m:{ at, why, n:S.entries.length, p:(S.pays || []).length, h:this.bakSig() }, text:this.bakText() });
+    this.bakKeep(); this.bakFlush(); return true;
+  }
+  bakKeep(){ try { if (this._bq.length) localStorage.setItem(this.BQK, JSON.stringify(this._bq)); else localStorage.removeItem(this.BQK); } catch (err) {} }
+  bakInit(){ try { this._bq = JSON.parse(localStorage.getItem(this.BQK) || '[]') || []; } catch (err) { this._bq = []; } }
+  bakSoon(){ if (!this._cready) return; clearTimeout(this._bst); this._bst = setTimeout(() => { this.bakFlush(); this.bakWeek(); }, 4000); }
+  async bakFlush(){
+    if (this._bw || !this._cc || !this._cready || !(this._bq || []).length) return;
+    this._bw = true; let bad = false;
+    try {
+      while (this._bq.length) { const q = this._bq[0]; if (!q.uid || q.uid === this._cm.uid) await this.bakWait(this._cdb.backup.put(q.slot, q.m, q.text)); this._bq = this._bq.filter(x => x !== q); this.bakKeep(); }
+      this._bt = 0; await this.bakLoad();
+    } catch (err) { bad = true; this._bt = Math.min(6, (this._bt || 0) + 1); clearTimeout(this._brt); this._brt = setTimeout(() => this.bakFlush(), 15000 * Math.pow(2, this._bt - 1)); }
+    this._bw = false; if (!bad && this._bq.length) this.bakFlush();
+  }
+  async bakLoad(){ const l = await this.bakWait(this._cdb.backup.list()); this.setState({ baks:l.sort((a, b) => b.at - a.at) }); return l; }
+  async bakWeek(){
+    if (this._bchk || !this._cc || !this._cready || this._cLock || this.state.firstRun || Date.now() < (this._bdue || 0)) return;
+    this._bchk = true;
+    try {
+      const due = async () => { const w = (await this.bakLoad()).find(m => m.id === 'week'); this._bdue = w ? w.at + 7 * 864e5 : 0; return Date.now() >= this._bdue && !(w && w.h === this.bakSig()); };
+      /* 手机和电脑同时开着时错开几秒再看一眼，另一边刚存过就不用存了 */
+      if (await due()) { await new Promise(r => setTimeout(r, Math.random() * 6000)); if (await due() && this.bakAdd('week')) this._bdue = Date.now() + 7 * 864e5; }
+    } catch (err) {}
+    this._bchk = false;
+  }
+  syncShow(){ this.setState({ syncOpen:true, bakMsg:'', bakArm:null }); if (this._cready) this.bakLoad().catch(() => {}); }
+  bakWhen(at){ const d = new Date(at), y = d.getFullYear(); return (y !== new Date().getFullYear() ? y + '/' : '') + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.toTimeString().slice(0, 5); }
+  bakTap(id){
+    clearTimeout(this._bat); if (this.state.bakBusy) return;
+    if (this.state.bakArm !== id) { this.setState({ bakArm:id, bakMsg:'' }); this._bat = setTimeout(() => this.setState({ bakArm:null }), 3500); } else this.bakRestore(id);
+  }
+  /* 整个回到那一份的样子：那之后加的会去掉，删的会回来。先把要恢复的整份读进来，再把现在这份存到 before，恢复错了还能换回来 */
+  async bakRestore(id){
+    const T = this.makeT(this.state.lang === 'en'); this.setState({ bakBusy:id, bakArm:null, bakMsg:'' });
+    try {
+      const m = (await this.bakLoad()).find(x => x.id === id), r = JSON.parse(await this.bakWait(this._cdb.backup.get(id))); if (!m || !r || r.v !== 2 || !Array.isArray(r.entries)) throw 0;
+      this.saveFlush(); this.bakAdd('restore');
+      const S = this.state, B = this.blank(), o = {}, H = Object.assign({}, r.hist), ms = Object.keys(H).filter(k => H[k]).sort();
+      Object.keys(this.CL).forEach(k => { o[k] = Array.isArray(r[k]) ? r[k] : []; });
+      this.CS.forEach(k => { if (r[k] !== undefined) o[k] = r[k]; else if (S[k] !== undefined) o[k] = B[k]; });
+      const own = !!H[S.month], src = own ? S.month : ms.filter(k => k < S.month).pop() || ms[0], b = this.clonePlan(src ? H[src] : {});
+      this.setState(Object.assign(o, { hist:H, fixed:b.fixed, plans:b.plans, lumps:b.lumps, carryFrom:own || !src ? null : src, selDay:null, selCat:null, firstRun:false, bakBusy:null, bakBad:false, bakMsg:T.bakDone + this.bakWhen(m.at) }), () => this.saveNow());
+    } catch (err) { this.setState({ bakBusy:null, bakBad:true, bakMsg:T.bakErr }); this.bakLoad().catch(() => {}); }
+  }
+  nameGo(){ this.setState({ nameEd:true, nameDraft:this.state.appName || 'Truenet' }, () => { const el = document.getElementById('tn-name'); if (el) { el.focus(); el.select(); } }); }
+  nameSet(keep){ if (!this.state.nameEd) return; const v = (this.state.nameDraft || '').trim().slice(0, 30); this.setState(Object.assign({ nameEd:false }, keep ? { appName:v === 'Truenet' ? '' : v } : {})); }
+
+  /* =====================================================================
+     手机版。数据、计算、保存和电脑版完全共用，这里只负责窄屏的界面状态和展示。
+     - state.mob：是否窄屏（见 mqStr）；mTab：当前页；mSheet：弹层栈（最后一个在最上面）
+     - m 开头的 state 都是临时界面状态，不保存（见 snapshot 的黑名单）
+     - 模板里 class 以 m- 开头的样式在 <style> 的「手机版」一段
+     ===================================================================== */
+  mqStr(){ return '(max-width:600px), (pointer:coarse) and (max-width:820px), (pointer:coarse) and (max-height:500px)'; }
+  isMob(){ try { return window.matchMedia(this.mqStr()).matches; } catch (err) { return false; } }
+  mobInit(){
+    const mq = window.matchMedia ? window.matchMedia(this.mqStr()) : null;
+    /* 窗口拉窄 / 拉宽时切换版本，停在同一页、同一个月 */
+    this._onMq = () => { const v = !!(mq && mq.matches), S = this.state; if (v === !!S.mob) return; this._mobMk = this.ym(new Date());
+      this.setState(Object.assign({ mob:v, mSheet:null }, v ? { mTab:S.tab || 'dash' } : S.mTab && S.mTab !== 'add' ? { tab:S.mTab } : {})); };
+    if (mq) { if (mq.addEventListener) mq.addEventListener('change', this._onMq); else mq.addListener(this._onMq); }
+    if (this.state.mob) this.mobToday();
+    /* 切到后台前立刻存盘；切回来时刷新「今天」 */
+    this._onVis = () => { if (document.visibilityState === "hidden") this.saveFlush(); else { if (this.state.mob) this.mobToday(); this._noSave = true; this.forceUpdate(); this.bakSoon(); } };
+    this._onHide = () => this.saveFlush();
+    document.addEventListener('visibilitychange', this._onVis);
+    window.addEventListener('pagehide', this._onHide);
+    /* 接了键盘时，记一笔页可以直接敲数字 */
+    this._mKeyD = ev => {
+      if (!this.state.mob || (this.state.mTab || 'add') !== 'add' || (this.state.mSheet || []).length || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      const t = ev.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      const k = { '*':'×', x:'×', '/':'÷', '-':'−', Backspace:'⌫' }[ev.key] || ev.key;
+      if (ev.key === 'Enter') { if (t && t.tagName === 'BUTTON') return; ev.preventDefault(); this.mAdd(); }
+      else if (/^[0-9.+−×÷⌫]$/.test(k)) { ev.preventDefault(); this.mKey(k); }
+    };
+    window.addEventListener('keydown', this._mKeyD);
+    this._mqOff = () => { if (mq) { if (mq.removeEventListener) mq.removeEventListener('change', this._onMq); else mq.removeListener(this._onMq); }
+      document.removeEventListener('visibilitychange', this._onVis); window.removeEventListener('pagehide', this._onHide); window.removeEventListener('keydown', this._mKeyD); };
+  }
+  /* 手机版打开时（以及跨到新的一个月后）回到当前月份；自己翻到别的月份不会被拉回来 */
+  mobToday(){ const cur = this.ym(new Date()); if (this._mobMk === cur) return; this._mobMk = cur;
+    const d = this.monIdx(cur) - this.monIdx(this.state.month); if (d) this.goMonth(d); }
+  mRoot(){ return document.getElementById('tn-root'); }
+  mGo(t){
+    const el = this.mRoot(), cur = this.state.mTab || 'add'; this._scr = this._scr || {};
+    if (t === cur) { if (el) el.scrollTo({ top:0, behavior:'smooth' }); return; }
+    if (el) this._scr[cur] = el.scrollTop;
+    this.setState({ mTab:t, mSheet:null, selCat:null, selRange:null, statPop:null, mToast:null }, () => { const e2 = this.mRoot(); if (e2) e2.scrollTop = this._scr[t] || 0; });
+  }
+  mOpenS(o){ this.setState(s => ({ mSheet:(s.mSheet || []).concat(o), mArm:null, mQ:'' }), () => { const b = document.getElementById('m-sb'); if (b) b.scrollTop = 0; }); }
+  /* 关弹层；新建后什么都没填的那一行顺手删掉 */
+  mClose(all){
+    this.setState(s => {
+      const st = s.mSheet || [], shut = all ? st : st.slice(-1), left = all ? [] : st.slice(0, -1), o = { mSheet:left.length ? left : null, mArm:null, mQ:'' };
+      shut.forEach(x => {
+        if (x.k === 'srch') { o.sq = ''; o.srOpen = false; }
+        if (x.k === 'inv') o.invForm = null;
+        if (x.k === 'rc') { o.rcDraft = null; o.rcDelArm = null; }
+        const l = { pay:'pays', acct:'accts', fix:'fixed', plan:'plans' }[x.k];
+        if (!x.fresh || !l) return;
+        const r = (s[l] || []).find(q => q.id === x.id);
+        if (r && !this.n(r.amount) && !this.n(r.total) && !String(r.name || '').trim()) o[l] = (o[l] || s[l]).filter(q => q.id !== x.id);
+      });
+      return o;
+    });
+  }
+  mDrag(ev, ph){
+    const el = document.getElementById('m-sheet'), p = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]); if (!el || !p) return;
+    if (ph === 0) { this._dy = p.clientY; this._dt = Date.now(); el.style.transition = 'none'; return; }
+    const d = p.clientY - this._dy;
+    if (ph === 1) { el.style.transform = 'translateY(' + Math.max(0, d) + 'px)'; return; }
+    el.style.transition = 'transform .16s ease-out';
+    if (d > 110 || (d > 40 && Date.now() - this._dt < 220)) { el.style.transform = 'translateY(100%)'; setTimeout(() => { this.mClose(); el.style.transform = ''; el.style.transition = ''; }, 150); }
+    else el.style.transform = '';
+  }
+  mNew(list, k, row){
+    const id = this.uid();
+    this.setState(s => Object.assign({ [list]:(Array.isArray(s[list]) ? s[list] : []).concat(Object.assign({ id }, row(s))), mSheet:(s.mSheet || []).concat({ k, id, fresh:true }), mArm:null }, this.PLANL[list] ? { carryFrom:null } : {}));
+  }
+  mKey(k){
+    const next = x => {
+      const op = c => !!c && '+−×÷'.indexOf(c) >= 0, last = x.slice(-1), num = x.split(/[+−×÷]/).pop();
+      if (k === '⌫') return x.slice(0, -1);
+      if (x.length >= 24) return x;
+      if (op(k)) return !x ? (k === '−' ? '−' : x) : x === '−' ? x : (op(last) || last === '.' ? x.slice(0, -1) : x) + k;
+      if (k === '.') return num.indexOf('.') >= 0 ? x : x + (num ? '.' : '0.');
+      if (/\.\d\d$/.test(num)) return x;
+      return (num === '0' ? x.slice(0, -1) : x) + k; };
+    this.setState(s => ({ mAmt:next(s.mAmt || ''), mToast:null }));
+  }
+  mEnvCur(date){
+    const S = this.state, ap = this.autoProj(date), q = S.qEnv, pj = this.pjParse(q || '');
+    const ok = q && (q === 'other' || (pj ? (S.projects || []).some(p => p.id === pj.pid && !p.closed) : q.indexOf('fix:') === 0 ? S.fixed.some(r => 'fix:' + r.id === q) : !!(S.plans.find(r => r.id === q) || this.histPlan(q))));
+    return ok ? q : ap ? this.pjKey(ap.id) : this.mTop();
+  }
+  /* 近 60 天记得最多的本月信封 */
+  mTop(){ const S = this.state, since = this.isoLocal(new Date(Date.now() - 60 * 864e5)), c = {}; S.entries.forEach(e => { if ((e.date || '') >= since) c[e.env] = (c[e.env] || 0) + 1; });
+    const r = S.plans.slice().sort((a, b) => (c[b.id] || 0) - (c[a.id] || 0))[0]; return r ? r.id : 'other'; }
+  mChipShow(){ setTimeout(() => { const c = document.querySelector('.m-chips .on'); if (c) c.scrollIntoView({ inline:'center', block:'nearest' }); }, 60); }
+  mAdd(){
+    const S = this.state, v = this.calcEval(String(S.mAmt || '').replace(/[+−×÷.]+$/, '')); if (!v) return;
+    const date = S.mDate || this.isoLocal(), en = { id:this.uid(), date, amount:v, env:this.mEnvCur(date), note:String(S.qNote || '').trim() };
+    if (S.mImp) en.imp = true;
+    if (S.mImp) this.fxImp(en); else this.fxCheckSpend(en);
+    clearTimeout(this._mtT); this._mtT = setTimeout(() => this.setState({ mToast:null }), 7000);
+    this.setState(s => ({ entries:s.entries.concat(en), mAmt:'', qNote:'', mImp:false, mDate:null, mToast:{ id:en.id } }), () => {
+      const d = this.monIdx(date.slice(0, 7)) - this.monIdx(this.state.month); if (d) this.goMonth(d);
+      this.mChipShow(); });
+  }
+
+  mobVals(V){
+    const S = this.state;
+    if (!S.mob) return { isM:false, isD:true };
+    const X = V.$x, F = X.F, L = X.L, E = X.E, T = V.t, n = v => this.n(v), envName = X.envName, canon = X.canon;
+    const tab = S.mTab || 'add', stack = S.mSheet || [], PJ = S.projects || [];
+    const open = o => () => this.mOpenS(o), sw = on => 'm-sw' + (on ? ' on' : ''), chip = (on, x) => 'm-chip' + (x || '') + (on ? ' on' : '');
+    const col = k => X.envColor[k] || X.envColor[canon(k)] || 'var(--tx3)', md = d => (d || '').slice(5).replace('-', '/');
+    const WK = E ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] : ['周日','周一','周二','周三','周四','周五','周六'];
+    const wk = d => WK[new Date(d + 'T00:00:00').getDay()] || '';
+    const today = this.isoLocal();
+    const m = {
+      title:{ add:T.addEntryBtn, dash:L('仪表盘','Dashboard'), income:L('收入与到手','Income'), plan:L('支出规划','Planning'), ledger:L('记账','Ledger') }[tab],
+      isAdd:tab === 'add', isIncome:tab === 'income', isPlan:tab === 'plan', isLedger:tab === 'ledger',
+      showMon:tab === 'dash' || (tab === 'income' && V.isPay) || (tab === 'plan' && S.mPl !== 'ov') || (tab === 'ledger' && S.mLed !== 'ax'),
+      onMonth:e => { const v = e.target.value; if (/^\d{4}-\d{2}$/.test(v)) { const d = this.monIdx(v) - this.monIdx(S.month); if (d) this.goMonth(d); } },
+      moreCls:'m-ic' + (V.cloudBad ? ' bad' : ''), openMore:open({ k:'more' }), openSrch:() => { this.setState({ flowView:'list', selCat:null }); this.mOpenS({ k:'srch' }); },
+      openRc:() => { this.setState({ rcDraft:{ date:today, real:'', note:'' }, rcDelArm:null }); this.mOpenS({ k:'rc' }); },
+      openFlt:open({ k:'flt' }), openInv:open({ k:'inv' }), openOb:open({ k:'ob' }), openCharts:open({ k:'charts' }),
+      tabs:[['dash', L('仪表盘','Dash'), 'M4.5 4.5h6v6h-6z M13.5 4.5h6v6h-6z M4.5 13.5h6v6h-6z M13.5 13.5h6v6h-6z'], ['income', L('收入','Income'), 'M12 4v10 M8 10.5l4 4 4-4 M4.5 15.5v4h15v-4'], ['add', T.addEntryBtn, ''],
+        ['plan', L('规划','Plan'), 'M4.5 7.5h9 M17.5 7.5h2 M15.5 5v5 M4.5 16.5h3 M11.5 16.5h8 M9.5 14v5'], ['ledger', L('记账','Ledger'), 'M5 6h14v14H5z M5 10.5h14 M9 3.5v4.5 M15 3.5v4.5']]
+        .map(([id, label, d]) => ({ label, d, plus:id === 'add', cls:'m-tab' + (id === tab ? ' on' : ''), cur:id === tab ? 'page' : undefined, go:() => this.mGo(id) }))
+    };
+
+    /* ---------- 记一笔 ---------- */
+    if (tab === 'add') {
+      const date = S.mDate || today, env = this.mEnvCur(date), x = S.mAmt || '', ex = x.replace(/[+−×÷.]+$/, ''), val = this.calcEval(ex), hasOp = /.[+−×÷]/.test(ex);
+      const pj = this.pjParse(env), P0 = pj && PJ.find(p => p.id === pj.pid), sb = P0 && pj.sid ? (P0.subs || []).find(b => b.id === pj.sid) : null;
+      const inM = date.slice(0, 7), used = pj ? 0 : S.entries.reduce((a, e) => a + ((e.date || '').slice(0, 7) === inM && canon(e.env || 'other') === canon(env) ? n(e.amount) : 0), 0);
+      const left = v => v < -0.005 ? L('超 ','over ') + F(-v) : L('剩 ','left ') + F(v);
+      let hint = envName(env);
+      if (P0) { const lim = sb ? n(sb.amount) : n(P0.budget), u = sb ? (X.pjSubUsed[P0.id + '|' + sb.id] || 0) : (X.pjUsed[P0.id] || 0); if (lim > 0) hint += ' · ' + left(lim - u); }
+      else if (env.indexOf('fix:') === 0) { const r = S.fixed.find(q => 'fix:' + q.id === env); if (r) hint += ' · ' + L('已记 ','logged ') + F(used) + ' / ' + F(this.fixAmt(r, inM)); }
+      else { const r = S.plans.find(q => canon(q.id) === canon(env)); if (r && n(r.amount) > 0) hint += ' · ' + L('本月','this month ') + left(n(r.amount) - used); }
+      /* 常用分类：近 60 天记得多的排前面，本月信封补在后面，最多 8 个 */
+      const since = this.isoLocal(new Date(Date.now() - 60 * 864e5)), cnt = {};
+      S.entries.forEach(e => { if ((e.date || '') >= since) { const k = this.pjParse(e.env || '') ? e.env : canon(e.env || 'other'); cnt[k] = (cnt[k] || 0) + 1; } });
+      const planK = S.plans.map(r => r.id), cand = X.rawOpts.filter(o => !o.h).map((o, i) => ({ id:o.id, i, c:cnt[o.id] || cnt[canon(o.id)] || 0, p:planK.indexOf(o.id) >= 0 }));
+      let ids = cand.filter(o => o.c || o.p).sort((a, b) => b.c - a.c || (b.p - a.p) || a.i - b.i).map(o => o.id);
+      if (ids.indexOf(env) < 0) ids.unshift(env);
+      if (ids.indexOf(env) >= 8) ids = [env].concat(ids.filter(k => k !== env));
+      m.q = {
+        date, dateL:(date === today ? L('今天','Today') + ' · ' : date === this.isoLocal(new Date(Date.now() - 864e5)) ? L('昨天','Yesterday') + ' · ' : '') + md(date),
+        onDate:e => { const v = e.target.value; this.setState({ mDate:v && v !== today ? v : null }); },
+        show:x ? x.replace(/\d+/g, (d, i) => x[i - 1] === '.' ? d : d.replace(/\B(?=(\d{3})+$)/g, ',')) : '0',
+        amtCls:'m-amt' + (x ? '' : ' z') + (x.length > 14 ? ' s2' : x.length > 9 ? ' s1' : ''),
+        hint:hasOp && val != null ? '= ' + F(val) : S.cloud === 'wait' && S.firstRun ? T.cWait : hint,
+        chips:ids.slice(0, 8).map(k => ({ label:envName(k), color:col(k), on:k === env, cls:chip(k === env, this.pjParse(k) ? ' pj' : ''), pick:() => this.setState({ qEnv:k }) })),
+        openPick:open({ k:'pick', to:'q' }),
+        imp:!!S.mImp, impCls:'m-impb' + (S.mImp ? ' on' : ''), togImp:() => this.setState(s => ({ mImp:!s.mImp })),
+        keys:['1','2','3','+','4','5','6','−','7','8','9','×','.','0','⌫','÷'].map(k => ({ tx:k === '⌫' ? '' : k, bk:k === '⌫', aria:k === '⌫' ? T.mBack : k, cls:'m-key' + ('+−×÷'.indexOf(k) >= 0 ? ' op' : k === '⌫' ? ' fn' : ''), on:() => this.mKey(k) })),
+        goCls:'m-go' + (val ? '' : ' off'), add:() => this.mAdd()
+      };
+    }
+    if (S.mToast) { const en = S.entries.find(e => e.id === S.mToast.id);
+      m.toast = en ? { text:L('已记 ','Added ') + envName(en.env || 'other') + ' ' + F(n(en.amount)) + (en.date === today ? '' : ' · ' + md(en.date)),
+        undo:() => { clearTimeout(this._mtT); this.setState(s => ({ entries:s.entries.filter(e => e.id !== en.id), mToast:null, mAmt:s.mAmt || String(en.amount).replace('-', '−'), qNote:s.qNote || en.note, qEnv:en.env })); } } : null; }
+
+    /* ---------- 收入与到手 ---------- */
+    if (tab === 'income') {
+      const inM = q => (q.date || '').slice(0, 7) === S.month, by = (a, b) => (b.date || '').localeCompare(a.date || '');
+      const TY = this.payTypeList(), tyL = k => (TY.find(r => r[0] === k) || [0, ''])[1];
+      const ps = (S.pays || []).filter(inM), pt = S.pretax || {}, u = pt.mode === 'amt' ? '' : '%', pv = v => (u ? n(v) + '%' : F(n(v)));
+      const stName = (V.stateList.find(s => s.id === S.stateId) || {}).name || '', hid = k => (S.hid || {})[k];
+      m.inc = {
+        c1:V.isPay ? 'on' : '', c2:V.isCalc ? 'on' : '', cnt:ps.length ? ps.length + L(' 笔',' items') : '',
+        pays:ps.slice().sort(by).map(q => { const due = q.type === 'loan' ? this.loanOut(q) : q.type === 'refund' ? this.reimLeft(q) : 0;
+          return { d:md(q.date), name:q.name || tyL(q.type) || L('到账','Pay'), sub:[q.name ? tyL(q.type) : '', due > 0.005 ? (q.type === 'loan' ? L('待还 ','due ') : L('未关联 ','unlinked ')) + F(due) : ''].filter(Boolean).join(' · '),
+            subStyle:due > 0.005 ? 'color:var(--amber)' : '', amt:F(n(q.amount)), tap:open({ k:'pay', id:q.id }) }; }),
+        accts:(Array.isArray(S.accts) ? S.accts : []).filter(inM).slice().sort(by).map(a => ({ d:md(a.date), name:(V.acctKinds.find(k => k.id === (a.kind || 't401')) || {}).label || '', amt:F(n(a.amount)), tap:open({ k:'acct', id:a.id }) })),
+        addPay:() => this.mNew('pays', 'pay', s => ({ date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15', name:'', amount:'' })),
+        addAcct:() => this.mNew('accts', 'acct', s => ({ date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15', kind:'t401', amount:'' })),
+        six:(() => { let t = 0; for (let i = 0; i < 6; i++) { const k = this.shiftMonth(S.month, -i); (S.pays || []).forEach(q => { if ((q.date || '').slice(0, 7) === k) t += n(q.amount); }); } return F(t) + ' · ' + F(t / 6) + T.perMo; })(),
+        sets:[
+          { name:T.comp, sub:S.incomes.map(i => (i.name || L('未命名','Untitled')) + ' ' + F(this.incAmt(i))).join(' · '), mark:'›', tap:open({ k:'comp' }) },
+          hid('ret') ? { name:T.ret401, sub:'', mark:'＋', tap:() => this.hide('ret', false) } : { name:T.ret401, sub:'Traditional ' + pv(pt.t401) + ' · Roth ' + pv(pt.roth) + ' · match ' + n(pt.matchRate) + '% / ' + n(pt.matchCap) + '%', mark:'›', tap:open({ k:'ret' }) },
+          hid('health') ? { name:T.healthT, sub:'', mark:'＋', tap:() => this.hide('health', false) } : { name:T.healthT, sub:[['HSA', n(pt.hsa) + n(pt.hsaEr)], ['FSA', n(pt.fsa) + n(pt.fsaDep)], [L('保费','Premium'), n(pt.prem)]].filter(r => r[1] > 0).map(r => r[0] + ' ' + F(r[1])).join(' · ') || '—', mark:'›', tap:open({ k:'health' }) },
+          hid('espp') ? { name:T.esppT, sub:'', mark:'＋', tap:() => this.hide('espp', false) } : { name:T.esppT, sub:n(pt.espp) + '%', mark:'›', tap:open({ k:'espp' }) },
+          { name:T.locT, sub:stName + ' · ' + V.statusShort, mark:'›', tap:open({ k:'loc' }) } ],
+        tbl:[[T.rowPkg, V.fPkg, V.fPkgM], [T.rowGross, V.fGross, V.fGrossM], [T.rowPretax, V.fPretax, V.fPretaxM]].concat(V.hasFsa ? [[T.rowFsa, V.fFsa, V.fFsaM]] : [],
+          [[T.rowFed, V.fFed, V.fFedM], [T.rowState, V.fState, V.fStateM], [V.ficaLabel, V.fFica, V.fFicaM], [T.rowNetCash, V.fNetCash, V.fNetCashAvgM, 'font-weight:800;color:var(--green)']])
+          .map(r => ({ k:r[0], y:r[1], m:r[2], st:r[3] || '' }))
+      };
+    }
+
+    /* ---------- 支出规划 ---------- */
+    if (tab === 'plan') {
+      const cur = ['pj', 'ov'].indexOf(S.mPl) >= 0 ? S.mPl : 'mon', B = X.bud, tot = Math.max(B.net, B.fixed + B.spend + B.save + B.invest, 1), CATL = { spend:T.catSpend, save:T.catSave, invest:T.catInvest };
+      m.pl = { mon:cur === 'mon', pj:cur === 'pj', ov:cur === 'ov',
+        segs:[['mon', T.mThisMon], ['pj', T.mPlPj], ['ov', T.mPlOv]].map(([k, label]) => ({ label, cls:k === cur ? 'on' : '', on:() => this.setState({ mPl:k }, () => { const e = this.mRoot(); if (e) e.scrollTop = 0; }) })) };
+      if (cur === 'mon') Object.assign(m.pl, {
+        split:[[T.mFix, B.fixed, 'var(--amber)'], [T.catSpend, B.spend, 'var(--violet)'], [T.catSave, B.save, 'var(--cyan)'], [T.catInvest, B.invest, 'var(--green)'], [B.rem < 0 ? L('超配','Over') : T.left, Math.abs(B.rem), B.rem < 0 ? 'var(--red)' : 'var(--lineH)']]
+          .filter(r => r[1] > 0.5).map(r => ({ name:r[0], v:F(r[1]), color:r[2], st:'width:' + (B.rem < 0 && r[0] === L('超配','Over') ? 0 : r[1] / tot * 100).toFixed(2) + '%;background:' + r[2] })),
+        fixed:V.fixed.map(r => { const s0 = S.fixed.find(q => q.id === r.id) || {}; return { id:r.id, name:r.name || L('未命名','Untitled'), sub:r.termLabel || '', amt:F(this.fixMonthly(s0)), used:/\d/.test(r.usedLabel) ? L('已记 ','logged ') + r.usedLabel : r.usedLabel, usedStyle:r.usedStyle, tap:open({ k:'fix', id:r.id }) }; }),
+        fixDone:V.fixDoneRows.map(d => Object.assign({}, d, { tap:open({ k:'fixx', id:d.id }) })),
+        addFixed:() => this.mNew('fixed', 'fix', s => ({ name:'', amount:'', from:s.month })),
+        envs:V.plans.map(r => ({ id:r.id, name:r.name || L('未命名','Untitled'), color:this.CAT[r.cat] || 'var(--violet)', sub:(CATL[r.cat] || CATL.spend) + (r.once ? ' · ' + T.mOnce : ''), amt:F(n(r.amount)), tap:open({ k:'plan', id:r.id }) })),
+        addPlan:() => this.mNew('plans', 'plan', () => ({ name:'', amount:'', cat:'spend' })),
+        openMerge:() => { this.setState({ mergeOpen:true }); this.mOpenS({ k:'merge' }); } });
+      if (cur === 'ov') m.pl.views = V.yrViewOpts.map((r, i) => Object.assign({}, r, { label:L(r.label, ['Where it goes', 'Wealth added'][i]) }));
+      if (cur === 'pj') Object.assign(m.pl, {
+        projs:V.pjCards.map(p => Object.assign({}, p, { name:p.name || L('未命名','Untitled'), range:md(p.start) + (p.end ? ' – ' + md(p.end) : ''), tap:open({ k:'pj', id:p.id }) })),
+        pjDone:V.pjDone.map(p => Object.assign({}, p, { tap:open({ k:'pjx', id:p.id }) })),
+        goals:V.goals.map(g => Object.assign({}, g, { nameL:g.name || L('未命名','Untitled'), tap:open({ k:'goal', id:g.id }) })),
+        lumps:V.lumpPools.map(p => { const i = S.incomes.find(q => q.id === p.id) || {}; return Object.assign({}, p, { nameL:i.name || T.mLump, whenL:(p.when || '').replace('-', '/') + (i.rep === 'yr' ? ' · ' + T.mYearly : ''), tap:open({ k:'lump', id:p.id }) }); }) });
+    }
+
+    /* ---------- 记账 ---------- */
+    const rowOf = e => ({ d:md(e.date), name:envName(e.env || 'other'), note:e.note || '', amt:F(n(e.amount)), imp:!!e.imp, color:col(e.env || 'other'), tap:open({ k:'ent', id:e.id }) });
+    const byDate = list => list.map((e, i) => ({ e, i })).sort((A, B) => (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(q => q.e);
+    if (tab === 'ledger') {
+      const ax = S.mLed === 'ax', mo = S.mOpen || {}, cal = V.isFlowChart;
+      const pop = [V.popOut, V.popIn, V.popNet].find(p => p.open);
+      m.led = { mon:!ax, ax,
+        segs:[[false, T.mThisMon], [true, T.mAcross]].map(([k, label]) => ({ label, cls:k === ax ? 'on' : '', on:() => this.setState({ mLed:k ? 'ax' : 'mon', statPop:null }, () => { const e = this.mRoot(); if (e) e.scrollTop = 0; }) })),
+        fltCls:'m-btn' + (/--blue/.test(V.fltBtnStyle) ? ' on' : '') };
+      if (!ax) {
+        const list = byDate(X.monthEntries), days = [];
+        (cal ? list.filter(e => S.selDay && parseInt((e.date || '').slice(8), 10) === S.selDay) : list).forEach(e => { const g = days[days.length - 1]; if (g && g.k === e.date) { g.t += n(e.amount); g.rows.push(rowOf(e)); } else days.push({ k:e.date, t:n(e.amount), rows:[rowOf(e)] }); });
+        const mx = Math.max(1, ...X.dayTot), togO = k => () => this.setState(s => ({ mOpen:Object.assign({}, s.mOpen, { [k]:!(s.mOpen || {})[k] }) }));
+        const K = v => v >= 1000 ? (v / 1000).toFixed(v >= 9950 ? 0 : 1) + 'k' : String(Math.round(v));
+        Object.assign(m.led, {
+          outSub:V.usePct + L(' 规划',' of plan'), netSub:'', dayL:X.dayNow + ' / ' + X.days + L(' 天',' days'),
+          pop:pop ? pop.rows.filter(r => r.v !== '') : null, inSwap:V.inViewEst ? L('看实收','Show actual') : L('看测算','Show estimate'),
+          v1:cal ? '' : 'on', v2:cal ? 'on' : '',
+          rows:V.envProgress.map(r => { const grp = r.kind === 'arch' || r.kind === 'fixh', sub = r.kind === 'arc' || r.kind === 'fix';
+            return { name:r.name, cnt:r.cntLabel, once:r.onceTag || '', rem:grp ? r.usedLabel : r.rn != null ? (r.rn < -0.005 ? L('超 ','over ') + F(-r.rn) : L('剩 ','left ') + F(r.rn)) : r.kind === 'pj' || r.kind === 'arc' ? '' : r.remLabel, remStyle:grp ? 'color:var(--tx3);font-size:12.5px' : r.remStyle, caret:grp ? (mo[r.kind] ? '▾' : '▸') : '', exp:grp ? !!mo[r.kind] : undefined,
+              bar:!grp, used:r.usedLabel, fillStyle:r.fillStyle, showPace:!!r.paceStyle && r.showPace !== false, paceStyle:r.paceStyle, cls:'m-u' + (grp ? ' grp' : (sub ? ' sub' : '') + (r.ackBtn ? ' a' : '')),
+              ack:grp ? '' : r.ackBtn || '', onAck:r.onAck, tap:grp ? togO(r.kind) : open({ k:'env', id:r.key }) }; }),
+          days:days.map(g => ({ h:md(g.k) + ' ' + wk(g.k), sum:F(g.t), rows:g.rows })), hasDays:days.length > 0,
+          none:days.length || (cal && !S.selDay) ? '' : cal ? L('这天没有记录','Nothing recorded that day') : L('本月还没有记录','No entries this month'),
+          cells:cal ? Array.from({ length:X.lead }, () => ({ st:'visibility:hidden', d:'', a:'' })).concat(X.dayTot.map((t, i) => { const d = i + 1, on = S.selDay === d, strong = t / mx > .4;
+            return { d:String(d), a:t > 0 ? K(t) : '', on, tap:() => this.setState(s => ({ selDay:s.selDay === d ? null : d })),
+              st:'background:' + (t > 0 ? 'rgba(90,162,255,' + (.12 + .68 * t / mx).toFixed(3) + ')' : 'rgba(143,161,189,.06)') + ';border-color:' + (on ? 'var(--blue)' : X.isCur && d === X.dayNow ? 'var(--tx3)' : 'transparent') + (on ? ';box-shadow:0 0 0 2px rgba(90,162,255,.3)' : ''),
+              dSt:strong ? 'color:#fff' : '', aSt:strong ? 'color:#fff' : 'color:var(--tx)' }; })) : [] });
+      } else Object.assign(m.led, {
+        views:V.axViewOpts.map((r, i) => Object.assign({}, r, { label:L(r.label, ['Spent on', 'Paid by', 'By month'][i]) })),
+        axEx:V.axSpendPj.concat(V.axInPj, V.axLeftRows.length > 2 ? [V.axLeftRows[0]].map(r => ({ k:r.k, v:r.v, st:r.st, vst:r.st })) : []),
+        axGrp:!V.axShowMon, axSplit:!!S.axSplit, axSplitSw:sw(!!S.axSplit),
+        axRows:V.axShowCat ? V.axRows.map(r => Object.assign({}, r, { go:r.grp ? undefined : r.ty ? r.go : open({ k:'env', id:r.k, rng:[V.axFromD, V.axToD] }) })) : [],
+        axMon:V.axShowMon ? V.axMonRows.slice().reverse().map(r => Object.assign({}, r, { go:() => { const d = this.monIdx('20' + r.label.replace('/', '-')) - this.monIdx(S.month); this.setState({ mLed:'mon' }); if (d) this.goMonth(d); } })) : [] });
+    }
+    if (tab === 'dash') m.d = { fltCls:'m-btn' + (/--blue/.test(V.fltBtnStyle) ? ' on' : ''), mvCls:'m-btn' + (/--amber/.test(V.mvBtnStyle) ? ' warn' : ''), mvL:'↻ ' + (E ? 'Investments' : V.mvBtnLabel.replace(/\s*[▾▴]\s*$/, '')), axT:L('跨期实际','Actuals over time') };
+
+    /* ---------- 弹层 ---------- */
+    const top = stack[stack.length - 1];
+    if (top) m.s = this.mobSheet(top, V, { open, sw, chip, col, md, rowOf, byDate, today });
+    if (top && !m.s) setTimeout(() => { if ((this.state.mSheet || []).slice(-1)[0] === top) this.mClose(); }, 0);   /* 对应的数据已经没了 */
+    return { isM:true, isD:false, m, isIncome:false, isPlan:false, isLedger:false, fltOpen:false, ptOpen:false, offOpen:false, dpOpen:false, isPay:V.isPay, isCalc:V.isCalc };
+  }
+
+  mobSheet(o, V, H){
+    const S = this.state, X = V.$x, F = X.F, L = X.L, T = V.t, n = v => this.n(v), id = o.id, { open, sw, chip, col, md, rowOf, byDate, today } = H, envName = X.envName, canon = X.canon;
+    const s = { fresh:!!o.fresh, cls:'m-sheet', title:'', close:() => this.mClose(), closeAll:() => this.mClose(true), ts:e => this.mDrag(e, 0), tm:e => this.mDrag(e, 1), te:e => this.mDrag(e, 2) };
+    const arm = (key, fn) => () => { clearTimeout(this._maT); if (S.mArm !== key) { this.setState({ mArm:key }); this._maT = setTimeout(() => this.setState({ mArm:null }), 3500); } else { this.setState({ mArm:null }); fn(); } };
+    const del = fn => { const on = S.mArm === 'del'; s.del = { label:on ? T.mDelAsk : T.mDel, cls:'m-btn ' + (on ? 'red2' : 'red'), on:arm('del', () => { this.setState(q => { const l = (q.mSheet || []).slice(0, -1); return { mSheet:l.length ? l : null }; }); fn(); }) }; };
+    const tall = () => { s.cls += ' tall'; };
+    const K = o.k;
+
+    if (K === 'more') { s.title = T.mMore;
+      const go = fn => () => { this.mClose(true); fn(); }, on = S.fx !== false;
+      s.more = [ { label:T.fxTitle, val:on ? T.mOn : T.mOff, on:open({ k:'fx' }) },
+        { label:T.mTheme, val:S.theme === 'light' ? T.mLight : T.mDark, on:V.toggleTheme }, { label:T.mLang, val:S.lang === 'en' ? 'English' : '中文', on:V.toggleLang },
+        { label:V.cloudOn ? T.cloudL : T.syncBtn, val:V.cloudOn ? V.cloudShort : V.syncOn ? V.syncFileName : T.syncTipOff, on:go(V.openSync) },
+        { label:T.mImport, val:'', on:go(V.doImport) }, { label:T.mExport, val:'', on:go(V.doExport) }, { label:T.csvTitle, val:'', on:go(V.openCsv) },
+        { label:T.helpTitle, val:'', on:go(V.openHelp) }, { label:T.wipeTitle, val:'', st:'color:var(--red)', on:go(V.openWipe) } ];
+      return s; }
+
+    if (K === 'fx') { s.title = T.fxTitle; const sel = r => /--sel\)/.test(r.style);
+      const mk = r => ({ label:r.label, on:r.on, sel:sel(r), cls:chip(sel(r)) });
+      s.fx = { on:S.fx !== false, sw:sw(S.fx !== false), sw2:sw(!!S.fxEvery), tones:V.fxTones.map(mk), modes:V.fxModes.map(mk), custom:() => { this.mClose(true); V.openFxCm(); }, tryIt:() => { this.mClose(true); V.fxTry(); } };
+      return s; }
+
+    if (K === 'pick') { s.title = T.mCat; tall();
+      const q = String(S.mQ || '').trim().toLowerCase().replace(/\s+/g, ''), ent = o.to === 'q' ? null : S.entries.find(e => e.id === o.to); if (o.to !== 'q' && !ent) return null;
+      const cur = ent ? ent.env || 'other' : this.mEnvCur(S.mDate || today), groups = [];
+      X.rawOptsAll.forEach(r => { if (r.h) { groups.push({ h:r.h, rows:[] }); return; } if (q && !this.pyHit(r.label, q)) return;
+        groups[groups.length - 1].rows.push({ label:r.label + (r.m ? ' ' + r.m.slice(2).replace('-', '/') : ''), color:col(r.id), on:r.id === cur, cls:chip(r.id === cur, this.pjParse(r.id) ? ' pj' : ''),
+          pick:() => { if (ent) this.upd('entries', ent.id, 'env', r.id); else this.setState({ qEnv:r.id }, () => this.mChipShow()); this.mClose(); } }); });
+      const gs = groups.filter(g => g.rows.length);
+      s.pick = { q:S.mQ || '', onQ:e => this.setState({ mQ:e.target.value }), groups:gs, none:gs.length ? '' : L('没有匹配','No match') };
+      return s; }
+
+    if (K === 'ent') { const e = S.entries.find(x => x.id === id); if (!e) return null; s.title = L('这笔记账','Entry');
+      const up = k => ev => this.upd('entries', id, k, ev.target.value);
+      s.ent = { amount:e.amount, onAmt:up('amount'), cat:envName(e.env || 'other'), openPick:open({ k:'pick', to:id }), date:e.date || '', onDate:ev => { if (ev.target.value) this.upd('entries', id, 'date', ev.target.value); }, note:e.note || '', onNote:up('note'),
+        imp:!!e.imp, impSw:sw(!!e.imp), togImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', id, 'imp', !e.imp); } };
+      del(() => this.del('entries', id)); return s; }
+
+    if (K === 'env') { tall(); const q = this.pjParse(id), whole = !!q && !q.sid, P0 = q && (S.projects || []).find(p => p.id === q.pid); if (q && !P0) return null;
+      const hit = e => { const k = e.env || 'other'; if (whole) { const z = this.pjParse(k); return !!z && z.pid === q.pid; } return canon(k) === canon(id); };
+      const inP = o.rng ? d => d >= o.rng[0] && d <= o.rng[1] : q ? () => true : d => d.slice(0, 7) === S.month;
+      const list = byDate(S.entries.filter(e => hit(e) && inP(e.date || ''))), used = list.reduce((a, e) => a + n(e.amount), 0);
+      const fx = id.indexOf('fix:') === 0 ? S.fixed.find(r => 'fix:' + r.id === id) : null, pl = q || fx ? null : S.plans.find(r => canon(r.id) === canon(id));
+      const lim = o.rng ? 0 : P0 ? (q.sid ? n(((P0.subs || []).find(b => b.id === q.sid) || {}).amount) : n(P0.budget)) : fx ? this.fixAmt(fx, S.month) : pl ? n(pl.amount) : 0;
+      const rem = lim - used, over = rem < -0.005, pc = lim > 0 ? Math.min(100, used / lim * 100) : 0, c0 = q ? 'rgba(143,161,189,.5)' : pl ? this.CAT[pl.cat] || 'var(--violet)' : 'var(--amber)';
+      const ms = []; if (!q && !o.rng) for (let i = 5; i >= 0; i--) ms.push(this.shiftMonth(S.month, -i));
+      const mv = ms.map(k => S.entries.reduce((a, e) => a + (hit(e) && (e.date || '').slice(0, 7) === k ? n(e.amount) : 0), 0)), mx = Math.max(1, ...mv);
+      s.title = envName(id);
+      s.env = { usedL:o.rng ? o.rng.map(d => d.slice(2).replace(/-/g, '/')).join(' – ') : q ? T.used : S.month.replace('-', ' / ') + ' ' + T.used, used:F(used), lim:lim > 0 ? F(lim) : '', limL:q ? T.pjBudgetPh : T.mLimit,
+        rem:over ? L('超 ','over ') + F(-rem) : L('剩 ','left ') + F(rem), remSt:'color:' + (over ? 'var(--red)' : 'var(--tx2)'), fill:'height:100%;width:' + pc.toFixed(1) + '%;background:' + (over ? 'var(--red)' : c0),
+        subs:whole && !o.rng ? (P0.subs || []).map(b => { const u = X.pjSubUsed[P0.id + '|' + b.id] || 0, lm = n(b.amount); return { name:b.name || L('子项','Sub-item'), v:F(u) + (lm > 0 ? ' / ' + F(lm) : ''), fill:'height:100%;width:' + (lm > 0 ? Math.min(100, u / lm * 100) : u > 0 ? 100 : 0).toFixed(1) + '%;background:' + (lm > 0 && u > lm ? 'var(--red)' : 'rgba(143,161,189,.5)') }; }) : [],
+        hist:ms.length ? ms.map((k, i) => ({ l:k.slice(2).replace('-', '/'), v:mv[i] > 0 ? this.fmtK(mv[i]).replace(this.sym(), '') : '', lst:'color:' + (k === S.month ? 'var(--tx);font-weight:700' : 'var(--tx3)'), st:'height:' + Math.max(mv[i] > 0 ? 3 : 1, mv[i] / mx * 56).toFixed(0) + 'px;background:' + (mv[i] > 0 ? c0 : 'var(--line)') + (k === S.month ? '' : ';opacity:.55') })) : null,
+        listL:(o.rng || q ? '' : S.month.replace('-', '/') + ' · ') + list.length + L(' 笔',' entries'), rows:list.slice(0, 200).map(e => Object.assign(rowOf(e), { name:e.note || (whole ? envName(e.env) : '—') })), none:list.length ? '' : L('还没有记录','Nothing yet'),
+        add:() => { const left0 = fx && rem > 0 ? String(Math.round(rem * 100) / 100) : ''; this.mGo('add'); this.setState({ qEnv:id, mSheet:null, mAmt:left0 }); },
+        edit:P0 && !P0.closed ? open({ k:'pj', id:P0.id }) : null };
+      return s; }
+
+    if (K === 'srch') { s.title = T.tipSearch; tall(); s.srch = { c1:S.sqAll ? '' : 'on', c2:S.sqAll ? 'on' : '', rows:String(S.sq || '').trim() ? V.entries.slice(0, 200).map(e => { const r = S.entries.find(q => q.id === e.id); return r ? rowOf(r) : null; }).filter(Boolean) : [] }; return s; }
+
+    if (K === 'pay') { const q = (S.pays || []).find(p => p.id === id); if (!q) return null; s.title = L('这笔到账','Paycheck');
+      const up = k => ev => this.upd('pays', id, k, ev.target.value), set = v => this.upd('pays', id, 'type', v), rf = q.type === 'refund', recs = q.type === 'loan' ? this.offRecs(id).concat(n(q.off) > 0 ? [{ name:L('手动','Manual'), amt:n(q.off) }] : []) : rf ? this.reimRecs(id) : null, due = q.type === 'loan' ? this.loanOut(q) : rf ? this.reimLeft(q) : 0;
+      s.pay = { amount:q.amount, onAmt:up('amount'), onAmtFocus:ev => { this._payFocus = { id, v:n(ev.target.value) }; },
+        onAmtBlur:ev => { const f = this._payFocus, v = n(ev.target.value); this._payFocus = null; if (f && f.id === id && v > 0 && v !== f.v) { const c = (this.state.pays || []).find(p => p.id === id) || q; this.fxIncome(v, c.name, c.type); } },
+        name:q.name || '', onName:up('name'), date:q.date || '', onDate:ev => { if (ev.target.value) this.upd('pays', id, 'date', ev.target.value); },
+        types:this.payTypeList().map(r => ({ label:r[1], on:q.type === r[0], cls:chip(q.type === r[0]), pick:() => set(q.type === r[0] ? '' : r[0]) })),
+        draft:S.mQ || '', onDraft:ev => this.setState({ mQ:ev.target.value }),
+        addType:() => { const nm = String(S.mQ || '').trim(); if (!nm) return; const ex = this.payTypeList().find(r => r[1] === nm); if (!ex) this.setState(z => ({ payTypes:(z.payTypes || []).concat(nm) })); set(ex ? ex[0] : 'c:' + nm); this.setState({ mQ:'' }); },
+        recs:recs ? recs.map(r => ({ name:r.name || L('项目','Project'), v:F(r.amt) })) : null, recL:rf ? L('报销记录','Linked projects') : L('抵扣记录','Offsets'), dueL:rf ? L('未关联','Unlinked') : L('待还','Due'), due:F(due), dueSt:'color:' + (due > 0.005 ? 'var(--amber)' : 'var(--green)') };
+      del(() => this.setState(z => { const b = z.incomes.filter(i => i.payRef === id).map(i => i.id); return { pays:(z.pays || []).filter(p => p.id !== id), incomes:z.incomes.filter(i => i.payRef !== id), lumps:z.lumps.filter(l => b.indexOf(l.src) < 0), carryFrom:null }; }));
+      return s; }
+
+    if (K === 'acct') { const a = (Array.isArray(S.accts) ? S.accts : []).find(q => q.id === id); if (!a) return null; s.title = T.acctT; const up = k => ev => this.upd('accts', id, k, ev.target.value);
+      s.acct = { amount:a.amount, kind:a.kind || 't401', date:a.date || '', onAmt:up('amount'), onKind:up('kind'), onDate:ev => { if (ev.target.value) this.upd('accts', id, 'date', ev.target.value); } };
+      del(() => this.setState(z => ({ accts:(z.accts || []).filter(q => q.id !== id) }))); return s; }
+
+    if (K === 'comp') { s.title = T.comp; tall(); s.comp = true; return s; }
+    if (K === 'ret') { s.title = T.ret401; s.ret = { u:(S.pretax || {}).mode === 'amt' ? this.sym() : '%', hide:() => { this.hide('ret'); this.mClose(); } }; return s; }
+    if (K === 'health') { s.title = T.healthT; const f = !!(S.pretax || {}).hsaFam; s.health = { c1:f ? '' : 'on', c2:f ? 'on' : '', hide:() => { this.hide('health'); this.mClose(); } }; return s; }
+    if (K === 'espp') { s.title = T.esppT; s.espp = { hide:() => { this.hide('espp'); this.mClose(); } }; return s; }
+    if (K === 'loc') { s.title = T.locT; s.loc = true; return s; }
+
+    if (K === 'fix') { const r = V.fixed.find(q => q.id === id), r0 = S.fixed.find(q => q.id === id); if (!r0) return null; s.title = T.fixedTitle; const v = r || {}, tot = r0.basis === 'total', up = k => ev => this.upd('fixed', id, k, ev.target.value);
+      s.fix = Object.assign({}, v, { name:r0.name, onName:up('name'), amtVal:tot ? r0.total : r0.amount, onAmtVal:up(tot ? 'total' : 'amount'), amtL:tot ? T.mTotAmt : T.mMonAmt, c1:tot ? '' : 'on', c2:tot ? 'on' : '', b1:() => { if (tot && v.onBasis) v.onBasis(); }, b2:() => { if (!tot && v.onBasis) v.onBasis(); },
+        term:r0.term == null ? '' : r0.term, mo:F(this.fixMonthly(r0)), termL:v.termLabel || '', usedLabel:v.usedLabel || '—',
+        log:o.fresh ? null : () => { const left0 = Math.max(0, this.fixAmt(r0, S.month) - (X.fixLogged[id] || 0)); this.mGo('add'); this.setState({ qEnv:'fix:' + id, mSheet:null, mAmt:left0 > 0 ? String(Math.round(left0 * 100) / 100) : '' }); } });
+      del(() => this.del('fixed', id)); return s; }
+
+    if (K === 'fixx') { const d = V.fixDoneRows.find(q => q.id === id); if (!d) return null; s.title = d.name; s.fixx = d; del(() => this.del('fixed', id)); return s; }
+
+    if (K === 'plan') { const r = V.plans.find(q => q.id === id); if (!r) return null; s.title = L('信封','Envelope');
+      s.plan = Object.assign({}, r, { once:!!r.once, onceSw:sw(!!r.once), cats:[['spend', T.catSpend], ['save', T.catSave], ['invest', T.catInvest]].map(([k, label]) => ({ label, cls:(r.cat || 'spend') === k ? 'on' : '', on:() => this.upd('plans', id, 'cat', k) })) });
+      del(() => this.del('plans', id)); return s; }
+
+    if (K === 'merge') { s.title = T.mergeTip; s.merge = { go:() => { V.doMerge(); this.mClose(); } }; return s; }
+
+    if (K === 'pj') { const p = V.pjCards.find(q => q.id === id), p0 = (S.projects || []).find(q => q.id === id); if (!p) return null; s.title = p.name || L('项目','Project'); tall();
+      s.pj = Object.assign({}, p, { auto:!!p0.auto, autoSw:sw(!!p0.auto), reimbSw:sw(!!p0.reimb), grabCls:'m-btn' + (/opacity/.test(p.grabStyle) ? ' off' : ''), relCls:'m-btn' + (/opacity/.test(p.releaseStyle) ? ' off' : ''), shut:() => { p.onClose(); this.mClose(); } });
+      del(() => this.delProject(id)); return s; }
+
+    if (K === 'pjx') { const p = V.pjDone.find(q => q.id === id); if (!p) return null; s.title = p.name; s.pjx = { range:p.range, sum:p.sum, reopen:() => { p.onReopen(); this.mClose(); }, detail:open({ k:'env', id:'pj:' + id }) }; del(() => this.delProject(id)); return s; }
+
+    if (K === 'goal') { const g = V.goals.find(q => q.id === id); if (!g) return null; s.title = g.name || L('目标','Goal'); s.goal = g; del(g.onDel); return s; }
+
+    if (K === 'lump') { const p = V.lumpPools.find(q => q.id === id), i = S.incomes.find(q => q.id === id); if (!p || !i) return null; s.title = i.name || T.mLump; tall(); s.lump = Object.assign({}, p, { yr:i.rep === 'yr', yrSw:sw(i.rep === 'yr') }); del(p.onDel); return s; }
+
+    if (K === 'rc') { s.title = L('对账','Reconcile'); tall(); const c = (V.rcDDiffStyle.match(/color:([^;]+)$/) || [])[1] || 'var(--tx)';
+      V.rcRecs.forEach(r => { const on = r.delL !== '×'; r.mDelL = on ? '✓' : '×'; r.mDelSt = on ? 'color:var(--red);font-weight:800;border:1px solid var(--red);border-radius:9px' : ''; });
+      s.rc = { diffSt:'color:' + c, saveCls:'m-btn pri' + (V.rcCanSave ? '' : ' off') }; return s; }
+
+    if (K === 'flt') { s.title = L('筛选','Filter'); const mk = r => ({ label:r.label, toggle:r.toggle, on:!!r.mark, sw:sw(!!r.mark) }), pj = (this.fltGet().out || {}).pj;
+      s.flt = [ { h:V.fltOutH, rows:V.fltOutOpts.map(mk) },
+        { h:V.fltPjH, rows:V.fltPjRow.concat(V.fltPendRow).map(mk), seg:V.fltPjOn ? V.fltPjOpts.map((r, i) => ({ label:r.label, pick:r.pick, cls:['reimb', 'non', 'all'][i] === pj ? 'on' : '' })) : null },
+        { h:V.fltInH, rows:V.fltInOpts.map(mk) } ]; return s; }
+
+    if (K === 'inv') { s.title = L('投资','Investments'); tall(); const cur = S.invTab || 'flow', dl = (key, fn) => { const on = S.mArm === key; return fn ? { del:arm(key, fn), delL:on ? '✓' : '×', delSt:on ? 'color:var(--red);font-weight:800' : 'color:var(--tx3)' } : {}; };
+      const rows = cur === 'flow' ? V.invFlow.map((x, i) => Object.assign({ a:x.src, b:x.date + ' · ' + x.kind, v:x.fAmt, st:x.amtStyle, v2:x.fAfter }, dl('w' + i, x.onDel)))
+        : cur === 'month' ? V.invMonths.map(x => ({ a:x.m, b:[x.fIn && x.fIn !== '—' ? V.invHd.in + ' ' + x.fIn : '', x.fOut && x.fOut !== '—' ? V.invHd.out + ' ' + x.fOut : ''].filter(Boolean).join(' · '), v:x.fNet, st:x.netStyle, v2:x.fEnd }))
+        : cur === 'env' ? V.invEnvs.map(x => ({ a:x.name, b:'', v:x.fAmt })) : V.mvList.map((x, i) => Object.assign({ a:x.date, b:x.fCost, v:x.fVal, v2:x.diff, st2:x.diffStyle }, dl('v' + i, x.onDel)));
+      s.inv = { mvCls:'m-btn' + (V.invFormMv ? ' on' : /--amber/.test(V.invMvBtnStyle) ? ' warn' : ''), wdCls:'m-btn' + (V.invFormWd ? ' on' : ''), tabs:V.invTabs.map((b, i) => ({ label:b.label, on:b.on, cls:['flow', 'month', 'env', 'mv'][i] === cur ? 'on' : '' })), rows:rows.slice(0, 120), none:rows.length ? '' : cur === 'mv' ? V.mvEmptyL : L('还没有投资记录','No investments yet') };
+      return s; }
+
+    if (K === 'ob') { s.title = T.obBtn; s.ob = true; return s; }
+    if (K === 'charts') { s.title = T.chartsLabel; tall(); s.charts = V.chartToggles.map(c => ({ name:c.name, toggle:c.toggle, on:!!c.mark, sw:sw(!!c.mark) })); return s; }
+    return null;
+  }
+}
+
+return Component;
+};
