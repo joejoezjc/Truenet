@@ -1,5 +1,5 @@
 /* 断网也能打开。V 和 FILES 由 build.py 填。页面总是先问网络，问不到才用存下来的；其他文件带着版本号，存下来的就能一直用 */
-const V = 'truenet-e117546a87', FILES = ["./", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "boot.js?v=e117546a87", "config.js?v=e117546a87", "gh.js?v=e117546a87", "lib/react.js?v=e117546a87", "lib/react-dom.js?v=e117546a87", "lib/pinyin-pro.js?v=e117546a87", "fx-copy.js?v=e117546a87", "app.js?v=e117546a87", "support.js?v=e117546a87"];
+const V = 'truenet-a0833d2611', FILES = ["./", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "boot.js?v=a0833d2611", "config.js?v=a0833d2611", "gh.js?v=a0833d2611", "lib/react.js?v=a0833d2611", "lib/react-dom.js?v=a0833d2611", "lib/pinyin-pro.js?v=a0833d2611", "fx-copy.js?v=a0833d2611", "app.js?v=a0833d2611", "support.js?v=a0833d2611"];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(u => new Request(u, { cache:'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k.indexOf('truenet-') === 0).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

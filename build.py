@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""由 src/ 生成 docs/（GitHub Pages 直接用 docs/）。用法：python3 build.py"""
-import re, os, json, shutil, hashlib
+"""由 src/ 生成 docs/（GitHub Pages 直接用 docs/）。用法：python3 build.py
+同时生成 Claude 工作台那一份：python3 build.py <账本文件夹> <输出.html>。它是一个文件，带着账本的副本，只能放在仓库外面"""
+import re, os, sys, json, time, base64, shutil, hashlib
 R = os.path.dirname(os.path.abspath(__file__)); S, D = os.path.join(R, 'src'), os.path.join(R, 'docs')
 rd = lambda *p: open(os.path.join(*p), encoding='utf-8').read()
 def wr(p, t):
@@ -90,3 +91,25 @@ wr('manifest.webmanifest', json.dumps({'name': 'Truenet', 'short_name': 'Truenet
    'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, ensure_ascii=False, indent=1) + '\n')
 wr('.nojekyll', '')
 print('v', v, {f: os.path.getsize(os.path.join(D, f)) for f in ['index.html', 'app.js', 'gh.js', 'sw.js']})
+
+# ---- Claude 工作台：同一份源码做成一个文件，账本拷一份放进去，下载下来直接能打开 ----
+if len(sys.argv) == 3:
+    led, out = sys.argv[1], os.path.abspath(sys.argv[2]); assert not out.startswith(R + os.sep), '里面有真实账本，不能放在公开仓库里'
+    copy = {'at': int(time.time() * 1000), 'docs': [{'id': f[:-5], 'data': json.loads(rd(led, f))} for f in sorted(os.listdir(led)) if f.endswith('.json')]}
+    icon = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(S, 'icons', 'icon-192.png'), 'rb').read()).decode()
+    start = """{
+  const c = window.__tnCopy = JSON.parse(document.getElementById('tn-copy').textContent);
+  /* 工作台每次更新都从新的副本开始，上一份在这个浏览器里留下的清掉；下载下来的文件各存各的，不动 */
+  if (location.protocol !== 'file:') try { Object.keys(localStorage).forEach(k => { if (/^(fp_planner_v2|truenet_cloud_meta|truenet_bak_queue)_/.test(k) && !k.endsWith('_' + c.at)) localStorage.removeItem(k); }); } catch (e) {}
+  /* 外面的查看器会改 data-theme，这里跟着 App 自己的外观走 */
+  new MutationObserver(() => { if (window.__tnApp) window.__tnApp.applyTheme(); }).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+}"""
+    parts = [start] + [rd(D, f) for f in JS if f not in ('config.js', 'gh.js')]
+    for t in parts: assert '</script' not in t.lower() and '<!--' not in t
+    html = ('<!DOCTYPE html>\n<html lang="zh-CN" data-theme="dark">\n<head>\n<meta charset="utf-8">\n<title>Truenet</title>\n'
+        '<meta name="claude:search" content="Truenet is a personal budgeting and expense tracker built around take-home pay: a dashboard with balances and charts, paychecks and US take-home pay, monthly envelopes, fixed costs and projects, and a ledger. Dark by default with a light theme, in Chinese and English, with a phone layout and a desktop layout. Also known as a budget planner, money tracker or ledger app.">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0d1524">\n<meta name="format-detection" content="telephone=no">\n<link rel="icon" href="' + icon + '">\n'
+        + head[head.index('<style>'):] + '</head>\n<body>\n' + body.replace('icons/icon-192.png', icon)
+        + '<script type="application/json" id="tn-copy">' + json.dumps(copy, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c') + '</script>\n'
+        + ''.join('<script>\n' + t.strip('\n') + '\n</script>\n' for t in parts) + '</body>\n</html>\n')
+    os.makedirs(os.path.dirname(out), exist_ok=True); open(out, 'w', encoding='utf-8').write(html); print('工作台', out, len(html.encode()))

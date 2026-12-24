@@ -2,7 +2,9 @@
    界面模板在 index.html 里，由 support.js 渲染。这个文件是 build.py 从 src/Truenet.dc.html 生成的，不要直接改。 */
 window.__dcPre = function (DCLogic, StreamableLogic, React) {
 class Component extends DCLogic {
-  K = 'fp_planner_v2';
+  /* 带账本副本的那一份（Claude 工作台、下载下来的文件）各存各的，不和别的版本混在一起 */
+  TAIL = window.__tnCopy ? '_' + window.__tnCopy.at : '';
+  K = 'fp_planner_v2' + this.TAIL;
   C = { FED:[[12400,.10],[38000,.12],[55300,.22],[96075,.24],[54450,.32],[384375,.35],[Infinity,.37]],
         FED_SD:16100, SS:184500, L401:24500, LHSA:4400, LHSA_FAM:8750, LFSA:3400, LFSA_DC:5000 };
   STATES = [
@@ -404,13 +406,13 @@ class Component extends DCLogic {
   makeT(E){ const o = {}; for (const k in this.STR) o[k] = this.STR[k][E ? 1 : 0]; return o; }
   CAT = { spend:'var(--violet)', save:'var(--cyan)', invest:'var(--green)' };
   ACCT_KINDS = [
-    { id:'t401', zh:'401(k) 自缴', en:'401(k) employee' },
-    { id:'roth', zh:'Roth 401(k)', en:'Roth 401(k)' },
-    { id:'match', zh:'雇主 match', en:'Employer match' },
-    { id:'hsa', zh:'HSA 自缴', en:'HSA employee' },
-    { id:'hsaEr', zh:'HSA 雇主缴存', en:'HSA employer' },
-    { id:'ira', zh:'IRA / Roth IRA', en:'IRA / Roth IRA' },
-    { id:'espp', zh:'ESPP 买入', en:'ESPP purchase' } ];
+    { id:'t401', zh:'401(k) 自缴', en:'401(k) employee', g:'401(k)', c:'var(--violet)' },
+    { id:'roth', zh:'Roth 401(k)', en:'Roth 401(k)', g:'401(k)', c:'var(--violet)' },
+    { id:'match', zh:'雇主 match', en:'Employer match', g:'401(k)', c:'var(--violet)' },
+    { id:'hsa', zh:'HSA 自缴', en:'HSA employee', g:'HSA', c:'var(--amber)' },
+    { id:'hsaEr', zh:'HSA 雇主缴存', en:'HSA employer', g:'HSA', c:'var(--amber)' },
+    { id:'ira', zh:'IRA / Roth IRA', en:'IRA / Roth IRA', g:'IRA', c:'var(--pink)' },
+    { id:'espp', zh:'ESPP 买入', en:'ESPP purchase', g:'ESPP', c:'var(--green)' } ];
   /* 只在当前设备、当前这次打开有效的界面状态：不存盘、不导出 */
   UIK = ['io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
     'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','mToast','mLed','mPl','mOpen','mQ','mArm'];
@@ -1652,9 +1654,9 @@ const inSel = e => {
       : L('点格子看某天 · 颜色越亮花得越多','Click a cell for that day · brighter = more spent');
     const heatNote = L('近 ','Last ') + HW + L(' 周 · 合计 ',' weeks · total ') + F(heatTot) + L(' · 日均 ',' · daily avg ') + F(heatTot / (HW * 7));
 
-    const CK = ['sk','wf','tmP','tmA','bal','trend','cum','pb','pace','span','tax','stack','vs','sr','dow','heat','wi','k401','br','imp'];
-    const CN = E ? ['Money flow (Sankey)','Waterfall','Plan treemap','Actual treemap','Balance','Income vs spending','Cumulative savings','Spending vs plan','Pace this month','Plan over a span','Tax breakdown','By category','Plan vs actual','Savings rate','By weekday','Heatmap','Raise sensitivity','401(k) rate','Bracket ladder','Impulse spending']
-      : ['资金流向（桑基）','收支瀑布','规划去向（树图）','实际去向（树图）','余额走势','月度收支趋势','累计储蓄 / 投资','本月支出 vs 规划','月内消费速度','跨期规划','税负拆解','分类支出趋势','规划 vs 实际','储蓄率趋势','消费的星期分布','消费热力图','涨薪敏感度','401(k) 供款率','联邦税档阶梯','非理性消费'];
+    const CK = ['sk','wf','acct','tmP','tmA','bal','trend','cum','pb','pace','span','tax','stack','vs','sr','dow','heat','wi','k401','br','imp'];
+    const CN = E ? ['Money flow (Sankey)','Waterfall','Accounts treemap','Plan treemap','Actual treemap','Balance','Income vs spending','Cumulative savings','Spending vs plan','Pace this month','Plan over a span','Tax breakdown','By category','Plan vs actual','Savings rate','By weekday','Heatmap','Raise sensitivity','401(k) rate','Bracket ladder','Impulse spending']
+      : ['资金流向（桑基）','收支瀑布','账户构成（树图）','规划去向（树图）','实际去向（树图）','余额走势','月度收支趋势','累计储蓄 / 投资','本月支出 vs 规划','月内消费速度','跨期规划','税负拆解','分类支出趋势','规划 vs 实际','储蓄率趋势','消费的星期分布','消费热力图','涨薪敏感度','401(k) 供款率','联邦税档阶梯','非理性消费'];
     const CHARTS = CK.map((k, ci) => [k, CN[ci]]);
     const dashOn = S.dashOn || {}, isOn = k => dashOn[k] !== false;
     const chartToggles = CHARTS.map(c => ({ name:c[1], mark:isOn(c[0]) ? '✓' : '',
@@ -2059,12 +2061,13 @@ const inSel = e => {
     /* 树图样式：平铺色块（不画分组框），同一类挨在一起、同色系按金额由深到浅；分类放在上方图例里。
        文字大小跟着色块大小走（cqw = 容器宽度的百分比），大块大字、小块只写名字、太小就只留悬停提示 */
     const TMW = mb ? 400 : 1000, TMH = mb ? 440 : 312;   /* 和容器 16:5 一致：仪表盘常见宽度下高度约 420px，和最早的观感一样，但色块不再被压扁 */
-    const tmPos = r => 'left:' + (r.x / TMW * 100).toFixed(3) + '%;top:' + (r.y / TMH * 100).toFixed(3) + '%;width:' + (Math.max(0, r.w) / TMW * 100).toFixed(3) + '%;height:' + (Math.max(0, r.h) / TMH * 100).toFixed(3) + '%';
-    const tmBuild = groups => {
+    const tmPos = (r, W, H) => 'left:' + (r.x / W * 100).toFixed(3) + '%;top:' + (r.y / H * 100).toFixed(3) + '%;width:' + (Math.max(0, r.w) / W * 100).toFixed(3) + '%;height:' + (Math.max(0, r.h) / H * 100).toFixed(3) + '%';
+    const tmCard = 'background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px', tmArea = 'position:relative;width:100%;container-type:inline-size;aspect-ratio:';
+    const tmBuild = (groups, W = TMW, H = TMH, fmt = nK) => {
       const gs = groups.filter(g => g.v > 0.5).map(g => Object.assign({}, g, { items:g.items.filter(i => i.v > 0.5).map(i => Object.assign({}, i)) })).sort((a, b) => b.v - a.v);
-      const tot = gs.reduce((a, g) => a + g.v, 0) || 1, cells = [];
-      const legend = gs.map(g => ({ name:g.name, color:g.color, fV:nK(g.v), pct:(g.v / tot * 100).toFixed(0) + '%' }));
-      sqz(gs, 0, 0, TMW, TMH).forEach(g => { const r = g.r, G = 3;
+      const tot = gs.reduce((a, g) => a + g.v, 0) || 1, cells = [], pd = mb ? 1 : 1000 / W;
+      const legend = gs.map(g => ({ name:g.name, color:g.color, fV:fmt(g.v), pct:(g.v / tot * 100).toFixed(0) + '%' }));
+      sqz(gs, 0, 0, W, H).forEach(g => { const r = g.r, G = 3;
         const its = g.items.sort((a, b) => b.v - a.v), nI = its.length;
         its.forEach((it, rank) => { it.mix = Math.round(84 - 32 * (nI > 1 ? rank / (nI - 1) : 0)); });
         sqz(its, r.x + G, r.y + G, r.w - 2 * G, r.h - 2 * G).forEach(it => { const q = it.r, P = 2;
@@ -2075,21 +2078,21 @@ const inSel = e => {
           const estW = Array.from(String(it.name || '')).reduce((a, ch) => a + (/[⺀-鿿＀-￯]/.test(ch) ? 1 : 0.58), 0) * fs;
           const needTip = !showN || !showV || estW > (q.w - 2 * P - 24) * (twoLine ? 2 : 1) * 0.97;
           const cx = q.x + q.w / 2, topRow = q.y < 50;
-          cells.push({ box:'position:absolute;' + tmPos({ x:q.x + P, y:q.y + P, w:q.w - 2 * P, h:q.h - 2 * P }),
+          cells.push({ box:'position:absolute;' + tmPos({ x:q.x + P, y:q.y + P, w:q.w - 2 * P, h:q.h - 2 * P }, W, H),
             tip:needTip, tipName:it.name, tipGroup:g.name, tipAmt:F(it.v), tipPct:pcS + '%',
             tipStyle:'position:absolute;z-index:31;pointer-events:none;min-width:150px;max-width:260px;padding:9px 11px;border-radius:9px;background:var(--card2, var(--card));border:1px solid var(--lineH);box-shadow:0 10px 28px rgba(0,0,0,.35);'
               + (topRow ? 'top:calc(100% + 6px);' : 'bottom:calc(100% + 6px);')
-              + (cx < 140 ? 'left:0;' : cx > TMW - 140 ? 'right:0;' : 'left:50%;transform:translateX(-50%);'),
+              + (cx < 140 ? 'left:0;' : cx > W - 140 ? 'right:0;' : 'left:50%;transform:translateX(-50%);'),
             style:'position:absolute;inset:0'
               + ';border-radius:' + (q.w > 30 && q.h > 30 ? 8 : 4) + 'px;overflow:hidden;box-sizing:border-box;cursor:default;display:flex;flex-direction:column;gap:2px'
-              + ';padding:' + (showN ? 'clamp(5px,0.9cqw,13px) clamp(7px,1.1cqw,15px)' : '0')
+              + ';padding:' + (showN ? 'clamp(5px,' + (0.9 * pd).toFixed(2) + 'cqw,13px) clamp(7px,' + (1.1 * pd).toFixed(2) + 'cqw,15px)' : '0')
               + ';background:color-mix(in srgb, ' + g.color + ' ' + it.mix + '%, var(--card));color:var(--tx)',
-            nameStyle:'font-size:clamp(11px,' + (fs * 100 / TMW).toFixed(2) + 'cqw,21px);font-weight:700;line-height:1.2;overflow:hidden;'
+            nameStyle:'font-size:clamp(11px,' + (fs * 100 / W).toFixed(2) + 'cqw,21px);font-weight:700;line-height:1.2;overflow:hidden;'
               + (twoLine ? 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word' : 'white-space:nowrap;text-overflow:ellipsis'),
-            valStyle:'font-size:clamp(10px,' + (fs * 72 / TMW).toFixed(2) + 'cqw,15px);font-weight:500;opacity:.78;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums',
-            name:showN ? it.name : '', val:showV ? nK(it.v) + ' · ' + pcS + '%' : '',
+            valStyle:'font-size:clamp(10px,' + (fs * 72 / W).toFixed(2) + 'cqw,15px);font-weight:500;opacity:.78;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums',
+            name:showN ? it.name : '', val:showV ? fmt(it.v) + ' · ' + pcS + '%' : '',
             title:g.name + ' › ' + it.name + ' · ' + F(it.v) + ' · ' + pcS + '%' }); }); });
-      return { legend, cells, empty:!cells.length, tot }; };
+      return { legend, cells, empty:!cells.length, tot, card:'grid-column:1 / -1;' + tmCard, area:tmArea + (mb ? '10 / 11' : '16 / 5') }; };
     const tmCards = [];
     if (isOn('tmP')){ const G = {};
       yrItems.forEach(i => { const k = i.cat || '—'; const g = G[k] || (G[k] = { name:k, color:i.color, v:0, items:[] }); g.v += i.y; g.items.push({ name:i.name, v:i.y }); });
@@ -2175,6 +2178,9 @@ const inSel = e => {
     const acctYTD = acctList.filter(a => a.date.slice(0, 4) === S.month.slice(0, 4)).reduce((s2, a) => s2 + n(a.amount), 0);
     let bL = obL, bI = obI, bS = obS;
     let acctTot = 0;
+    /* 「账户构成」这张图：账户 → 来源，和 bS 同时累加，合计永远等于仪表盘上的「账户」 */
+    const acG = {}, acAdd = (g, name, color, item, v) => { const o = acG[g] || (acG[g] = { name, color, v:0, by:{} }); o.v += v; o.by[item] = (o.by[item] || 0) + v; };
+    if (obS) acAdd('ob', L('起始余额','Opening'), 'var(--tx2)', L('起始余额','Opening'), obS);
     const invEv = [];
     /* 投资/储蓄归属按信封名跨月合并：任何月份里同名信封标为投资，所有月份的这类记账都算本金 */
     const catByName = {}, catById = {};
@@ -2193,10 +2199,10 @@ const inSel = e => {
       const spend = es.reduce((a, e) => a + n(e.amount), 0);
       const invOut = es.filter(e => inv[e.env]).reduce((a, e) => { invEv.push({ d:e.date, v:n(e.amount), k:'in', src:nameById[e.env] || '' }); return a + n(e.amount); }, 0);
       const wdOut = WD.filter(w => w.date.slice(0, 7) === m && (!cut || w.date >= cut)).reduce((a, w) => { invEv.push({ d:w.date, v:-n(w.amount), k:'wd', id:w.id }); return a + n(w.amount); }, 0);
-      const savOut = es.filter(e => svm[e.env]).reduce((a, e) => a + n(e.amount), 0);
+      const savOut = es.filter(e => svm[e.env]).reduce((a, e) => { acAdd('save', L('储蓄','Savings'), this.CAT.save, nameById[e.env] || L('储蓄','Savings'), n(e.amount)); return a + n(e.amount); }, 0);
       const income = (S.pays || []).filter(q => (q.date || '').slice(0, 7) === m && (!cut || (q.date || '') >= cut)).reduce((a, q) => a + n(q.amount), 0);
       const acctIn = acctList.filter(a => (a.date || '').slice(0, 7) === m && (!cut || (a.date || '') >= cut))
-        .reduce((s2, a) => s2 + n(a.amount), 0);
+        .reduce((s2, a) => { const k = this.ACCT_KINDS.find(x => x.id === (a.kind || 't401')) || this.ACCT_KINDS[0]; acAdd(k.g, k.g, k.c, E ? k.en : k.zh, n(a.amount)); return s2 + n(a.amount); }, 0);
       acctTot += acctIn;
       bL += income - spend + wdOut;
       bI += invOut - wdOut;
@@ -2218,6 +2224,11 @@ const inSel = e => {
     const rcAdjAt = D => RC.reduce((a, r, i) => a + (r.date <= D ? rcCor[i] : 0), 0);
     balRows.forEach(row => { row.bookLiquid = row.liquid; row.liquid += rcAdjAt(row.m + '-31'); });
     const balNow = balRows.length ? balRows[balRows.length - 1] : { liquid:obL + rcAdjAt('9999-12-31'), bookLiquid:obL, invest:obI, save:obS };
+    /* 账户构成：半宽，正好和左边的瀑布图一样高 */
+    if (isOn('acct')){ const AW = mb ? 400 : 500, AH = mb ? 240 : 228;
+      const b = tmBuild(Object.keys(acG).map(k => ({ name:acG[k].name, color:acG[k].color, v:acG[k].v, items:Object.keys(acG[k].by).map(nm => ({ name:nm, v:acG[k].by[nm] })) })), AW, AH, F);
+      tmCards.unshift(Object.assign(b, { k:'acct', title:L('账户构成 · 矩形树图','Accounts · Treemap'), note:L('合计 ','total ') + F(balNow.save || 0), emptyL:L('还没有账户记录','Nothing in accounts yet'),
+        card:'display:flex;flex-direction:column;scroll-margin-top:calc(env(safe-area-inset-top) + 72px);' + tmCard, area:b.empty ? 'display:none' : 'flex:1 1 auto;' + tmArea + AW + ' / ' + AH })); }
     /* 流动余额按当前筛选：真实余额 − (不筛选净额 − 筛选后净额)，区间 = 起算日 ~ 本月 */
     const balFltCnt = (FO.fix ? 1 : 0) + (FO.pj ? 1 : 0) + Object.keys(FI).filter(k => FI[k]).length;
     const inBal = d => !!d && (!obDay || d >= obDay) && d.slice(0, 7) <= nowM;
@@ -2370,13 +2381,13 @@ const inSel = e => {
       : L('还没标记过 · 在流水里点 ※ 标记一笔','Nothing flagged yet · click ※ on an entry in the ledger');
 
 
-    const cloudShort = { wait:T.cWait, ok:T.cOk, save:T.cSave, offline:T.cOff, none:T.cNone, err:T.cErr }[S.cloud] || '', cloudBad = ['offline','none','err'].indexOf(S.cloud) >= 0;
+    const cloudSt = { wait:T.cWait, ok:T.cOk, save:T.cSave, offline:T.cOff, none:T.cNone, err:T.cErr }[S.cloud] || '', cpD = window.__tnCopy && new Date(window.__tnCopy.at), cloudShort = cpD ? L('副本 ','Copy ') + (cpD.getMonth() + 1) + '/' + cpD.getDate() + ' ' + cpD.toTimeString().slice(0, 5) : cloudSt, cloudBad = !cpD && ['offline','none','err'].indexOf(S.cloud) >= 0;
     return {
       isD:!mb, appName:(window.__tnWeb && S.appName) || 'Truenet', nameFix:!window.__tnWeb, nameBtn:!!window.__tnWeb && !S.nameEd, nameEd:!!window.__tnWeb && !!S.nameEd, nameDraft:S.nameDraft || '',
       nameGo:() => this.nameGo(), onName:e => this.setState({ nameDraft:e.target.value }), nameOk:() => this.nameSet(true),
       nameKey:e => { if ((e.nativeEvent || {}).isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); this.nameSet(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.nameSet(false); } },
-      cloudOn:!!window.__tnWeb, cloudOff:!window.__tnWeb, cloudShort, cloudBad, cloudNow:() => this.cloudNow(),
-      cloudAtL:S.cloudAt ? T.cLast + ' ' + new Date(S.cloudAt).toTimeString().slice(0, 5) : '', syncTitleL:window.__tnWeb ? T.cloudL : T.syncTitle, vbL:mb ? '0 0 360 200' : '0 0 480 200', vbX:mb ? '354' : '474', tmAR:mb ? '10 / 11' : '16 / 5',
+      cloudOn:!!window.__tnWeb, cloudOff:!window.__tnWeb, cloudLive:!window.__tnCopy, hasKey:!!window.TruenetKey, cloudShort, cloudBad, cloudNow:() => this.cloudNow(),
+      cloudAtL:S.cloudAt && !cpD ? T.cLast + ' ' + new Date(S.cloudAt).toTimeString().slice(0, 5) : '', syncTitleL:window.__tnWeb ? T.cloudL : T.syncTitle, vbL:mb ? '0 0 360 200' : '0 0 480 200', vbX:mb ? '354' : '474',
       $x:{ F, L, E, envName, envColor, canon, rawOpts, rawOptsAll, monthEntries, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged,
         bud:{ net:M.netM, fixed:M.fixedM, spend:spendM, save:saveM, invest:investM, rem } },
       fBalLiquid:F(balNow.liquid), balFltOn:balFltCnt > 0, balFltL:L('按当前筛选','With filter'),
@@ -2436,6 +2447,10 @@ const inSel = e => {
         };
       })(),
       fBalLiqF:(balLiqF < 0 ? '−' : '') + F(Math.abs(balLiqF)), balLiqFStyle:'color:' + (balLiqF < 0 ? 'var(--red)' : 'var(--tx)'),
+      goAcct:() => { const go = () => setTimeout(() => { const el = document.querySelector('[data-ch=acct]'); if (!el) return;
+          el.scrollIntoView({ behavior:'smooth', block:mb ? 'start' : 'center' });
+          try { el.animate([{ borderColor:'var(--cyan)' }, { borderColor:'var(--cyan)', offset:.65 }, { borderColor:'var(--line)' }], { duration:2000 }); } catch (err) {} }, 60);
+        if (isOn('acct')) go(); else this.setState(s => ({ dashOn:Object.assign({}, s.dashOn, { acct:true }) }), go); },
       balFltRows, fBalSave:F(balNow.save || 0), fBalInvest:F(balInvShown),
       fBalTotal:F(balNow.liquid + (balNow.save || 0) + balInvShown),
       balInvL:hasMv ? L('投资市值','Market value') : L('总投资额','Total invested'),
@@ -3601,6 +3616,7 @@ const inSel = e => {
   /* 导出成文件：手机走系统的分享面板（存到「文件」或发出去），电脑直接下载 */
   async ioSave(){
     const filename = 'truenet-data.json', data = this.state.ioText || '';
+    if (this._dl) { try { await this._dl.save({ filename, data }); } catch (e) { if ((e || {}).code !== 'declined') this.setState({ ioErr:this.makeT(this.state.lang === 'en').ioDlErr }); } return; }
     if (this.state.mob && navigator.canShare) { try { const f = new File([data], filename, { type:'application/json' }); if (navigator.canShare({ files:[f] })) { await navigator.share({ files:[f] }); return; } } catch (e) { if ((e || {}).name === 'AbortError') return; } }
     const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type:'application/json' })); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
@@ -4178,7 +4194,7 @@ const inSel = e => {
      - 本机另存一份 meta（每条路径的指纹和时间），用来认出本机改了什么
      - 月份、页签、外观、语言、展开收起这些跟着设备走，不同步
      ===================================================================== */
-  CMK = 'truenet_cloud_meta';
+  CMK = 'truenet_cloud_meta' + this.TAIL;
   CL = { entries:'e', pays:'p', accts:'a', projects:'j', goals:'g', mv:'m', invWd:'w', recons:'r', incomes:'i', fxCustom:'c' };
   CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','treatyId','treatyAmt','customRate','customSd','cur','appName'];
   CP = ['fixed','plans','lumps'];
@@ -4245,10 +4261,14 @@ const inSel = e => {
     window.__tnApp = this;
     this.cBoot(); this.cMetaSave(); this.bakInit(); this.cSet('wait');
     this._cOn = () => { if (this._cready) this.cFlushSoon(50); }; window.addEventListener('online', this._cOn);
-    const C = window.claude; if (!C || !C.use) return this.cSet('none');
-    /* 页面更新到新版本时会重新载入，正在输入的那几样带过去 */
-    if (C.hot) { try { const K = ['mTab','mAmt','mDate','mImp']; C.hot.snapshot(() => K.reduce((o, k) => { if (this.state[k] != null) o[k] = this.state[k]; return o; }, {})); if (C.hot.ready) C.hot.ready(d => { if (d && this.state.mob) this.setState(K.reduce((o, k) => { if (d[k] != null) o[k] = d[k]; return o; }, {})); }); } catch (err) {} }
-    C.use('downloads').then(d => { this._dl = d; if (d) this.setState({ canDl:true }); }).catch(() => {});
+    const C = window.claude, Q = window.__tnCopy; if (!Q && (!C || !C.use)) return this.cSet('none');
+    if (C && C.use) {
+      /* 页面更新到新版本时会重新载入，正在输入的那几样带过去 */
+      if (C.hot) { try { const K = ['mTab','mAmt','mDate','mImp']; C.hot.snapshot(() => K.reduce((o, k) => { if (this.state[k] != null) o[k] = this.state[k]; return o; }, {})); if (C.hot.ready) C.hot.ready(d => { if (d && this.state.mob) this.setState(K.reduce((o, k) => { if (d[k] != null) o[k] = d[k]; return o; }, {})); }); } catch (err) {} }
+      C.use('downloads').then(d => { this._dl = d; if (d) this.setState({ canDl:true }); }).catch(() => {});
+    }
+    /* 副本不连云端：账本就用拷进来的那份；从文件打开的停在拷贝那天的月份 */
+    if (Q) { this._cq = Q.docs; if (this.state.firstRun && location.protocol === 'file:') await new Promise(ok => this.setState({ month:this.ym(new Date(Q.at)) }, ok)); return this.cMerge(); }
     let db = null, id = null;
     try { const r = await Promise.all([C.use('db'), C.use('user')]); db = r[0]; id = r[1] ? await r[1].id() : null; } catch (err) {}
     if (!db || !id) return this.cSet('none');
@@ -4343,7 +4363,7 @@ const inSel = e => {
      - 只有两个文件，都是新的盖掉旧的，不会越存越多：backup/week.json 每周一份，没有改动就不重复存；backup/before.json 是清空、导入、恢复之前的那一份
      - 格式和「导出」一样，直接拿来导入也行；backup/index.json 记着两份各是什么时候存的
      ===================================================================== */
-  BQK = 'truenet_bak_queue';
+  BQK = 'truenet_bak_queue' + this.TAIL;
   bakWait(p){ return Promise.race([p, new Promise((_, no) => setTimeout(() => no({ code:'unavailable' }), 60000))]); }
   /* 内容指纹：直接用云同步给每条路径算好的那份 */
   bakSig(){ this.cStamp(); const h = this._cm.h; return this.cHash(Object.keys(h).sort().map(p => p + h[p]).join()); }

@@ -11,6 +11,17 @@
 2. 生成：`python3 build.py`
 3. 测试：`NODE_PATH=$(npm root -g) node test/sync.js <种子文件夹>`，种子是几份编出来的 `ledger` 文件，不进仓库。改了界面再看一眼手机宽度（440）和电脑宽度（1440）
 4. 提交并推到 `main`，一两分钟后生效。开着的 App 回到前台时会自己换成新版
+5. **每次更新，网页版和 Claude 工作台一起更新，两边保持一致。** 步骤见下面
+
+## Claude 工作台
+
+Claude 里名叫 Truenet 的网页（artifact），和网页版同一份源码，带一份账本的副本，右上角写着是什么时候拷的。用来在对话旁边看效果，也用来下载留作历史版本（⋯ → Export → HTML，双击就能打开，账本在里面）。它不连云端，在里面改的不会回到网页版，下次更新时整个换掉。
+
+1. 把 `truenet-data` 拉到最新，再生成：`python3 build.py <truenet-data/ledger> <仓库外面>/index.html`
+2. 核对两边数字一样：`NODE_PATH=$(npm root -g) node test/bench.js <truenet-data/ledger> <那个 index.html>`
+3. 发布到那个网页，只有 `index.html` 一个文件，旧文件全部换掉，不改标题和图标。地址写在 `truenet-data` 的 README 里
+
+这个文件里有真实账本：不能放进这个公开仓库，那个网页也不要分享给别人
 
 ## 注意
 
