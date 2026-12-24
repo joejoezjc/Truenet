@@ -1,7 +1,7 @@
 {
  "name": "Truenet",
  "short_name": "Truenet",
- "id": "./",
+ "id": "/Truenet/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

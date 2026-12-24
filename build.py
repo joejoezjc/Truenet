@@ -86,7 +86,7 @@ wr('index.html', '<!DOCTYPE html>\n<html lang="zh-CN" data-theme="dark">\n<head>
    + ''.join('<script defer src="' + q(f) + '"></script>\n' for f in JS[1:]) + '</head>\n<body>\n' + body + '</body>\n</html>\n')
 wr('version.json', json.dumps({'v': v}) + '\n')
 wr('sw.js', rd(S, 'sw.js').replace("'__V__'", "'truenet-" + v + "'").replace('__FILES__', json.dumps(['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'] + [q(f) for f in JS])))
-wr('manifest.webmanifest', json.dumps({'name': 'Truenet', 'short_name': 'Truenet', 'id': './', 'start_url': './', 'scope': './', 'display': 'standalone', 'lang': 'zh-CN', 'background_color': '#0d1524', 'theme_color': '#0d1524',
+wr('manifest.webmanifest', json.dumps({'name': 'Truenet', 'short_name': 'Truenet', 'id': '/Truenet/', 'start_url': './', 'scope': './', 'display': 'standalone', 'lang': 'zh-CN', 'background_color': '#0d1524', 'theme_color': '#0d1524',
    'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, ensure_ascii=False, indent=1) + '\n')
 wr('.nojekyll', '')
 print('v', v, {f: os.path.getsize(os.path.join(D, f)) for f in ['index.html', 'app.js', 'gh.js', 'sw.js']})
