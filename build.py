@@ -32,11 +32,14 @@ app = '''/* Truenet 的全部逻辑：数据、计算、各页的展示和操作
 window.__dcPre = function (DCLogic, StreamableLogic, React) {
 ''' + logic.strip('\n') + '\n\nreturn Component;\n};\n'
 
+# 图标的网址带上内容的指纹，换了图标才会变，不会拿到存下来的旧图
+ih = hashlib.sha256(b''.join(open(os.path.join(S, 'icons', f), 'rb').read() for f in sorted(os.listdir(os.path.join(S, 'icons'))))).hexdigest()[:8]
+ico = lambda f: 'icons/' + f + '?i=' + ih
 JS = ['boot.js', 'config.js', 'gh.js', 'lib/react.js', 'lib/react-dom.js', 'lib/pinyin-pro.js', 'fx-copy.js', 'app.js', 'support.js']
 for f in JS:
     if f == 'app.js': wr(f, app)
     elif f == 'support.js': wr(f, sup)
-    else: wr(f, rd(S, f))
+    else: wr(f, rd(S, f).replace('__ICON__', ico('icon-228.png')))
 shutil.copytree(os.path.join(S, 'icons'), os.path.join(D, 'icons'))
 SPLASH = [(440, 956, 3), (402, 874, 3), (430, 932, 3), (393, 852, 3), (390, 844, 3), (375, 812, 3)]
 head = '''<meta charset="utf-8">
@@ -52,9 +55,9 @@ head = '''<meta charset="utf-8">
 <meta name="apple-mobile-web-app-title" content="Truenet">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-''' + ''.join(f'<link rel="apple-touch-startup-image" href="icons/start-{w}x{h}.png" media="(device-width:{w}px) and (device-height:{h}px) and (-webkit-device-pixel-ratio:{d}) and (orientation:portrait)">\n' for w, h, d in SPLASH) + '''<style>
+<link rel="icon" href="''' + ico('icon-192.png') + '''">
+<link rel="apple-touch-icon" href="''' + ico('icon-512.png') + '''">
+''' + ''.join(f'<link rel="apple-touch-startup-image" href="{ico(f"start-{w}x{h}.png")}" media="(device-width:{w}px) and (device-height:{h}px) and (-webkit-device-pixel-ratio:{d}) and (orientation:portrait)">\n' for w, h, d in SPLASH) + '''<style>
 html,body{margin:0;height:100%;background:#0d1524}
 html[data-theme=light],html[data-theme=light] body{background:#f5f7fa}
 x-dc{display:none!important}
@@ -81,21 +84,20 @@ html[data-theme=light] #tn-splash{background:#f5f7fa;color:#152238}
 </style>
 '''
 body = '''<div id="tn-edge"></div>
-<div id="tn-splash"><img src="icons/icon-192.png" alt="" width="76" height="76"><span>Truenet</span></div>
+<div id="tn-splash"><img src="''' + ico('icon-228.png') + '''" alt="" width="76" height="76"><span>Truenet</span></div>
 ''' + tpl + '\n<script type="text/x-dc" data-dc-script' + props + '>/* 逻辑在 app.js */</script>\n'
 
 # ---- 版本号：任何一个文件变了就变 ----
 hx = hashlib.sha256((head + body).encode())
 for f in JS: hx.update(rd(D, f).encode())
-for f in sorted(os.listdir(os.path.join(S, 'icons'))): hx.update(open(os.path.join(S, 'icons', f), 'rb').read())
 hx.update(rd(S, 'sw.js').encode()); v = hx.hexdigest()[:10]
 q = lambda f: f + '?v=' + v
 wr('index.html', '<!DOCTYPE html>\n<html lang="zh-CN" data-theme="dark">\n<head>\n' + head + '<meta name="tn-version" content="' + v + '">\n<script src="' + q('boot.js') + '"></script>\n'
    + ''.join('<script defer src="' + q(f) + '"></script>\n' for f in JS[1:]) + '</head>\n<body>\n' + body + '</body>\n</html>\n')
 wr('version.json', json.dumps({'v': v}) + '\n')
-wr('sw.js', rd(S, 'sw.js').replace("'__V__'", "'truenet-" + v + "'").replace('__FILES__', json.dumps(['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'] + [q(f) for f in JS])))
+wr('sw.js', rd(S, 'sw.js').replace("'__V__'", "'truenet-" + v + "'").replace('__FILES__', json.dumps(['./', 'manifest.webmanifest', ico('icon-192.png'), ico('icon-228.png')] + [q(f) for f in JS])))
 wr('manifest.webmanifest', json.dumps({'name': 'Truenet', 'short_name': 'Truenet', 'id': '/Truenet/', 'start_url': './', 'scope': './', 'display': 'standalone', 'lang': 'zh-CN', 'background_color': '#0d1524', 'theme_color': '#0d1524',
-   'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, ensure_ascii=False, indent=1) + '\n')
+   'icons': [{'src': ico('icon-192.png'), 'sizes': '192x192', 'type': 'image/png'}, {'src': ico('icon-512.png'), 'sizes': '512x512', 'type': 'image/png'}, {'src': ico('icon-512.png'), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, ensure_ascii=False, indent=1) + '\n')
 wr('.nojekyll', '')
 print('v', v, {f: os.path.getsize(os.path.join(D, f)) for f in ['index.html', 'app.js', 'gh.js', 'sw.js']})
 
@@ -103,7 +105,7 @@ print('v', v, {f: os.path.getsize(os.path.join(D, f)) for f in ['index.html', 'a
 if len(sys.argv) == 3:
     led, out = sys.argv[1], os.path.abspath(sys.argv[2]); assert not out.startswith(R + os.sep), '里面有真实账本，不能放在公开仓库里'
     copy = {'at': int(time.time() * 1000), 'docs': [{'id': f[:-5], 'data': json.loads(rd(led, f))} for f in sorted(os.listdir(led)) if f.endswith('.json')]}
-    icon = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(S, 'icons', 'icon-192.png'), 'rb').read()).decode()
+    b64 = lambda f: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(S, 'icons', f), 'rb').read()).decode()
     start = """{
   const c = window.__tnCopy = JSON.parse(document.getElementById('tn-copy').textContent);
   /* 工作台每次更新都从新的副本开始，上一份在这个浏览器里留下的清掉；下载下来的文件各存各的，不动 */
@@ -115,8 +117,8 @@ if len(sys.argv) == 3:
     for t in parts: assert '</script' not in t.lower() and '<!--' not in t
     html = ('<!DOCTYPE html>\n<html lang="zh-CN" data-theme="dark">\n<head>\n<meta charset="utf-8">\n<title>Truenet</title>\n'
         '<meta name="claude:search" content="Truenet is a personal budgeting and expense tracker built around take-home pay: a dashboard with balances and charts, paychecks and US take-home pay, monthly envelopes, fixed costs and projects, and a ledger. Dark by default with a light theme, in Chinese and English, with a phone layout and a desktop layout. Also known as a budget planner, money tracker or ledger app.">\n'
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0d1524">\n<meta name="format-detection" content="telephone=no">\n<link rel="icon" href="' + icon + '">\n'
-        + head[head.index('<style>'):] + '</head>\n<body>\n' + body.replace('icons/icon-192.png', icon)
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0d1524">\n<meta name="format-detection" content="telephone=no">\n<link rel="icon" href="' + b64('icon-192.png') + '">\n'
+        + head[head.index('<style>'):] + '</head>\n<body>\n' + body.replace(ico('icon-228.png'), b64('icon-228.png'))
         + '<script type="application/json" id="tn-copy">' + json.dumps(copy, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c') + '</script>\n'
         + ''.join('<script>\n' + t.strip('\n') + '\n</script>\n' for t in parts) + '</body>\n</html>\n')
     os.makedirs(os.path.dirname(out), exist_ok=True); open(out, 'w', encoding='utf-8').write(html); print('工作台', out, len(html.encode()))

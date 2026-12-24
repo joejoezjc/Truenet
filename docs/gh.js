@@ -94,7 +94,7 @@
     const mk = (t, p, kids) => { const x = document.createElement(t); Object.assign(x, p || {}); (kids || []).forEach(k => x.appendChild(k)); return x; };
     const inp = mk('input', { type:'password', name:'password', id:'tn-key-in', placeholder:L('GitHub 密钥', 'GitHub key'), autocomplete:'current-password', spellcheck:false }), go = mk('button', { type:'submit', className:'go', textContent:L('连接', 'Connect') }), er = mk('div', { className:'er', textContent:msg });
     inp.setAttribute('aria-label', inp.placeholder); er.setAttribute('role', 'alert');
-    el.appendChild(mk('div', { className:'in' }, [ mk('img', { src:'icons/icon-192.png', alt:'', width:72, height:72 }), mk('div', { className:'nm', textContent:'Truenet' }),
+    el.appendChild(mk('div', { className:'in' }, [ mk('img', { src:'icons/icon-228.png?i=11ef8aeb', alt:'', width:72, height:72 }), mk('div', { className:'nm', textContent:'Truenet' }),
       mk('input', { type:'text', name:'username', autocomplete:'username', value:C.owner, readOnly:true, tabIndex:-1, className:'us' }), inp, go,
       mk('a', { href:MAKE, target:'_blank', rel:'noopener', textContent:L('生成密钥', 'Make a key') }), er ].concat(free ? [ mk('button', { type:'button', className:'no', textContent:L('取消', 'Cancel'), onclick:() => el.remove() }) ] : [])));
     el.addEventListener('submit', async e => {

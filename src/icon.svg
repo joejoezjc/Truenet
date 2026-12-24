@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Truenet 的 T：横的一条半透明，是总收入；竖的一条实心，是真正到手 -->
+  <defs>
+    <linearGradient id="g" x1=".08" y1="0" x2=".92" y2="1"><stop offset="0" stop-color="#40dca6"/><stop offset=".5" stop-color="#14b38f"/><stop offset="1" stop-color="#05757a"/></linearGradient>
+    <radialGradient id="h" cx=".22" cy="-.05" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset="1" stop-color="#fff" stop-opacity=".52"/></linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#eafbf6"/></linearGradient>
+    <filter id="d" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="16" stdDeviation="22" flood-color="#034a4a" flood-opacity=".34"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#g)"/>
+  <rect width="1024" height="1024" fill="url(#h)"/>
+  <rect x="176" y="214" width="672" height="196" rx="98" fill="url(#b)"/>
+  <rect x="178" y="216" width="668" height="192" rx="96" fill="none" stroke="url(#e)" stroke-width="4"/>
+  <rect x="414" y="214" width="196" height="608" rx="98" fill="url(#s)" filter="url(#d)"/>
+</svg>
