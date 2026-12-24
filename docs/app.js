@@ -337,9 +337,9 @@ class Component extends DCLogic {
     tipColW:["拖动调整宽度 · 双击还原","Drag to resize · double-click to reset"], tipYear:["年份","Year"], tipMonth:["月份","Month"],
     tipSearch:["搜索","Search"], tipClear:["清空","Clear"], tipChgDate:["改日期","Change date"], tipBackTypes:["返回类型汇总","Back to types"],
     tipGroupBy:["分类方式","Group by"], noPayWin:["这段时间没有到账记录","No pay recorded in this window"], noRecWin:["这段时间还没有到账或记账","Nothing recorded in this window"],
-    balTitle:["余额","Balance"], balLiquid:["流动余额","Liquid"], balSave:["储蓄","Savings"], balInvest:["总投资额","Invested"], balTotal:["合计","Total"],
+    balTitle:["余额","Balance"], balLiquid:["流动余额","Liquid"], balSave:["账户","Accounts"], balInvest:["总投资额","Invested"], balTotal:["合计","Total"],
     obBtn:["起始余额","Starting balance"], obLiquidL:["起始流动余额","Starting liquid"],
-    obInvestL:["起始投资额","Starting invested"], obSaveL:["起始储蓄","Starting savings"], obFromL:["起算日期","Count from"],
+    obInvestL:["起始投资额","Starting invested"], obSaveL:["起始账户余额","Starting accounts"], obFromL:["起算日期","Count from"],
     secGoals:["目标","GOALS"], addGoalBtn:["＋ 新建目标","＋ New goal"],
     goalNamePh:["目标名称","Goal"], goalTargetPh:["目标金额","Target"],
     goalSavedL:["已攒","Saved"], goalBump:["＋ 记一笔","＋ Add"],
@@ -2196,11 +2196,11 @@ const inSel = e => {
       const savOut = es.filter(e => svm[e.env]).reduce((a, e) => a + n(e.amount), 0);
       const income = (S.pays || []).filter(q => (q.date || '').slice(0, 7) === m && (!cut || (q.date || '') >= cut)).reduce((a, q) => a + n(q.amount), 0);
       const acctIn = acctList.filter(a => (a.date || '').slice(0, 7) === m && (!cut || (a.date || '') >= cut))
-        .reduce((s2, a) => { invEv.push({ d:a.date, v:n(a.amount), k:'acct', src:a.note || a.name || L('账户入账','Deposit') }); return s2 + n(a.amount); }, 0);
+        .reduce((s2, a) => s2 + n(a.amount), 0);
       acctTot += acctIn;
       bL += income - spend + wdOut;
-      bI += invOut + acctIn - wdOut;
-      bS += savOut;
+      bI += invOut - wdOut;
+      bS += savOut + acctIn;   /* 账户 = 储蓄信封 + 进入账户（401(k)、HSA 等） */
       return { m, liquid:bL, invest:bI, save:bS };
     });
     /* ---------- 对账：用户输入某天核算后的真实流动余额 ----------
@@ -2242,7 +2242,7 @@ const inSel = e => {
     /* ---- 投资市值快照：成本自动算，市值手动记 ---- */
     const MV = (Array.isArray(S.mv) ? S.mv : []).filter(x => x && x.date)
       .slice().sort((a, b) => a.date < b.date ? -1 : 1);
-    /* 按天累计：起始投资额 + 截至该日的投资信封记账 + 账户入账 */
+    /* 按天累计：起始投资额 + 截至该日的投资信封记账 */
     const costAt = d => invEv.reduce((v, x) => (x.d || '') <= d ? v + x.v : v, obI);
     const mEnd = m => m + '-' + String(this.daysIn(m)).padStart(2, '0');
     const mvValsRaw = balRows.map(r => {
@@ -2263,7 +2263,7 @@ const inSel = e => {
     const invTab = S.invTab || 'flow', invForm = S.invForm || null;
     const evAsc = invEv.map((x, i) => Object.assign({ i }, x)).sort((a, b) => (a.d || '') < (b.d || '') ? -1 : (a.d || '') > (b.d || '') ? 1 : a.i - b.i);
     let runC = obI; evAsc.forEach(x => { runC += x.v; x.after = runC; });
-    const kindL = { in:L('投入','In'), acct:L('入账','Deposit'), wd:L('取出','Out') };
+    const kindL = { in:L('投入','In'), wd:L('取出','Out') };
     const invFlow = evAsc.slice().reverse().map(x => ({ date:(x.d || '').slice(2).replace(/-/g, '/'),
       kind:kindL[x.k], kindStyle:'color:' + (x.k === 'wd' ? 'var(--orange)' : 'var(--tx2)'),
       src:x.k === 'wd' ? L('回到流动余额','To liquid balance') : (x.src || '—'),
@@ -2312,7 +2312,7 @@ const inSel = e => {
     const balLabels = balRows.map(r => r.m.slice(2).replace('-', '/'));
     const bal = this.mkLine([
       { name:L('流动余额','Liquid balance'), color:'var(--blue)', vals:balRows.map(r => r.liquid), w:2.4, area:'rgba(90,162,255,.12)' },
-      { name:L('储蓄','Savings'), color:'var(--cyan)', vals:balRows.map(r => r.save), w:2 },
+      { name:L('账户','Accounts'), color:'var(--cyan)', vals:balRows.map(r => r.save), w:2 },
       { name:hasMv ? L('投入成本','Cost basis') : L('总投资额','Total invested'), color:'var(--green)',
         vals:balRows.map(r => r.invest), w:2, dash:hasMv ? '4 4' : null } ]
       .concat(hasMv ? [{ name:L('投资市值','Market value'), color:'var(--gold)', vals:mvValsRaw, w:2.4 }] : []), balLabels);
@@ -2499,8 +2499,7 @@ const inSel = e => {
       saveMv:() => this.addMv(),
       mvCostHint:L('当前本金 ','Principal now ') + F(costShown) + L(' · 填你账户里看到的总市值','  · enter the total value you see in your accounts'),
       mvCostBreak:L('成本构成：起始投资额 ','Cost = opening ') + F(obI)
-        + L(' ＋ 投资信封实记 ',' + invest envelopes ') + F(Math.max(0, costNow - obI - acctTot))
-        + (acctTot > 0.5 ? (L(' ＋ 真实入账记录 ',' + logged deposits ') + F(acctTot)) : ''),
+        + L(' ＋ 投资信封实记 ',' + invest envelopes ') + F(Math.max(0, costNow - obI)),
       mvList:MV.slice().reverse().map(x => ({ date:x.date.replace(/-/g, '/'), fVal:F(n(x.value)),
         fCost:L('本金 ','cost ') + F(costAt(x.date)),
         diff:(() => { const c = costAt(x.date); const g = n(x.value) - c;

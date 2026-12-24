@@ -1,6 +1,6 @@
 // GitHub 的替身：内存里放一个仓库，支持这里用到的几个接口；每台「设备」是一个独立的浏览器环境
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const ROOT = path.join(__dirname, '../docs'), API = 'https://api.github.com/repos/joejoezjc/truenet-data';
+const ROOT = process.env.TN_DOCS || path.join(__dirname, '../docs'), API = 'https://api.github.com/repos/joejoezjc/truenet-data';
 const T = { html:'text/html; charset=utf-8', js:'text/javascript; charset=utf-8', json:'application/json', png:'image/png', webmanifest:'application/manifest+json' };
 const blobs = new Map(), files = new Map(), commits = []; const keys = { good:'rw', ro:'r' };
 const sha = t => crypto.createHash('sha1').update('blob ' + Buffer.byteLength(t) + '\0').update(t).digest('hex');
