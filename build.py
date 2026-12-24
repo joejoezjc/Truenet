@@ -14,6 +14,13 @@ dc = rd(S, 'Truenet.dc.html')
 kebab = lambda n: re.sub(r'([A-Z])', lambda m: '-' + m.group(1).lower(), n)
 tpl = dc[dc.index('<x-dc>'):dc.index('</x-dc>') + 7]
 m = re.search(r'<script type="text/x-dc" data-dc-script([^>]*)>(.*)</script>', dc, re.S); props, logic = m.group(1), m.group(2)
+# 分币种显示时图表一次只画一个币种：图表区用到的值都要登记在 CVX 里
+i = tpl.index('<div class="tn-charts"'); d = 0
+for t in re.finditer(r'<(/?)div\b', tpl[i:]):
+    d += -1 if t.group(1) else 1
+    if not d: break
+blk = tpl[i:i + t.end()]; seen = {re.match(r'[\w$]*', h).group() for h in re.findall(r'\{\{\s*([^}]*)', blk)} - set(re.findall(r'\bas="(\w+)"', blk)) - {'', 't', 'true', 'false', 'vbL', 'vbX'}
+cvx = set(re.search(r"  CVX = '([^']*)'", logic).group(1).split()); miss = sorted(k for k in seen - cvx if not re.match(r'show[A-Z]|on[A-Z]|spanFrom$|spanTo$|spanOpts$', k)); assert not miss, ('这些图表的值没登记在 CVX 里', miss)
 tpl, n = re.subn(r'\s*<script src="[^"]*"></script>', '', tpl); assert n == 2, n
 # 浏览器读 HTML 时会把属性名变小写、把 select 里不认识的标签丢掉，先换个写法，support.js 会换回来
 tpl = re.sub(r'(?<=\s)([a-z]+[A-Z][A-Za-z]*)(?==)', lambda m: 'sc-camel-' + kebab(m.group(1)), tpl)

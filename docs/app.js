@@ -357,7 +357,6 @@ class Component extends DCLogic {
     fxCmTitle:["自定义文案","Custom lines"], fxCmSub:["加入后会和内置文案一起随机出现。选「所有语气」则任何语气下都可能出现。","Your lines join the built-in ones at random. \"All tones\" means it can appear in any tone."],
     fxCmEvL:["事件","Event"], fxCmToneL:["语气","Tone"], fxCmTextL:["文案","Line"], fxCmTextPh:["写一句…按回车添加","Write a line… Enter to add"],
     fxCmAdd:["添加","Add"], fxCmPreview:["预览","Preview"], fxCmEmptyL:["还没有自定义文案","No custom lines yet"], fxCmMine:["我的文案","My lines"],
-    curL:["显示货币","Display currency"],
     syncBtn:["同步","Sync"], syncTitle:["文件同步","File sync"],
     syncDesc:["数据读写到你自己的一个 JSON 文件。把它放进 iCloud / Dropbox / OneDrive 的同步目录，改动自动写回，打开自动读取。","Your data is read and written to a JSON file you own. Keep it in an iCloud / Dropbox / OneDrive folder and changes sync themselves."],
     syncPickNew:["新建同步文件","Create a file"], syncPickOpen:["选择已有文件","Open existing"],
@@ -388,7 +387,7 @@ class Component extends DCLogic {
     createGlBtn:["创建目标","Create goal"],
     fTargetL:["目标金额","Target amount"], fDueL:["截止日期","Target date"],
     /* 云同步、导入导出 */
-    cloudL:["同步与备份","Sync & backup"], bakL:["备份","Backup"], bakGo:["恢复","Restore"], bakSure:["确认恢复","Confirm"], bakIng:["恢复中","Restoring"], bakDone:["已恢复到 ","Restored to "], bakWeek:["每周","Weekly"], bakWipe:["清空前","Before reset"], bakImp:["导入前","Before import"], bakRes:["恢复前","Before restore"], bakErr:["没能恢复，检查网络后再试一次。","Could not restore. Check your connection and try again."], rename:["重命名","Rename"], keyNew:["更换密钥","Change key"], cWait:["连接中","Connecting"], cOk:["已同步","Synced"], cSave:["同步中","Syncing"], cOff:["离线 · 已存本机","Offline · saved here"], cNone:["未连接 · 只存在本机","Not connected · this device only"], cErr:["同步失败","Sync failed"],
+    cloudL:["同步与备份","Sync & backup"], bakL:["备份","Backup"], bakGo:["恢复","Restore"], bakSure:["确认恢复","Confirm"], bakIng:["恢复中","Restoring"], bakDone:["已恢复到 ","Restored to "], bakWeek:["每周","Weekly"], bakWipe:["清空前","Before reset"], bakImp:["导入前","Before import"], bakRes:["恢复前","Before restore"], bakErr:["没能恢复，检查网络后再试一次。","Could not restore. Check your connection and try again."], rename:["重命名","Rename"], curSw:["切换币种","Switch currency"], keyNew:["更换密钥","Change key"], cWait:["连接中","Connecting"], cOk:["已同步","Synced"], cSave:["同步中","Syncing"], cOff:["离线 · 已存本机","Offline · saved here"], cNone:["未连接 · 只存在本机","Not connected · this device only"], cErr:["同步失败","Sync failed"],
     cNow:["立即同步","Sync now"], cLast:["上次同步","Last synced"], ioPick:["选择文件","Choose file"], ioCopy:["复制","Copy"], ioCopied:["已复制","Copied"], ioDl:["下载","Download"], ioDlErr:["没能保存文件，可以用「复制」。","Could not save the file — use Copy instead."],
     /* 手机版 */
     mDate:["日期","Date"], mPrev:["上个月","Previous month"], mNext:["下个月","Next month"], mMore:["更多","More"], mAllCats:["全部","All"], mNote:["备注","Note"],
@@ -414,7 +413,7 @@ class Component extends DCLogic {
     { id:'ira', zh:'IRA / Roth IRA', en:'IRA / Roth IRA', g:'IRA', c:'var(--pink)' },
     { id:'espp', zh:'ESPP 买入', en:'ESPP purchase', g:'ESPP', c:'var(--green)' } ];
   /* 只在当前设备、当前这次打开有效的界面状态：不存盘、不导出 */
-  UIK = ['io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
+  UIK = ['cvOpen','cvP','qCur','swOpen','swDraft','swArm','io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
     'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','mToast','mLed','mPl','mOpen','mQ','mArm'];
   state = Object.assign(this.load(), { mob:this.isMob() });
 
@@ -667,14 +666,116 @@ class Component extends DCLogic {
 
   /* ---------- helpers ---------- */
   n(v){ const f = parseFloat(v); return isFinite(f) ? f : 0; }
-  CURS = [['USD','$'],['EUR','€'],['GBP','£'],['JPY','¥'],['CNY','CN¥'],['CAD','C$'],['AUD','A$'],['CHF','CHF '],['HKD','HK$'],['SGD','S$'],['NZD','NZ$'],['SEK','kr '],['KRW','₩'],['INR','₹'],['TWD','NT$']];
-  sym(){ const c = (this.CURS.find(x => x[0] === this.state.cur) || this.CURS[0]); return c[1]; }
-  fmt(v){ const y = this.sym(); const a = Math.abs(v);
-    const cents = Math.abs(a - Math.round(a)) > 0.004;
-    return (v < 0 ? '-' : '') + y + (cents
-      ? a.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 })
-      : Math.round(a).toLocaleString('en-US')); }
-  fmtK(v){ const a = Math.abs(v); const k = a >= 1000 ? (a / 1000).toFixed(a >= 10000 ? 0 : 1) + 'k' : Math.round(a); return (v < 0 ? '-' : '') + this.sym() + k; }
+  /* ---------- 币种 ----------
+     每一笔的币种记在它自己的 cur 里：没写 = 美元，'CNY' = 人民币。
+     怎么看由 cvM 决定：split 分币种（默认）、one 只看 cvC、sum 全部折成 cvC；汇率 fxr = 1 美元等于多少人民币，留空就是还没填。
+     计算那一大段不用管币种：renderVals 先按看法把账本换成一份「看到的账本」（cvBook）再算，分币种就是美元算一遍、人民币算一遍，再合成一份（cvMix）。
+     「看到的账本」只能读。要显示、要编辑某一笔原来的金额用 og(r)；写回去都按 id 找原来那笔 */
+  SY = { USD:'$', CNY:'¥' };
+  CVL = ['entries','pays','accts','invWd','mv','recons'];
+  sym(){ return this._cv ? this._cv.s : '$'; }
+  fC(v, y){ const a = Math.abs(v), cents = Math.abs(a - Math.round(a)) > 0.004;
+    return (v < 0 ? '-' : '') + y + (cents ? a.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }) : Math.round(a).toLocaleString('en-US')); }
+  fmt(v){ const c = this._cv; return c ? this.fC(v * c.k, c.s) : this.fC(v, '$'); }
+  fmtK(v){ const c = this._cv; if (c) v *= c.k; const a = Math.abs(v), k = a >= 1000 ? (a / 1000).toFixed(a >= 10000 ? 0 : 1) + 'k' : Math.round(a); return (v < 0 ? '-' : '') + this.sym() + k; }
+  curOf(r){ return r && r.cur === 'CNY' ? 'CNY' : 'USD'; }
+  og(r){ return r && r._o || r; }
+  /* 单独一笔：按它自己的币种和原来的金额显示 */
+  cs(r){ return this.SY[this.curOf(this.og(r))]; }
+  fR(r, k){ const o = this.og(r); return this.fC(this.n(o[k || 'amount']), this.cs(o)); }
+  /* 排序、比大小用：都折成美元，没填汇率就按 7 估 */
+  av(r){ const o = this.og(r), v = this.n(o.amount); return o.cur === 'CNY' ? v / (this.n((this._R || this.state).fxr) || 7) : v; }
+  /* 在原来的账本上算（一笔借款还剩多少之类，和怎么看无关） */
+  onReal(f){ const v = this.state; if (this._R) this.state = this._R; try { return f(); } finally { this.state = v; } }
+  curFlip(list, id){ this.setState(s => { let c = 'USD'; const rows = (s[list] || []).map(r => { if (r.id !== id) return r; const o = Object.assign({}, r); if (o.cur === 'CNY') delete o.cur; else { o.cur = 'CNY'; c = 'CNY'; } return o; });
+    return Object.assign({ [list]:rows }, this.cvSee(s, c)); }); }
+  /* 只看一种币种时记了另一种：换回分币种，免得刚记的那笔看不见 */
+  cvSee(s, c){ return s.cvM === 'one' && (s.cvC === 'CNY' ? 'CNY' : 'USD') !== c ? { cvM:'split' } : {}; }
+  /* 新的一笔默认什么币种：只看一种时就是它，否则跟同类里最后加的那笔 */
+  curNew(s, list){ return s.cvM === 'one' ? (s.cvC === 'CNY' ? 'CNY' : 'USD') : this.curOf((s[list] || []).slice(-1)[0]); }
+  withCur(r, c){ if (c === 'CNY') r.cur = 'CNY'; return r; }
+  cvHas(S){
+    const K = this.CVL.concat('swaps', 'openBal'), c = this._cvH; if (c && K.every(k => c.s[k] === S[k])) return c.v;
+    const v = this.CVL.some(l => (S[l] || []).some(r => r && r.cur === 'CNY')) || (S.swaps || []).length > 0 || Object.values((S.openBal || {}).cny || {}).some(x => this.n(x) !== 0);
+    this._cvH = { s:Object.assign({}, ...K.map(k => ({ [k]:S[k] }))), v }; return v;
+  }
+  /* 当前怎么看。选了合并但还没填汇率：先照分币种显示 */
+  cvGet(S){
+    const r = Math.max(0, this.n(S.fxr)), m0 = S.cvM === 'one' || S.cvM === 'sum' ? S.cvM : 'split', m = m0 === 'sum' && !r ? 'split' : m0, has = this.cvHas(S);
+    const X = (m === 'split' ? has && S.cvB : S.cvC) === 'CNY' ? 'CNY' : 'USD';
+    return { m, m0, X, r, has, on:has || (m !== 'split' && X === 'CNY') };
+  }
+  /* 看到的账本。split / one 用 X 这个币种算，sum 一律折成美元算（税和规划都是美元），显示时再乘汇率 */
+  cvBook(S, m, X, r){
+    const K = this.CVL.concat('swaps', 'openBal', 'projects', 'incomes', 'fixed', 'plans', 'lumps', 'goals', 'hist', 'planFix', 'planFixBy'), tag = m === 'sum' ? 'sum' + r : m + X;
+    const M = this._cvM = this._cvM || {}, old = M[tag]; if (old && K.every(k => old.s[k] === S[k])) return Object.assign({}, S, old.b);
+    const n = v => this.n(v), sum = m === 'sum', cv = (v, c) => sum ? (c === 'CNY' ? n(v) / r : n(v)) : c === X ? n(v) : 0, foreign = r0 => sum ? r0.cur === 'CNY' : this.curOf(r0) !== X;
+    const F = { entries:['amount'], pays:['amount','off'], accts:['amount'], invWd:['amount'], mv:['value'], recons:['real','shown'] }, b = {};
+    /* 记录：只看一种时去掉别的币种；分币种时留着但算 0，两份结果的行就对得上。只在各自面板里列的（市值、取出、对账）总是去掉 */
+    this.CVL.forEach(l => { const L = Array.isArray(S[l]) ? S[l] : []; if (!L.some(x => x && foreign(x))) return;
+      b[l] = !sum && (m === 'one' || l === 'invWd' || l === 'mv' || l === 'recons') ? L.filter(x => x && !foreign(x))
+        : L.map(x => { if (!x || !foreign(x)) return x; const o = Object.assign({}, x, { _o:x }); F[l].forEach(k => { if (x[k] !== undefined && x[k] !== '') o[k] = cv(x[k], this.curOf(x)); }); return o; }); });
+    b.swaps = (S.swaps || []).filter(w => w && w.date).map(w => Object.assign({}, w, { net:cv(w.into, w.from === 'CNY' ? 'USD' : 'CNY') - cv(w.out, w.from) }));
+    const ob = S.openBal || {}, oc = ob.cny || {}, ok = ['liquid','save','invest'];
+    if (sum) b.openBal = Object.assign({}, ob, ...ok.map(k => ({ [k]:n(ob[k]) + n(oc[k]) / r }))); else if (X === 'CNY') b.openBal = Object.assign({ asOf:ob.asOf }, oc);
+    if (sum) { const v = this.cvMv(S, r); if (v) b.mv = v; }
+    /* 规划、税、目标都是美元；项目里关联的到账按那笔到账的币种 */
+    const cn = {}; (S.pays || []).forEach(q => { if (q && q.cur === 'CNY') cn[q.id] = 1; }); const z = !sum && X === 'CNY', Z = (o, ks) => { const c = Object.assign({}, o, { _o:o }); ks.forEach(k => { if (c[k] !== undefined && c[k] !== '') c[k] = 0; }); return c; };
+    const link = (o, id) => { const c = cn[id] ? 'CNY' : 'USD'; return (sum ? c === 'CNY' : c !== X) ? Object.assign({}, o, { amt:o.amt === '' || o.amt == null ? o.amt : cv(o.amt, c), _o:o }) : o; };
+    if (z || Object.keys(cn).length) b.projects = (S.projects || []).map(p => Object.assign(z ? Z(p, ['budget']) : Object.assign({}, p, { _o:p }), z && p.subs ? { subs:p.subs.map(x => Z(x, ['amount'])) } : {}, p.reims ? { reims:p.reims.map(o => link(o, o.payId)) } : {}, p.offs ? { offs:p.offs.map(o => link(o, o.loanId)) } : {}));
+    if (z) {
+      const pl = x => ({ fixed:(x.fixed || []).map(o => Z(o, ['amount','total'])), plans:(x.plans || []).map(o => Z(o, ['amount'])), lumps:(x.lumps || []).map(o => Z(o, ['amount'])) });
+      Object.assign(b, pl(S), { incomes:(S.incomes || []).map(o => Z(o, ['amount','rate'])), goals:(S.goals || []).map(o => Z(o, ['target','saved'])), planFix:S.planFix == null ? S.planFix : 0, planFixBy:Object.assign({}, ...Object.keys(S.planFixBy || {}).map(k => ({ [k]:0 }))),
+        hist:Object.assign({}, ...Object.keys(S.hist || {}).map(k => ({ [k]:S.hist[k] ? Object.assign({}, S.hist[k], pl(S.hist[k])) : S.hist[k] }))) });
+    }
+    if (Object.keys(M).length > 8) Object.keys(M).forEach(k => delete M[k]);   /* 改汇率时每个数都会留一份，别越攒越多 */
+    M[tag] = { s:Object.assign({}, ...K.map(k => ({ [k]:S[k] }))), b }; return Object.assign({}, S, b);
+  }
+  /* 合并时的投资市值：两种币种各有各的市值记录，每个时点把另一边当时的市值（没记过就用投入成本）也加上 */
+  cvMv(S, r){
+    const n = v => this.n(v), mv = (S.mv || []).filter(x => x && x.date); if (!mv.length) return null;
+    const inv = this.invSet(), ob = S.openBal || {}, from = ob.asOf || '', B = { USD:{ o:n(ob.invest) }, CNY:{ o:n((ob.cny || {}).invest) } };
+    ['USD','CNY'].forEach(c => { B[c].f = (S.entries || []).filter(e => inv[e.env] && this.curOf(e) === c && (e.date || '') >= from).map(e => [e.date, n(e.amount)]).concat((S.invWd || []).filter(w => w && w.date && this.curOf(w) === c && w.date >= from).map(w => [w.date, -n(w.amount)])); B[c].m = mv.filter(x => this.curOf(x) === c).sort((p, q) => p.date < q.date ? -1 : 1); });
+    if (!B.CNY.o && !B.CNY.f.length && !B.CNY.m.length) return null;
+    const cost = (c, d) => B[c].f.reduce((t, x) => x[0] <= d ? t + x[1] : t, B[c].o), at = (c, d) => { const k = B[c].m.filter(x => x.date <= d).pop(); return k ? n(k.value) + cost(c, d) - cost(c, k.date) : cost(c, d); };
+    return Array.from(new Set(mv.map(x => x.date))).sort().map(d => ({ id:'cv' + d, date:d, value:at('USD', d) + at('CNY', d) / r }));
+  }
+  cvRun(R, m, X, r, slot){
+    this._R = R; this.state = this.cvBook(R, m, X, r); this._cv = { s:this.SY[X], k:m === 'sum' && X === 'CNY' ? r : 1, X, sum:m === 'sum' };
+    try { return this.pageVals(slot); } finally { this.state = R; this._cv = this._R = null; }
+  }
+  /* 图表一次只画一个币种：这些名字照基准那份，不合成。图表区用到的值都要在这里，build.py 会检查 */
+  CVX = 'bal brDetail brNote brRows cum dashPaceTitle dowNote dowRows fActual fPaceTarget fPlanTotal heatDetail heatLabels heatNote heatRows impCols impNote kCols kLegend kNote kRows noVsRows pace paceNote sk skEmpty spanChartNote spanCols spanLegend sr stackCols stackLegend stackNote taxBar taxRows tmCards trend axMonGrid axMonBars axMonLeg axMonChart useDetail useFill usePaceMark usePct useStyle vsNote vsRows wf wi wiMax wiNote wiOn wiRows wiVal'.split(' ').reduce((o, k) => { o[k] = 1; return o; }, {});
+  MT = /[−+-]?[$¥][\d,]+(?:\.\d+)?k?/g;
+  /* 同一处文字在两个币种下的样子合成一处：一边是 0 就用另一边，两边都有就都写 */
+  cvMixS(a, b, flip, ca, cb){
+    const A = a.match(this.MT), B = b.match(this.MT); if (!B) return a; const z = t => !/[1-9]/.test(t); if (B.every(z)) return a; if (!A) return a; if (A.every(z)) return b;
+    const j = (x, y) => flip ? y + ' · ' + x : x + ' · ' + y; if (A.length > 1 && B.length === 1 && B[0] === b && a.indexOf(A[0]) === 0) return (z(A[0]) ? b : j(A[0], b)) + a.slice(A[0].length);
+    const g = t => t.replace(this.MT, '\u0000'); if (A.length !== B.length || g(a) !== g(b)) return a;
+    if (A.length === 1 && A[0] === a) { const h = React.createElement, [u, c] = flip ? [b, a] : [a, b];
+      const [cu, cc] = ca === cb ? [] : flip ? [cb, ca] : [ca, cb]; return h('span', { style:{ display:'inline-block', verticalAlign:'top', textAlign:'inherit', color:cu } }, u, h('span', { style:{ display:'block', fontSize:'max(.56em, 12px)', lineHeight:1.35, opacity:cc ? 1 : .88, color:cc } }, c)); }
+    let i = 0; return a.replace(this.MT, t => { const x = B[i++]; return z(x) ? t : z(t) ? x : j(t, x); });
+  }
+  /* 这个数用的颜色写在哪个样式里：fAxAvg → axAvgStyle，行里的 v / val / amt → 同一行的 style 之类 */
+  cvCol(o, k){ const q = k[0] === 'f' && k[1] ? k[1].toLowerCase() + k.slice(2) : k, t = [q + 'Style', k + 'Style', q.replace(/X$/, 'StyleX'), k + 'St', k + 'st'].concat(/^(v|val|amt|sum|n)$/.test(k) ? ['vStyle','style','st'] : []).find(x => typeof o[x] === 'string'), m = t && /(?:^|;)\s*color:([^;]+)/.exec(o[t]); return m ? m[1] : undefined; }
+  cvMix(a, b, flip, top){
+    if (a === b || b == null) return a;
+    const ta = typeof a; if (ta !== typeof b) return a;
+    if (ta === 'string') return this.cvMixS(a, b, flip);
+    if (ta !== 'object' || a === null) return a;
+    if (Array.isArray(a)) {
+      if (!Array.isArray(b) || (!a.length && !b.length)) return a;
+      const row = x => x && typeof x === 'object' && !x.$$typeof && !Array.isArray(x), key = a.concat(b).every(row) ? ['id','rk','k','key','rid','name','label','n','l','d'].find(k => { const u = L => { const t = {}; return L.every(x => { const v = x[k]; if ((typeof v !== 'string' && typeof v !== 'number') || v === '' || t[v]) return false; return (t[v] = 1); }); }; return u(a) && u(b); }) : null;
+      if (key) { const m = new Map(b.map(x => [x[key], x])), out = a.map(x => { const y = m.get(x[key]); if (!y) return x; m.delete(x[key]); return this.cvMix(x, y, flip); }); return out.concat(Array.from(m.values())); }
+      return a.length === b.length ? a.map((x, i) => this.cvMix(x, b[i], flip)) : a;
+    }
+    if (a.$$typeof || b.$$typeof || Object.getPrototypeOf(a) !== Object.prototype) return a;
+    const o = Object.assign({}, a);
+    for (const k in a) { if (top && (this.CVX[k] || k === 't' || k === '$x')) continue; const x = a[k], y = b[k]; if (x === y || y === undefined) continue;
+      if (/^(rem|remLabel|fRem|remStyle|remSt)$/.test(k)) { o[k] = flip ? y : x; continue; }   /* 额度都是美元，剩多少只有美元那份有意义 */
+      o[k] = typeof x === 'boolean' && typeof y === 'boolean' ? (/^(no|none|empty)|Empty$|None$/.test(k) ? x && y : /^(has|show)|Has[A-Z]/.test(k) ? x || y : x) : typeof x === 'string' && typeof y === 'string' ? this.cvMixS(x, y, flip, this.cvCol(a, k), this.cvCol(b, k)) : this.cvMix(x, y, flip); }
+    return o;
+  }
   PLANL = { fixed:1, plans:1, lumps:1 };
   upd(list, id, key, v){ this.setState(s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return o; }); }
   mergeEnv(from, to){
@@ -809,7 +910,7 @@ class Component extends DCLogic {
     const st = this.STATES.find(x => x.id === S.stateId) || this.STATES[0];
     const stat = this.STATUSES.find(x => x.id === S.statusId) || this.STATUSES[0];
     const tr = this.TREATIES.find(x => x.id === S.treatyId) || this.TREATIES[0];
-    const p = S.pretax;
+    const c0 = this._cv, p = c0 && c0.X === 'CNY' && !c0.sum ? Object.assign({}, S.pretax, { hsa:0, hsaEr:0, fsa:0, fsaDep:0, prem:0 }, (S.pretax || {}).mode === 'amt' ? { t401:0, roth:0 } : {}) : S.pretax;
     const isNetLump = i => i.payout === 'lump' && i.basis === 'net';
     const netLumpTotal = S.incomes.filter(isNetLump).reduce((a, i) => a + this.incAmt(i), 0);
     const gross = S.incomes.filter(i => !isNetLump(i)).reduce((a, i) => a + this.incAmt(i), 0);
@@ -937,15 +1038,69 @@ class Component extends DCLogic {
   }
 
   renderVals(){
+    /* 对账、投资、起始余额这几个面板一次只看一个币种：用那个币种单独算的那份 */
+    const R = this.state, c = this.cvGet(R), Ps = this.cvPanels(R, c);
+    if (!c.on && !Ps.some(p => p.X === 'CNY')) return Object.assign(this.pageVals('a'), this.cvVals(R, c));
+    const two = c.m === 'split' && c.has, Y = c.X === 'USD' ? 'CNY' : 'USD', done = {}, get = X => done[X] || (done[X] = this.cvRun(R, 'split', X, c.r, X));
+    if (two) get(Y); Ps.forEach(p => get(p.X));
+    const main = c.m === 'split' ? get(c.X) : this.cvRun(R, c.m, c.X, c.r, 'a'), V = Object.assign({}, two ? this.cvMix(main, get(Y), c.X === 'CNY', true) : main);
+    Ps.forEach(p => { const W = get(p.X); for (const k in W) if (p.re.test(k) && !p.no.test(k)) V[k] = W[k]; if (V.m && V.m.s && W.m && W.m.s && p.sheet) V.m = Object.assign({}, V.m, { s:W.m.s }); });
+    return Object.assign(V, this.cvVals(R, c));
+  }
+  cvPanels(S, c){
+    const top = S.mob ? ((S.mSheet || []).slice(-1)[0] || {}).k : '', out = [], add = (k, on, re, no) => { if (on && !(k === 'inv' && c.m === 'sum')) out.push({ k, X:this.cvPX(S, c, k), re, no, sheet:top === k }); };
+    add('rc', S.mob ? top === 'rc' : S.rcOpen, /^(rc[A-Z]|onRc|saveRc)/, /^rc(Open|Btn)/);
+    add('inv', S.mob ? top === 'inv' : S.mvOpen, /^(inv[A-Z]|mv[A-Z]|wd[A-Z]|on(Mv|Wd)|save(Mv|Wd)|noMvList)/, /^mv(Btn|Open|Gain|Stale)/);
+    add('ob', S.mob ? top === 'ob' : S.obOpen, /^(ob[A-Z]|onOb)/, /^ob(Open|Btn)/);
+    return out;
+  }
+  /* 面板现在是哪个币种 */
+  cvPX(S, c, k){ return (S.cvP || {})[k] || (c.m === 'sum' ? 'USD' : c.X); }
+  cvVals(S, c){
+    const E = S.lang === 'en', L = (a, b) => E ? b : a, m = c.m0, X = S.cvC === 'CNY' ? 'CNY' : 'USD', SY = this.SY;
+    const pick = (cvM, cvC) => () => { this.setState(Object.assign({ cvM, qCur:null, cvP:null }, cvC ? { cvC } : {})); if (cvM === 'sum' && !c.r) setTimeout(() => { const el = document.getElementById('tn-rate'); if (el) el.focus(); }, 60); };
+    const seg = on => on ? 'background:var(--blue);color:var(--inset2);border-color:var(--blue)' : 'color:var(--tx2)', two = k => ['USD','CNY'].map(x => ({ label:SY[x], on:m === k && X === x, cls:'m-chip' + (m === k && X === x ? ' on' : ''), style:seg(m === k && X === x), pick:pick(k, x) }));
+    const P = {}; ['rc','inv','ob'].forEach(k => { const x = this.cvPX(S, c, k); P[k] = { s:SY[x], tabs:['USD','CNY'].map(y => ({ label:SY[y], cls:x === y ? 'on' : '', style:x === y ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)', pick:() => this.setState(s => ({ cvP:Object.assign({}, s.cvP, { [k]:y }) })) })),
+      flip:() => this.setState(s => ({ cvP:Object.assign({}, s.cvP, { [k]:x === 'CNY' ? 'USD' : 'CNY' }) })) }; });
+    const q = S.qCur || this.curNew(S, 'entries');
+    return Object.assign({
+      cvBtn:m === 'one' ? SY[X] : m === 'sum' ? '≈' + SY[X] : '$¥', cvT:L('币种显示','Currency'), cvOpen:!!S.cvOpen, cvToggle:() => this.setState(s => ({ cvOpen:!s.cvOpen })), cvClose:() => this.setState({ cvOpen:false }),
+      cvNow:m === 'one' ? L('只看 ','Only ') + SY[X] : m === 'sum' ? L('合并成 ','All in ') + SY[X] : L('分币种','Separate'),
+      cvSplitL:L('分币种','Separate'), cvSplitOn:m === 'split', cvSplitCls:'m-chip' + (m === 'split' ? ' on' : ''), cvSplitStyle:seg(m === 'split'), cvSplit:pick('split'), cvOneL:L('只看','Only'), cvOne:two('one'), cvSumL:L('合并成','All in'), cvSum:two('sum'),
+      cvRateL:L('汇率','Rate'), cvRate:S.fxr == null ? '' : S.fxr, onCvRate:e => this.setState({ fxr:e.target.value }), cvRateStyle:m === 'sum' && !c.r ? 'border-color:var(--amber)' : '',
+      cvHas:c.has, cvInvTabs:c.has && c.m !== 'sum', cvTabsOn:c.m === 'split' && c.has, cvTabs:['USD','CNY'].map(x => ({ label:SY[x], cls:c.X === x ? 'on' : '', style:c.X === x ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)', pick:() => this.setState({ cvB:x }) })),
+      curSym:'$', cvP:P, qCs:SY[q], qCc:() => this.setState({ qCur:q === 'CNY' ? 'USD' : 'CNY' })
+    }, this.swVals(S, L));
+  }
+  /* ---------- 换汇 ----------
+     swaps 里每条：{ id, date, from:换出的币种, out:换出多少, into:换进多少, fee:手续费那笔记账的 id }。只在两种余额之间搬，不算收入也不算支出 */
+  swRate(from, out, into){ return out > 0 && into > 0 ? (from === 'CNY' ? out / into : into / out) : 0; }
+  swVals(S, L){
+    const n = v => this.n(v), D = S.swDraft || {}, Q = (S.swaps || []).filter(w => w && w.date), last = Q[Q.length - 1], from = D.from || (last ? last.from : 'CNY'), to = from === 'CNY' ? 'USD' : 'CNY', SY = this.SY, today = this.isoLocal(), date = D.date || today, fc = D.feeC || from;
+    const set = o => this.setState(s => ({ swDraft:Object.assign({}, s.swDraft, o) })), r = this.swRate(from, n(D.out), n(D.into)), ok = r > 0, rt = v => '1 $ = ' + (Math.round(v * 1e4) / 1e4).toFixed(4).replace(/0{1,2}$/, '') + ' ¥';
+    const save = () => { if (!ok) return; const w = { id:this.uid(), date, from, out:n(D.out), into:n(D.into) }, e = n(D.fee) > 0 ? this.withCur({ id:this.uid(), date, amount:n(D.fee), env:'other', note:L('汇款手续费','Transfer fee') }, fc) : null; if (e) w.fee = e.id;
+      this.setState(s => Object.assign({ swaps:(s.swaps || []).concat(w), swDraft:null, swArm:null }, e ? { entries:s.entries.concat(e) } : {}, s.cvM === 'one' ? { cvM:'split' } : {})); };
+    const key = e => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
+    return { swOpen:!!S.swOpen, swL:L('换汇','Exchange'), swBtnStyle:S.swOpen ? 'border:1px solid var(--blue);color:var(--blue);background:var(--sel)' : 'border:1px solid var(--line);color:var(--tx2)', toggleSw:() => this.setState(s => ({ swOpen:!s.swOpen, swDraft:null, swArm:null })),
+      swDate:date, onSwDate:e => set({ date:e.target.value }), swFs:SY[from], swTs:SY[to], swOut:D.out == null ? '' : D.out, swInto:D.into == null ? '' : D.into, onSwOut:e => set({ out:e.target.value }), onSwInto:e => set({ into:e.target.value }), swKey:key,
+      swFlip:() => set({ from:to, out:D.into, into:D.out }), swFee:D.fee == null ? '' : D.fee, onSwFee:e => set({ fee:e.target.value }), swFeeS:SY[fc], swFeeC:() => set({ feeC:fc === 'CNY' ? 'USD' : 'CNY' }), swRateL:ok ? rt(r) : '',
+      swDateL:L('日期','Date'), swOutL:L('换出','From'), swIntoL:L('换进','To'), swFeeL:L('汇款手续费','Transfer fee'), swSaveL:L('记录','Save'), swFlipL:L('换个方向','Swap direction'), swSaveStyle:ok ? 'background:var(--blue);color:var(--inset2);font-weight:700;border:1px solid var(--blue)' : 'border:1px solid var(--line);color:var(--tx4);cursor:not-allowed', swSaveCls:'m-btn' + (ok ? ' pri' : ''), saveSw:save,
+      swHas:Q.length > 0, swRows:Q.map((w, i) => ({ w, i })).sort((a, b) => a.w.date === b.w.date ? b.i - a.i : a.w.date < b.w.date ? 1 : -1).map(({ w }) => { const e = w.fee && (S.entries || []).find(x => x.id === w.fee), arm = S.swArm === w.id;
+        return { id:w.id, date:w.date.replace(/-/g, '/'), a:this.fC(n(w.out), SY[w.from === 'CNY' ? 'CNY' : 'USD']), b:this.fC(n(w.into), SY[w.from === 'CNY' ? 'USD' : 'CNY']), rate:rt(this.swRate(w.from, n(w.out), n(w.into))), fee:e ? L('手续费 ','fee ') + this.fR(e) : '',
+          delL:arm ? L('确认删除','Confirm') : '×', delM:arm ? '✓' : '×', delStyle:arm ? 'color:var(--red);border:1px solid var(--red);border-radius:6px;padding:1px 7px;font-size:11.5px' : 'color:var(--tx3);font-size:15px;padding:0 4px', delSt:arm ? 'color:var(--red);font-weight:800;border:1px solid var(--red);border-radius:9px' : '',
+          /* 手续费是跟着这次换汇记的，一起删 */
+          onDel:() => arm ? this.setState(s => ({ swaps:(s.swaps || []).filter(x => x.id !== w.id), entries:w.fee ? s.entries.filter(x => x.id !== w.fee) : s.entries, swArm:null })) : this.setState({ swArm:w.id }) }; }) };
+  }
+  pageVals(slot){
     /* 手机上按键盘、写备注时只有这几样在变，其余计算结果直接沿用，按键才跟手 */
-    const S = this.state, C = this._vc, L = { mAmt:1, qNote:1, mImp:1, mDate:1, mToast:1 };
+    const S = this.state, W = this._vc = this._vc || {}, C = W[slot], L = { mAmt:1, qNote:1, mImp:1, mDate:1, mToast:1 };
     const B = S.mob && C && Object.keys(S).length === Object.keys(C.S).length && Object.keys(S).every(k => L[k] || S[k] === C.S[k]) ? C.B : this.baseVals();
-    this._vc = S.mob ? { S, B } : null;
+    W[slot] = S.mob ? { S, B } : null;
     const V = Object.assign({}, B, { qNote:S.qNote || '' });
     return Object.assign(V, this.mobVals(V));
   }
   baseVals(){
-    const S = this.state, P = this.props, n = v => this.n(v), F = v => this.fmt(v), M = this.model();
+    const S = this.state, P = this.props, n = v => this.n(v), F = v => this.fmt(v), M = this.model(), cv = this._cv || { X:'USD' };   /* cv.X：这一遍算的是哪个币种 */
     const mb = !!S.mob, tab = mb ? (S.mTab || 'add') : S.tab || P.startTab || 'dash';
     this._inv = this.invSet();
     const FL = this.fltGet(), FO = FL.out || {}, FI = FL.inc || {}; this._FI = FI;
@@ -982,7 +1137,7 @@ class Component extends DCLogic {
     const pacePct = dayNow / days;
     const monthPays = (S.pays || []).filter(q => (q.date || '').slice(0, 7) === S.month);
     const payF = M.payM, outF = outMonth, incF = S.inView === 'est' ? M.netCashM : payF, cM = 0;
-    this._fxCtx = { month:S.month, isCur, pacePct, inc:incF };
+    if (cv.X === 'USD' || cv.sum) this._fxCtx = { month:S.month, isCur, pacePct, inc:incF };
 
     /* plans */
     let rem = dispM;
@@ -990,7 +1145,7 @@ class Component extends DCLogic {
       rem -= n(r.amount);
       planSegs.push({ style:'width:' + Math.max(0, n(r.amount) / Math.max(dispM, planTotal, 1) * 100) + '%;background:' + this.CAT[r.cat] });
       return Object.assign({}, r, this.rowH('plans', r),
-        { isSave:r.cat === 'save', goal:r.goal || '',
+        { amount:this.og(r).amount, isSave:r.cat === 'save', goal:r.goal || '',
           onGoal:e => this.upd('plans', r.id, 'goal', e.target.value),
           modeLabel:r.once ? '1×' : '∿',
           modeTitle:r.once ? L('单笔','Single') : L('多笔','Multiple'),
@@ -1032,7 +1187,7 @@ class Component extends DCLogic {
       const out = rows.map(l => {
         r2 -= n(l.amount);
         return Object.assign({}, l, this.rowH('lumps', l),
-          { remLabel:L('剩 ','left ') + F(r2), remStyle:'color:' + (r2 < 0 ? 'var(--red)' : 'var(--tx3)') });
+          { amount:this.og(l).amount, remLabel:L('剩 ','left ') + F(r2), remStyle:'color:' + (r2 < 0 ? 'var(--red)' : 'var(--tx3)') });
       });
       const pBase = Math.max(net, rows.reduce((a, l) => a + n(l.amount), 0), 1);
       [ { name:L('消费','Spending'), v:rows.filter(l => l.cat === 'spend').reduce((a, l) => a + n(l.amount), 0), color:'var(--violet)' },
@@ -1238,6 +1393,8 @@ class Component extends DCLogic {
     });
     envRows.forEach(r => { if (r.caret == null){ r.caret = ''; r.caretStyle = 'display:none'; } });
 
+    /* 每行一个固定的名字，两个币种的结果按它对上 */
+    { let pk = ''; envRows.forEach(r => { if (r.kind) pk = r.kind + ':' + (r.key || ''); r.rk = r.kind ? pk : pk + '>' + r.name; }); }
     /* 本月流水：日历热力图 + 下钻 */
     const PAL = ['var(--blue)', 'var(--violet)', 'var(--green)', 'var(--amber)', 'var(--rose)', 'var(--cyan)', 'var(--gold)', 'var(--tx2)'];
     const envColor = { other:'var(--tx3)' };
@@ -1337,15 +1494,15 @@ const inSel = e => {
         : n((S.plans.find(r => r.id === selCat2) || {}).amount);
       if (!histView) {
         const mine = monthEntries.filter(inSel).slice().sort((A, B) => (B.date || '').localeCompare(A.date || ''));
-        const mxm = Math.max(1, ...mine.map(e => n(e.amount)));
+        const mxm = Math.max(1, ...mine.map(e => this.av(e)));
         const sum = mine.reduce((a, e) => a + n(e.amount), 0);
         panelTitle = envName(selCat2) + ' · ' + S.month.replace('-', '/');
         panelSub = mine.length
           ? (mine.length + L(' 笔 · 合计 ',' entries · ') + F(sum) + (lim > 0 ? L(' / 额度 ',' / limit ') + F(lim) : ''))
           : L('本月这个分类没有记录','Nothing in this category this month');
         panelRows = mine.map(e => ({ k:(e.date || '').slice(5).replace('-', '/'), note:e.note || '',
-          v:F(n(e.amount)), color:col, trackStyle:'',
-          barStyle:'height:100%;width:' + (n(e.amount) / mxm * 100).toFixed(1) + '%;background:' + col,
+          v:this.fR(e), color:col, trackStyle:'',
+          barStyle:'height:100%;width:' + (this.av(e) / mxm * 100).toFixed(1) + '%;background:' + col,
           rowStyle:'', hoverStyle:'', onClick:undefined }));
       } else {
         const km = Math.min(Math.max(n(P.trendMonths) || 6, 3), 12);
@@ -1385,8 +1542,8 @@ const inSel = e => {
           barStyle:'height:100%;width:' + (dCat[k] / mxd * 100).toFixed(1) + '%;background:' + col,
           rowStyle:(multi ? 'cursor:pointer;' : '') + (open ? 'border-bottom:none;' : ''), hoverStyle:multi ? HOV : '',
           onClick:multi ? () => this.setState(s => ({ dayOpen:Object.assign({}, s.dayOpen, { [k]:!(s.dayOpen || {})[k] }) })) : undefined });
-        if (open) dList[k].slice().sort((A, B) => n(B.amount) - n(A.amount)).forEach((e, j, arr) => panelRows.push({
-          k:e.note || L('（无备注）','(no note)'), note:'', v:F(n(e.amount)), color:col, dotStyle:'opacity:0',
+        if (open) dList[k].slice().sort((A, B) => this.av(B) - this.av(A)).forEach((e, j, arr) => panelRows.push({
+          k:e.note || L('（无备注）','(no note)'), note:'', v:this.fR(e), color:col, dotStyle:'opacity:0',
           kStyle:'font-size:12px;color:var(--tx3);padding-left:4px', vStyle:'font-size:12px;font-weight:600;color:var(--tx2)',
           trackStyle:'visibility:hidden', barStyle:'',
           rowStyle:'padding:3px 0;' + (j < arr.length - 1 ? 'border-bottom:none;' : ''), hoverStyle:'', onClick:undefined }));
@@ -1401,10 +1558,10 @@ const inSel = e => {
     const rngFrom = rngOn ? S.selRange.from : '', rngTo = rngOn ? S.selRange.to : '';
     const sq = String(S.sq || '').trim().toLowerCase(), srOn = !!sq && S.flowView !== 'chart', srAll = srOn && !!S.sqAll;
     const sqTerms = sq.split(/\s+/).filter(Boolean);
-    const srMatch = e => { const amt = n(e.amount), d = e.date || '';
+    const srMatch = e => { const amt = n(this.og(e).amount), d = e.date || '';
       const hay = [e.note || '', envName(e.env || 'other'), d, d.slice(5).replace('-', '/'), d.slice(0, 7).replace('-', '/')].join(' ').toLowerCase();
-      return sqTerms.every(t => /^[$]?\d+(\.\d*)?$/.test(t)
-        ? (String(amt).indexOf(t.replace('$', '')) === 0 || amt.toFixed(2).indexOf(t.replace('$', '')) === 0 || hay.indexOf(t) >= 0)
+      return sqTerms.every(t => /^[$¥]?\d+(\.\d*)?$/.test(t)
+        ? ((!/^[$¥]/.test(t) || t[0] === this.cs(e)) && (String(amt).indexOf(t.replace(/[$¥]/, '')) === 0 || amt.toFixed(2).indexOf(t.replace(/[$¥]/, '')) === 0) || hay.indexOf(t) >= 0)
         : hay.indexOf(t) >= 0); };
     const baseEnts = (srAll ? S.entries : rngOn ? S.entries.filter(e => { const m = (e.date || '').slice(0, 7); return m >= rngFrom && m <= rngTo; }) : monthEntries)
       .filter(e => inSel(e) && (!srOn || srMatch(e))).map((e, i) => ({ e, i })).sort((A, B) => (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(x => x.e);
@@ -1436,7 +1593,7 @@ const inSel = e => {
     if (rngOn){
       if (rngView === 'months') shownEnts = [];
       else if (rngView !== 'all') shownEnts = listEnts.filter(e => (e.date || '').slice(0, 7) === rngView);
-      if (rngView !== 'months' && rngSort === 'amt') shownEnts = shownEnts.slice().sort((A, B) => n(B.amount) - n(A.amount));
+      if (rngView !== 'months' && rngSort === 'amt') shownEnts = shownEnts.slice().sort((A, B) => this.av(B) - this.av(A));
     }
     const setRngView = v => () => this.setState(s => ({ selRange:Object.assign({}, s.selRange, { view:v }) }));
     const rngMonKeys = Object.keys(listMonSum).sort();
@@ -2165,6 +2322,7 @@ const inSel = e => {
     (S.pays || []).forEach(p => { if (p.date) mSet[p.date.slice(0, 7)] = 1; });
     (Array.isArray(S.accts) ? S.accts : []).forEach(a => { if (a.date) mSet[a.date.slice(0, 7)] = 1; });
     (Array.isArray(S.invWd) ? S.invWd : []).forEach(a => { if (a && a.date) mSet[a.date.slice(0, 7)] = 1; });
+    const SW = (S.swaps || []).filter(w => w && w.date && n(w.net)); SW.forEach(w => mSet[w.date.slice(0, 7)] = 1);
     Object.keys(S.hist || {}).forEach(m => mSet[m] = 1);
     mSet[S.month] = 1;
     const nowM = this.ym(new Date());
@@ -2197,26 +2355,28 @@ const inSel = e => {
       const es = S.entries.filter(e => (e.date || '').slice(0, 7) === m && (!cut || (e.date || '') >= cut));
       const inv = {}, svm = {}; Object.keys(catById).forEach(id => { if (catById[id] === 'invest') inv[id] = 1; else svm[id] = 1; });
       const spend = es.reduce((a, e) => a + n(e.amount), 0);
-      const invOut = es.filter(e => inv[e.env]).reduce((a, e) => { invEv.push({ d:e.date, v:n(e.amount), k:'in', src:nameById[e.env] || '' }); return a + n(e.amount); }, 0);
+      const invOut = es.filter(e => inv[e.env]).reduce((a, e) => { if (!e._o || cv.sum) invEv.push({ d:e.date, v:n(e.amount), k:'in', src:nameById[e.env] || '' }); return a + n(e.amount); }, 0);
       const wdOut = WD.filter(w => w.date.slice(0, 7) === m && (!cut || w.date >= cut)).reduce((a, w) => { invEv.push({ d:w.date, v:-n(w.amount), k:'wd', id:w.id }); return a + n(w.amount); }, 0);
       const savOut = es.filter(e => svm[e.env]).reduce((a, e) => { acAdd('save', L('储蓄','Savings'), this.CAT.save, nameById[e.env] || L('储蓄','Savings'), n(e.amount)); return a + n(e.amount); }, 0);
       const income = (S.pays || []).filter(q => (q.date || '').slice(0, 7) === m && (!cut || (q.date || '') >= cut)).reduce((a, q) => a + n(q.amount), 0);
       const acctIn = acctList.filter(a => (a.date || '').slice(0, 7) === m && (!cut || (a.date || '') >= cut))
         .reduce((s2, a) => { const k = this.ACCT_KINDS.find(x => x.id === (a.kind || 't401')) || this.ACCT_KINDS[0]; acAdd(k.g, k.g, k.c, E ? k.en : k.zh, n(a.amount)); return s2 + n(a.amount); }, 0);
       acctTot += acctIn;
-      bL += income - spend + wdOut;
+      const swIn = SW.filter(w => w.date.slice(0, 7) === m && (!cut || w.date >= cut)).reduce((a, w) => a + n(w.net), 0);
+      bL += income - spend + wdOut + swIn;
       bI += invOut - wdOut;
       bS += savOut + acctIn;   /* 账户 = 储蓄信封 + 进入账户（401(k)、HSA 等） */
       return { m, liquid:bL, invest:bI, save:bS };
     });
     /* ---------- 对账：用户输入某天核算后的真实流动余额 ----------
-       账面(D) = 起始流动余额 + 起算日~D 的实收 − 记账 + 投资取出（和上面逐月算法同口径，只是截到某一天）
+       账面(D) = 起始流动余额 + 起算日~D 的实收 − 记账 + 投资取出 ± 换汇（和上面逐月算法同口径，只是截到某一天）
        每条对账记下一个固定的「校正额」= 校正余额 − 当时显示余额，从对账日期起生效。
        显示的流动余额 = 账面 + 日期 ≤ 该时点的所有校正额之和 → 对账当天显示值 = 输入的校正余额，之后的记账照常加减 */
     const rcAsOf = D => { let v = obL; const ok = d => !!d && (!obDay || d >= obDay) && d <= D;
       (S.pays || []).forEach(q => { if (ok(q.date)) v += n(q.amount); });
       S.entries.forEach(e => { if (ok(e.date)) v -= n(e.amount); });
       WD.forEach(w => { if (ok(w.date)) v += n(w.amount); });
+      SW.forEach(w => { if (ok(w.date)) v += n(w.net); });
       return v; };
     const RC = (Array.isArray(S.recons) ? S.recons : []).filter(r => r && r.date)
       .slice().sort((a, b) => (a.date + '|' + (a.at || '')).localeCompare(b.date + '|' + (b.at || '')));
@@ -2303,7 +2463,7 @@ const inSel = e => {
     const yNow = nowM.slice(0, 4);
     const invYtd = evAsc.filter(x => (x.d || '').slice(0, 4) === yNow).reduce((a, x) => a + x.v, 0);
     const costShown = Math.max(0, costNow);
-    const WDD = S.wdDraft || {}, wdV = n(WDD.value);
+    const WDD = S.wdDraft || {}, wdV = n(WDD.value) / (cv.sum && (S.cvP || {}).inv === 'CNY' ? n(S.fxr) || 1 : 1);
     const ivToday = this.isoLocal(new Date());
     const ivStart = obDay || (evAsc[0] && evAsc[0].d) || (MV[0] && MV[0].date) || ivToday;
     const ivDn = d => new Date(d + 'T00:00:00').getTime() / 86400000;
@@ -2357,7 +2517,7 @@ const inSel = e => {
           : (moLeft > 0 ? (L('还需 ','Need ') + F(need) + L('/月 · 剩 ','/mo · ') + moLeft + L(' 个月',' mo left'))
             : (L('还差 ','Need ') + F(left) + L(' · 剩 ',' · ') + dayLeft + L(' 天',' days left'))),
         needStyle:'color:' + (tgt <= 0 ? 'var(--tx3)' : left <= 0 ? 'var(--green)' : past ? 'var(--amber)' : 'var(--tx3)'),
-        savedInput:g.saved == null ? '' : g.saved,
+        savedInput:g.saved == null ? '' : this.og(g).saved,
         onSaved:e => this.upd('goals', g.id, 'saved', e.target.value),
         onTarget:e => this.upd('goals', g.id, 'target', e.target.value),
         onDue:e => this.upd('goals', g.id, 'due', e.target.value),
@@ -2400,7 +2560,7 @@ const inSel = e => {
         const last = RC.length ? RC[RC.length - 1] : null, lastRes = rcAdjAt('9999-12-31');
         const arm = S.rcDelArm || null;
         const saveRcV = v => { const s0 = String(v == null ? '' : v).trim(); if (s0 === '' || !isFinite(Number(s0)) || !dDate || dDate > today) return;
-          const rec = { id:this.uid(), date:dDate, real:Number(s0), shown:Math.round(dShown * 100) / 100, note:(D0.note || '').trim(), at:new Date().toISOString() };
+          const rec = this.withCur({ id:this.uid(), date:dDate, real:Number(s0), shown:Math.round(dShown * 100) / 100, note:(D0.note || '').trim(), at:new Date().toISOString() }, cv.X);
           this.setState(s => ({ recons:(Array.isArray(s.recons) ? s.recons : []).concat(rec), rcDraft:{ date:this.isoLocal(), real:'', note:'' } })); };
         const recs = RC.map((r, i) => {
           /* 最新一次（当前起作用的）对账高亮：日期黄、校正余额白、显示余额蓝、校正额红；更早的记录统一灰 */
@@ -2429,7 +2589,8 @@ const inSel = e => {
             const xs = [].concat(
               (S.pays || []).filter(q => inLater(q.date)).map(q => ({ d:q.date, name:q.name || L('到账','Pay'), v:n(q.amount) })),
               S.entries.filter(e => inLater(e.date)).map(e => ({ d:e.date, name:e.note || envName(canon(e.env || 'other')), v:-n(e.amount) })),
-              WD.filter(w => inLater(w.date)).map(w => ({ d:w.date, name:L('投资取出','Withdrawal'), v:n(w.amount) }))).sort((a, b) => a.d.localeCompare(b.d));
+              WD.filter(w => inLater(w.date)).map(w => ({ d:w.date, name:L('投资取出','Withdrawal'), v:n(w.amount) })),
+              SW.filter(w => inLater(w.date)).map(w => ({ d:w.date, name:L('换汇','Exchange'), v:n(w.net) }))).filter(x => x.v).sort((a, b) => a.d.localeCompare(b.d));
             const tot = xs.reduce((a, x) => a + x.v, 0);
             return { rcLaterOn:xs.length > 0,
               rcLaterL:L('大数字另含 ','Big number also has ') + dDate.slice(5).replace('-', '/') + L(' 之后已记的 ',' later: ') + xs.length + L(' 笔 ',' items ') + sgn(tot) + (xs.length <= 4 ? '：' : ''),
@@ -2533,7 +2694,7 @@ const inSel = e => {
             : L('；401k/HSA/ESPP 等需在「收入与到手 · 实收」的「进入账户」里记一笔才进余额，测算不进余额',
                 '; 401k/HSA only count once logged under Account deposits — estimates never enter balances')),
       planBaseLabel:M.baseFix ? L('按配额','Quota') : M.basePay ? L('按实收','Actual pay') : L('按测算','Estimate'),
-      planFixOn:M.baseFix, planFixVal:M.planFixRaw == null ? '' : M.planFixRaw,
+      planFixOn:M.baseFix, planFixVal:M.planFixRaw == null ? '' : this.onReal(() => this.planCfg(S.month).fix),
       onPlanFix:e => { const v = e.target.value, mk = S.month; this.setState(st => ({ planFixBy:Object.assign({}, st.planFixBy, { [mk]:v }) })); },
       planBaseHint:M.baseFix
         ? L('当前按手填的月度总预算定额度。点一下改为按测算到手。','Limits follow the monthly budget you typed. Click to base them on the estimated take-home.')
@@ -2542,9 +2703,9 @@ const inSel = e => {
         : L('当前按测算到手定额度，不受发薪日影响。点一下改为按实收。','Limits follow the estimated take-home, independent of payday. Click to base them on actual pay.'),
       togglePlanBase:() => { const mk = S.month, cur = M.planMode; this.setState(st => ({ planBaseBy:Object.assign({}, st.planBaseBy, { [mk]:cur === 'pay' ? 'fix' : cur === 'fix' ? 'est' : 'pay' }) })); },
       obLiquid:obL === 0 ? '' : OB.liquid, obInvest:obI === 0 ? '' : OB.invest, obSave:obS === 0 ? '' : OB.save, obFrom:obFrom,
-      onObLiquid:e => this.setOB('liquid', e.target.value),
-      onObSave:e => this.setOB('save', e.target.value),
-      onObInvest:e => this.setOB('invest', e.target.value),
+      onObLiquid:e => this.setOB('liquid', e.target.value, cv.X),
+      onObSave:e => this.setOB('save', e.target.value, cv.X),
+      onObInvest:e => this.setOB('invest', e.target.value, cv.X),
       onObFrom:e => this.setOB('asOf', e.target.value),
       obOpen:!!S.obOpen, toggleOb:() => this.setState(s => ({ obOpen:!s.obOpen })),
       obBtnLabel:(obL || obI || obS) ? (T.obBtn + '  ' + F(obL) + ' / ' + F(obS) + ' / ' + F(obI)) : T.obBtn,
@@ -2738,7 +2899,7 @@ const inSel = e => {
         const hourly = r.payout === 'hourly', y = this.incAmt(r), wk = n(r.rate) * n(r.hpw);
         const per = { semimonthly:24, biweekly:26, weekly:52, daily:260 }[r.payout];
         return Object.assign({}, r, this.rowH('incomes', r), {
-          isHourly:hourly, notHourly:!hourly,
+          amount:this.og(r).amount, rate:this.og(r).rate, isHourly:hourly, notHourly:!hourly,
           showCad:!!per,
           cadNote:per ? (L('税前每次约 ','About ') + F(y / per) + L(' · 一年 ',' gross per paycheck · ') + per + L(' 次','/yr')) : '',
           onRate:e => this.upd('incomes', r.id, 'rate', e.target.value),
@@ -2756,9 +2917,6 @@ const inSel = e => {
       statusList:this.STATUSES.map(s => ({ id:s.id, label:(E && this.ST_EN[s.id]) ? this.ST_EN[s.id] : s.label })),
       treatyList:this.TREATIES.map(s => ({ id:s.id, label:(E && this.TR_EN[s.id]) ? this.TR_EN[s.id] : s.label })),
       stateId:S.stateId, statusId:S.statusId, treatyId:S.treatyId,
-      curSym:this.sym(), curId:S.cur || 'USD',
-      curList:this.CURS.map(c => ({ id:c[0], label:c[0] + '  ' + c[1].trim() })),
-      onCur:e => this.setState({ cur:e.target.value }),
       onState:e => this.setState({ stateId:e.target.value }), onStatus:e => this.setState({ statusId:e.target.value }),
       onTreaty:e => this.setState({ treatyId:e.target.value }),
       treatyCustom:S.treatyId === 'custom', stateCustom:M.st.type === 'custom',
@@ -2849,7 +3007,8 @@ const inSel = e => {
       incHint:'',
       pays:(S.pays || []).filter(q => (q.date || '').slice(0, 7) === S.month)
         .map((q, i) => ({ q, i })).sort((A, B) => (A.q.date || '').localeCompare(B.q.date || '') || A.i - B.i)
-        .map(({ q }) => Object.assign({}, q, {
+        .map(({ q }) => Object.assign({}, this.og(q), {
+          cs:this.cs(q), cc:() => this.curFlip('pays', q.id),
           onDate:e => this.upd('pays', q.id, 'date', e.target.value),
           onName:e => this.upd('pays', q.id, 'name', e.target.value),
           onAmt:e => this.upd('pays', q.id, 'amount', e.target.value),
@@ -2859,13 +3018,13 @@ const inSel = e => {
           openType:ev => { const b = ev.currentTarget.parentElement.getBoundingClientRect(), up = window.innerHeight - b.bottom < 300 && b.top > 300;
             this.setState({ ptOpen:q.id, ptDraft:'', ptPos:{ left:Math.round(b.right - 200), top:Math.round(up ? b.top - 4 : b.bottom + 4), up } }); },
           isLoan:q.type === 'loan', hasRec:q.type === 'loan' || q.type === 'refund',
-          ringDash:(() => { const a = this.n(q.amount), u = q.type === 'refund' ? this.reimRecs(q.id).reduce((x, r) => x + r.amt, 0) : this.n(q.off), f = a > 0 ? Math.min(1, u / a) : 0, c = 34.56; return (f * c).toFixed(2) + ' ' + c; })(),
-          offTip:q.type === 'refund' ? (this.reimLeft(q) > 0 ? L('未关联 ','Unlinked ') + F(this.reimLeft(q)) : L('已全部关联','Fully linked'))
-            : this.loanOut(q) > 0 ? L('待还 ','Due ') + F(this.loanOut(q)) : L('已结清','Settled'),
+          ringDash:(() => { const q1 = this.og(q), a = this.n(q1.amount), u = q.type === 'refund' ? this.recsO(q).reduce((x, r) => x + r.amt, 0) : this.n(q1.off), f = a > 0 ? Math.min(1, u / a) : 0, c = 34.56; return (f * c).toFixed(2) + ' ' + c; })(),
+          offTip:q.type === 'refund' ? (this.dueO(q) > 0 ? L('未关联 ','Unlinked ') + this.fC(this.dueO(q), this.cs(q)) : L('已全部关联','Fully linked'))
+            : this.dueO(q) > 0 ? L('待还 ','Due ') + this.fC(this.dueO(q), this.cs(q)) : L('已结清','Settled'),
           openOff:ev => { const b = ev.currentTarget.parentElement.parentElement.getBoundingClientRect(), up = window.innerHeight - b.bottom < 200 && b.top > 200;
             this.setState({ offOpen:q.id, offPos:{ left:Math.round(b.right - 200), top:Math.round(up ? b.top - 4 : b.bottom + 4), up } }); },
           onAmtBlur:e => { const f = this._payFocus, v = this.n(e.target.value); this._payFocus = null;
-            if (f && f.id === q.id && v > 0 && v !== f.v) { const cur = (this.state.pays || []).find(p => p.id === q.id); this.fxIncome(v, (cur || q).name, (cur || q).type); } },
+            if (f && f.id === q.id && v > 0 && v !== f.v) { const cur = (this.state.pays || []).find(p => p.id === q.id); this.fxIncome(v, (cur || q).name, (cur || q).type, this.curOf(cur)); } },
           onAmtKey:e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); e.target.blur(); } },
           onDel:() => this.setState(s => {
             const bound = s.incomes.filter(i => i.payRef === q.id).map(i => i.id);
@@ -2877,14 +3036,13 @@ const inSel = e => {
         const setT = v => this.setState(s => ({ pays:(s.pays || []).map(p => p.id === s.ptOpen ? Object.assign({}, p, { type:v }) : p), ptOpen:null }));
         const add = () => { const nm = String(S.ptDraft || '').trim(); if (!nm) return; const ex = this.payTypeList().find(r => r[1] === nm);
           if (!ex) this.setState(s => ({ payTypes:(s.payTypes || []).concat(nm) })); setT(ex ? ex[0] : 'c:' + nm); };
-        const oq = (S.pays || []).find(p => p.id === S.offOpen && (p.type === 'loan' || p.type === 'refund')), op = S.offPos || { left:0, top:0 }, isRf = !!oq && oq.type === 'refund', od = !oq ? 0 : isRf ? this.reimLeft(oq) : this.loanOut(oq);
+        const oq = (S.pays || []).find(p => p.id === S.offOpen && (p.type === 'loan' || p.type === 'refund')), op = S.offPos || { left:0, top:0 }, isRf = !!oq && oq.type === 'refund', od = oq ? this.dueO(oq) : 0, oF = v => this.fC(v, this.cs(oq)), oRecs = oq ? this.recsO(oq).map(r => ({ name:r.name || L('项目','Project'), v:r.f })) : [], oOff = oq && !isRf ? this.n(this.og(oq).off) : 0;
         Object.assign(this._offV = {}, { offOpen:!!oq, offClose:() => this.setState({ offOpen:null }),
           offPosStyle:'left:' + Math.max(8, op.left) + 'px;' + (op.up ? 'bottom:' + Math.round(window.innerHeight - op.top) + 'px' : 'top:' + op.top + 'px'),
           offL:isRf ? L('报销记录','Linked projects') : L('抵扣记录','Offsets'),
-          offList:isRf ? this.reimRecs(oq.id).map(r => ({ name:r.name || L('项目','Project'), v:F(r.amt) })) : oq ? this.offRecs(oq.id).map(r => ({ name:r.name || L('项目','Project'), v:F(r.amt) })).concat(this.n(oq.off) > 0 ? [{ name:L('手动','Manual'), v:F(this.n(oq.off)) }] : []) : [],
-          offNone:isRf ? !this.reimRecs(oq.id).length : !!oq && !this.offRecs(oq.id).length && !(this.n(oq.off) > 0), offNoneL:L('暂无','None yet'),
-          offAmtL:isRf ? L('报销款','Reimbursement') : L('借款','Loan'), offAmt:oq ? F(this.n(oq.amount)) : '',
-          offDueL:isRf ? L('未关联','Unlinked') : L('待还','Due'), offDue:od > 0 ? F(od) : isRf ? L('已全部关联','Fully linked') : L('已结清','Settled'),
+          offList:oRecs.concat(oOff > 0 ? [{ name:L('手动','Manual'), v:oF(oOff) }] : []), offNone:!!oq && !oRecs.length && !(oOff > 0), offNoneL:L('暂无','None yet'),
+          offAmtL:isRf ? L('报销款','Reimbursement') : L('借款','Loan'), offAmt:oq ? this.fR(oq) : '',
+          offDueL:isRf ? L('未关联','Unlinked') : L('待还','Due'), offDue:od > 0 ? oF(od) : isRf ? L('已全部关联','Fully linked') : L('已结清','Settled'),
           offDueStyle:'font-weight:700;color:' + (od > 0 ? 'var(--amber)' : 'var(--green)') });
         return { ...this._offV, ptOpen:!!cur, ptClose:() => this.setState({ ptOpen:null }),
           ptPosStyle:'left:' + Math.max(8, pos.left) + 'px;' + (pos.up ? 'bottom:' + Math.round(window.innerHeight - pos.top) + 'px' : 'top:' + pos.top + 'px'),
@@ -2898,9 +3056,9 @@ const inSel = e => {
               pays:(s.pays || []).map(p => p.type === r[0] ? Object.assign({}, p, { type:'' }) : p) })); } })),
           ptHasType:!!(cur && cur.type), ptClear:() => setT(''), ptClearL:L('不分类','No type') }; })(),
       noPays:!(S.pays || []).some(q => (q.date || '').slice(0, 7) === S.month),
-      addPay:() => this.setState(s => ({ pays:(s.pays || []).concat({ id:this.uid(),
+      addPay:() => this.setState(s => ({ pays:(s.pays || []).concat(this.withCur({ id:this.uid(),
         date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15',
-        name:'', amount:'' }) })),
+        name:'', amount:'' }, this.curNew(s, 'pays'))) })),
       ...(() => {
         const nm = x => x.name || L('信封','Envelope');
         const from = S.plans.some(x => x.id === S.mergeFrom) ? S.mergeFrom : ((S.plans[0] || {}).id || '');
@@ -2959,16 +3117,16 @@ const inSel = e => {
       acctKinds:this.ACCT_KINDS.map(k => ({ id:k.id, label:E ? k.en : k.zh })),
       accts:(Array.isArray(S.accts) ? S.accts : []).filter(a => (a.date || '').slice(0, 7) === S.month)
         .map((a, i) => ({ a, i })).sort((A, B) => (A.a.date || '').localeCompare(B.a.date || '') || A.i - B.i)
-        .map(({ a }) => Object.assign({}, a, {
-          kind:a.kind || 't401',
+        .map(({ a }) => Object.assign({}, this.og(a), {
+          kind:a.kind || 't401', cs:this.cs(a), cc:() => this.curFlip('accts', a.id),
           onDate:e => this.upd('accts', a.id, 'date', e.target.value),
           onKind:e => this.upd('accts', a.id, 'kind', e.target.value),
           onAmt:e => this.upd('accts', a.id, 'amount', e.target.value),
           onDel:() => this.setState(s => ({ accts:(Array.isArray(s.accts) ? s.accts : []).filter(x => x.id !== a.id) })) })),
       noAccts:!(Array.isArray(S.accts) ? S.accts : []).some(a => (a.date || '').slice(0, 7) === S.month),
-      addAcct:() => this.setState(s => ({ accts:(Array.isArray(s.accts) ? s.accts : []).concat({ id:this.uid(),
+      addAcct:() => this.setState(s => ({ accts:(Array.isArray(s.accts) ? s.accts : []).concat(this.withCur({ id:this.uid(),
         date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15',
-        kind:'t401', amount:'' }) })),
+        kind:'t401', amount:'' }, this.curNew(s, 'accts'))) })),
       fAcctM:F(acctM),
       acctYtdNote:acctYTD > 0 ? (L('今年累计 ','YTD ') + F(acctYTD)) : '',
       acctVsEst:M.acctFlow > 0 ? (L('测算 ','Estimate ') + F(M.acctFlow / 12) + L('/月','/mo')) : '',
@@ -2987,7 +3145,7 @@ const inSel = e => {
         const isTot = r.basis === 'total', mo = this.fixMonthly(r), plan = ti.active ? mo : 0;
         return Object.assign({}, r, this.rowH('fixed', r), {
           term:r.term == null ? '' : r.term,
-          amtVal:isTot ? (r.total == null ? '' : r.total) : (r.amount == null ? '' : r.amount),
+          amtVal:isTot ? (r.total == null ? '' : this.og(r).total) : (r.amount == null ? '' : this.og(r).amount),
           onAmtVal:e => this.upd('fixed', r.id, isTot ? 'total' : 'amount', e.target.value),
           basisLabel:isTot ? L('总','Σ') : L('月','mo'),
           basisStyle:'color:' + (isTot ? 'var(--blue)' : 'var(--tx3)') + ';border-color:' + (isTot ? 'var(--blue)' : 'var(--line)'),
@@ -3061,7 +3219,7 @@ const inSel = e => {
         const subSum = (p.subs || []).reduce((a, sb) => a + n(sb.amount), 0);
         const cand = S.entries.filter(e => pjIn(p, e.date) && !this.pjParse(e.env)).length;
         const mine = pjCnt[p.id] || 0, stt = pjStat(p);
-        return { id:p.id, name:p.name, desc:p.desc || '', start:p.start || '', end:p.end || '', budget:p.budget,
+        return { id:p.id, name:p.name, desc:p.desc || '', start:p.start || '', end:p.end || '', budget:this.og(p).budget,
           color:pjColor[p.id], status:stt,
           statusStyle:'background:' + (stt === L('进行中','Active') ? 'rgba(45,212,167,.16);color:var(--green)' : stt === L('未开始','Upcoming') ? 'rgba(90,162,255,.16);color:var(--blue)' : 'rgba(143,161,189,.14);color:var(--tx3)'),
           onName:e => this.upd('projects', p.id, 'name', e.target.value),
@@ -3074,7 +3232,7 @@ const inSel = e => {
           remStyle:'color:' + (remB < 0 ? 'var(--red)' : 'var(--green)'),
           pctLabel:bud > 0 ? (used / bud * 100).toFixed(0) + '%' : L('未设预算','No budget'),
           barStyle:'height:100%;width:' + (bud > 0 ? Math.min(100, used / bud * 100) : 0) + '%;background:' + (bud > 0 && used > bud ? 'var(--red)' : 'rgba(143,161,189,.42)'),
-          subs:(p.subs || []).map(sb => ({ id:sb.id, name:sb.name, amount:sb.amount,
+          subs:(p.subs || []).map(sb => ({ id:sb.id, name:sb.name, amount:this.og(sb).amount,
             fUsed:F(pjSubUsed[p.id + '|' + sb.id] || 0),
             onName:e => this.updSub(p.id, sb.id, 'name', e.target.value),
             onAmt:e => this.updSub(p.id, sb.id, 'amount', e.target.value),
@@ -3099,9 +3257,9 @@ const inSel = e => {
           offH:L('抵扣借款','Offset a loan'), addOffL:L('+ 抵扣','+ Offset'),
           reimH:L('报销款','Reimbursement'), addReimL:L('+ 报销额','+ Reimbursement'),
           reimSum:(p.reims || []).some(o => n(o.amt) > 0) ? L('已报销 ','Reimbursed ') + F((p.reims || []).reduce((a, o) => a + n(o.amt), 0)) : '',
-          reims:(p.reims || []).map(o => ({ id:o.id, payId:o.payId || '', amt:o.amt || '',
-            opts:[{ v:'', label:L('选择报销款','Pick a reimbursement') }].concat((S.pays || []).filter(q => q.type === 'refund' && (q.id === o.payId || this.reimLeft(q) > 0)).sort((a, b) => (a.date || '').localeCompare(b.date || ''))
-              .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('报销','Reimbursement')) + ' · ' + F(n(q.amount)) + (q.id === o.payId ? '' : ' · ' + L('剩 ','left ') + F(this.reimLeft(q))) }))),
+          reims:(p.reims || []).map(o => ({ id:o.id, payId:o.payId || '', amt:this.og(o).amt || '', cs:this.cs((S.pays || []).find(q => q.id === o.payId)),
+            opts:[{ v:'', label:L('选择报销款','Pick a reimbursement') }].concat((S.pays || []).filter(q => q.type === 'refund' && (q.id === o.payId || this.dueO(q) > 0)).sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+              .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('报销','Reimbursement')) + ' · ' + this.fR(q) + (q.id === o.payId ? '' : ' · ' + L('剩 ','left ') + this.fC(this.dueO(q), this.cs(q))) }))),
             onPay:e => this.updLink(p.id, 'reims', o.id, 'payId', e.target.value), onAmt:e => this.updLink(p.id, 'reims', o.id, 'amt', e.target.value),
             onDel:() => this.updLink(p.id, 'reims', o.id, null) })),
           addReim:() => this.setState(s => ({ projects:(s.projects || []).map(x => x.id !== p.id ? x : Object.assign({}, x, { reims:(x.reims || []).concat({ id:this.uid(), payId:'', amt:'' }) })) })),
@@ -3109,7 +3267,7 @@ const inSel = e => {
             return { gapSpentL:L('花费','Spent'), gapSpent:F(used), gapBackL:L('已报','Back'), gapBack:F(back),
               gapL:L('差额','Net'), gap:(g < 0 ? '−' : '+') + F(Math.abs(g)), gapStyle:'color:' + (g < 0 ? 'var(--red)' : g > 0 ? 'var(--green)' : 'var(--tx2)') }; })(),
           offSum:(p.offs || []).some(o => n(o.amt) > 0) ? L('已抵扣 ','Offset ') + F((p.offs || []).reduce((a, o) => a + n(o.amt), 0)) : '',
-          offs:(p.offs || []).map(o => ({ id:o.id, loanId:o.loanId || '', amt:o.amt || '', date:this.offDate(o), onDate:e => this.updOff(p.id, o.id, 'date', e.target.value),
+          offs:(p.offs || []).map(o => ({ id:o.id, loanId:o.loanId || '', amt:this.og(o).amt || '', cs:this.cs((S.pays || []).find(q => q.id === o.loanId)), date:this.offDate(o), onDate:e => this.updOff(p.id, o.id, 'date', e.target.value),
             onLoan:e => this.updOff(p.id, o.id, 'loanId', e.target.value), onAmt:e => this.updOff(p.id, o.id, 'amt', e.target.value),
             onDel:() => this.updOff(p.id, o.id, null) })),
           addOff:() => this.setState(s => ({ projects:(s.projects || []).map(x => x.id !== p.id ? x : Object.assign({}, x, { offs:(x.offs || []).concat({ id:this.uid(), loanId:'', amt:'', date:this.isoLocal() }) })) })),
@@ -3117,9 +3275,9 @@ const inSel = e => {
           onClose:() => this.upd('projects', p.id, 'closed', true) };
       }),
       refundOpts:[{ v:'', label:L('选择报销款','Pick a reimbursement') }].concat((S.pays || []).filter(q => q.type === 'refund').slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''))
-        .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('报销','Reimbursement')) + ' · ' + F(n(q.amount)) }))),
+        .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('报销','Reimbursement')) + ' · ' + this.fR(q) }))),
       loanOpts:[{ v:'', label:L('选择借款','Pick a loan') }].concat((S.pays || []).filter(q => q.type === 'loan').slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''))
-        .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('借款','Loan')) + ' · ' + F(n(q.amount)) }))),
+        .map(q => ({ v:q.id, label:(q.date || '').slice(2).replace(/-/g, '/') + ' ' + (q.name || L('借款','Loan')) + ' · ' + this.fR(q) }))),
       hasPjDone:projs.some(p => p.closed), pjReopenL:L('恢复','Reopen'),
       pjDoneOpen:!!S.pjDoneOpen && projs.some(p => p.closed),
       pjDoneCaret:(S.pjDoneOpen && projs.some(p => p.closed)) ? '▾' : '▸',
@@ -3146,7 +3304,7 @@ const inSel = e => {
       onLmName:e => this.setLm('name', e.target.value), onLmAmount:e => this.setLm('amount', e.target.value),
       lmPayOpts:(S.pays || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))
         .filter(q => !S.incomes.some(i => i.payRef === q.id))
-        .map(q => ({ id:q.id, label:(q.date || '') + '　' + (q.name || L('实收','Paycheck')) + '　' + F(n(q.amount)) })),
+        .map(q => ({ id:q.id, label:(q.date || '') + '　' + (q.name || L('实收','Paycheck')) + '　' + this.fR(q) })),
       lmHasPays:(S.pays || []).some(q => !S.incomes.some(i => i.payRef === q.id)),
       lmNoPays:!(S.pays || []).some(q => !S.incomes.some(i => i.payRef === q.id)),
       lmIncOpts:S.incomes.filter(i => i.payout === 'lump').map(i => ({ id:i.id,
@@ -3270,7 +3428,7 @@ const inSel = e => {
         openDate:ev => { ev.preventDefault(); const b = ev.currentTarget.getBoundingClientRect(), up = window.innerHeight - b.bottom < 320 && b.top > window.innerHeight - b.bottom;
           this.setState({ dpOpen:{ id:e.id, left:Math.round(b.left), top:Math.round(up ? b.top - 4 : b.bottom + 4), up }, dpView:(e.date || this.isoLocal()).slice(0, 7) }); },
         note:e.note || '', onNote:ev => this.upd('entries', e.id, 'note', ev.target.value),
-        amount:e.amount, onAmt:ev => this.upd('entries', e.id, 'amount', ev.target.value),
+        amount:this.og(e).amount, cs:this.cs(e), cc:() => this.curFlip('entries', e.id), onAmt:ev => this.upd('entries', e.id, 'amount', ev.target.value),
         impStyle:e.imp ? 'color:var(--amber);font-weight:700' : 'color:var(--line3)',
         toggleImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', e.id, 'imp', !e.imp); },
         delLabel:S.delArm === e.id ? L('确认','Delete?') : '×',
@@ -3624,15 +3782,18 @@ const inSel = e => {
     const d = this.state.mvDraft || {};
     const v = this.n(d.value), date = d.date || this.isoLocal(new Date());
     if (!(v > 0)) return;
-    this.setState(s => ({ mv:(s.mv || []).filter(x => x.date !== date).concat({ id:this.uid(), date, value:v }),
+    const c = this.cvPX(this.state, this.cvGet(this.state), 'inv');
+    this.setState(s => ({ mv:(s.mv || []).filter(x => x.date !== date || this.curOf(x) !== c).concat(this.withCur({ id:this.uid(), date, value:v }, c)),
       mvDraft:{ date:this.isoLocal(new Date()), value:'' }, invForm:null }));
   }
   addWd(){
     const d = this.state.wdDraft || {}, v = this.n(d.value), date = d.date || this.isoLocal(new Date());
     if (!(v > 0)) return;
-    this.setState(s => ({ invWd:(Array.isArray(s.invWd) ? s.invWd : []).concat({ id:this.uid(), date, amount:v }), wdDraft:null, invForm:null, invTab:'flow' }));
+    const c = this.cvPX(this.state, this.cvGet(this.state), 'inv');
+    this.setState(s => ({ invWd:(Array.isArray(s.invWd) ? s.invWd : []).concat(this.withCur({ id:this.uid(), date, amount:v }, c)), wdDraft:null, invForm:null, invTab:'flow' }));
   }
-  setOB(k, v){ this.setState(s => ({ openBal:Object.assign({}, s.openBal, { [k]:k === 'asOf' ? v : this.n(v) }) })); }
+  /* 起始余额：人民币那三个数放在 openBal.cny 里，起算日期共用 */
+  setOB(k, v, c){ this.setState(s => { const o = s.openBal || {}; return { openBal:c === 'CNY' && k !== 'asOf' ? Object.assign({}, o, { cny:Object.assign({}, o.cny, { [k]:this.n(v) }) }) : Object.assign({}, o, { [k]:k === 'asOf' ? v : this.n(v) }) }; }); }
   parseCsv(){
     const E = this.state.lang === 'en';
     const raw = ((this.state.csv || {}).text || '').trim();
@@ -3699,7 +3860,7 @@ const inSel = e => {
     this.setState(Object.assign({}, d, { incomes:[], fixed:[], plans:[], lumps:[], projects:[], entries:[], pays:[],
       hist:{}, carryFrom:null, hid:{}, pjOpen:{}, selDay:null, selCat:null,
       qAmt:'', qNote:'', qEnv:null, qDate:null, tab:'dash', io:null, ioText:'', pjModal:null, help:false, wipe:null,
-      goals:[], openBal:{}, csv:null, mv:[], mvOpen:false, mvDraft:null }));
+      goals:[], openBal:{}, csv:null, mv:[], invWd:[], recons:[], swaps:[], mvOpen:false, mvDraft:null }));
   }
   setGm(k, v){ this.setState(s => ({ glModal:Object.assign({}, s.glModal, { [k]:v }) })); }
   createGoal(){
@@ -3834,10 +3995,10 @@ const inSel = e => {
     const date = S.qDate || (this.ym(today) === S.month ? this.isoLocal(today) : S.month + '-01');
     const ap = this.autoProj(date);
     const env = S.qEnv || (ap ? this.pjKey(ap.id) : (S.plans[0] ? S.plans[0].id : 'other'));
-    const en = { id:this.uid(), date, amount:amt, env, note:S.qNote || '' };
+    const c = S.qCur || this.curNew(S, 'entries'), en = this.withCur({ id:this.uid(), date, amount:amt, env, note:S.qNote || '' }, c);
     this.fxCheckSpend(en);
-    this.setState(s => ({ entries:s.entries.concat(en),
-      qAmt:'', qNote:'' }));
+    this.setState(s => Object.assign({ entries:s.entries.concat(en),
+      qAmt:'', qNote:'' }, this.cvSee(s, c)));
     const d = this.monIdx(date) - this.monIdx(S.month); if (d) this.goMonth(d);
   }
   FX_FULL = { inc3:1, inc2:1, big:1, balNeg:1, envOver:1, invest:1 };
@@ -3854,7 +4015,7 @@ const inSel = e => {
     balNeg:{ c:'#ff7a7a', sh:'#3a0b0b', pill:'#8a1d1d', glow:'rgba(255,80,80,.25)', bg:'rgba(14,14,18,.72)', kinds:['coinG'], fx:'fall', n:26, shake:1, vis:['battery','battery',null] },
     zero:{ c:'#9ff4ff', sh:'#0b5563', pill:'#11798c', glow:'rgba(120,230,255,.4)', bg:'rgba(4,36,44,.55)', kinds:['spark'], fx:'radial', n:22, vis:['zero','zero','piggy'] }
   };
-  fxF(v){ return this.sym() + Math.round(Math.abs(v)).toLocaleString('en-US'); }
+  fxF(v, c){ return this.SY[c || 'USD'] + Math.round(Math.abs(v)).toLocaleString('en-US'); }
   fxLine(key, tone, data){
     const E = this.state.lang === 'en', C = (window.TN_FX_COPY || {})[E ? 'en' : 'zh'] || {};
     /* 每笔消费借用大额支出的部分文案：阴阳、捧杀全借；温柔、冷酷只借与金额无关的那句 */
@@ -3914,6 +4075,8 @@ const inSel = e => {
       e = this._py[s] = { full:full.join(''), ini:full.map(x => x[0] || '').join('') }; }
     return e.full.includes(q) || e.ini.includes(q);
   }
+  dueO(q){ const o = this.og(q); return this.onReal(() => o.type === 'loan' ? this.loanOut(o) : o.type === 'refund' ? this.reimLeft(o) : 0); }
+  recsO(q){ const o = this.og(q), y = this.cs(o); return this.onReal(() => o.type === 'loan' ? this.offRecs(o.id) : this.reimRecs(o.id)).map(r => Object.assign(r, { f:this.fC(r.amt, y) })); }
   loanOut(q){ if (!q || q.type !== 'loan') return 0; return Math.max(0, this.n(q.amount) - this.n(q.off) - this.offRecs(q.id).reduce((a, r) => a + r.amt, 0)); }
   updLink(pid, key, oid, k, v){ this.setState(s => ({ projects:(s.projects || []).map(p => p.id !== pid ? p : Object.assign({}, p, { [key]:k === null
     ? (p[key] || []).filter(o => o.id !== oid) : (p[key] || []).map(o => o.id === oid ? Object.assign({}, o, { [k]:v }) : o) })) })); }
@@ -3956,10 +4119,10 @@ const inSel = e => {
     return ''; }
   incBase(q, FI){ const k = q.type || 'none', a = this.n(q.amount); if (!FI[k]) return a; return k === 'loan' ? Math.min(a, this.n(q.off)) : 0; }
   incCounted(q, FI, FO){ return Math.max(0, this.incBase(q, FI) - this.linkEx(q, FO)); }
-  fxIncome(v, name, type){
-    const it = (type && type.indexOf('c:') !== 0) ? type : Object.keys(this.IT_RX).find(k => this.IT_RX[k].test(name || '')), d = { amt:this.fxF(v), name:name || '', chip:'+' + this.fxF(v) + (name ? ' · ' + name : '') };
+  fxIncome(v, name, type, cur){ const u = cur === 'CNY' ? v / (this.n(this.state.fxr) || 7) : v;
+    const it = (type && type.indexOf('c:') !== 0) ? type : Object.keys(this.IT_RX).find(k => this.IT_RX[k].test(name || '')), d = { amt:this.fxF(v, cur), name:name || '', chip:'+' + this.fxF(v, cur) + (name ? ' · ' + name : '') };
     if (it) { d.it = it; d.vis = this.IT_VIS[it]; }
-    this.fxFire(v >= 5000 ? 'inc3' : v >= 1000 ? 'inc2' : 'inc1', d);
+    this.fxFire(u >= 5000 ? 'inc3' : u >= 1000 ? 'inc2' : 'inc1', d);
   }
   fxImp(e){
     const S = this.state, m = (e.date || '').slice(0, 7);
@@ -3978,14 +4141,14 @@ const inSel = e => {
     return E ? 'Uncategorized' : '未分类';
   }
   fxCheckSpend(en){
-    const S = this.state, n = v => this.n(v), c = this._fxCtx || {}, amt = n(en.amount), E = S.lang === 'en', F = v => this.fxF(v);
+    const S = this.state, n = v => this.n(v), c = this._fxCtx || {}, amt = this.av(en), E = S.lang === 'en', F = v => this.fxF(v), A = this.fxF(n(en.amount), this.curOf(en));   /* 门槛和信封都是美元，人民币的先折过来比 */
     const planOf = id => S.plans.find(r => r.id === id), plan = planOf(en.env) || this.histPlan(en.env);
-    if (plan && plan.cat === 'invest') return this.fxFire('invest', { amt:F(amt), chip:'+' + F(amt) + (E ? ' invested' : ' · 投资') });
+    if (plan && plan.cat === 'invest') return this.fxFire('invest', { amt:A, chip:'+' + A + (E ? ' invested' : ' · 投资') });
     if (plan && plan.cat === 'save') return;
     const m = (en.date || '').slice(0, 7), ev = [];
-    const big = n(S.fxBig); if (big > 0 && amt >= big) ev.push([3, 'big', { amt:F(amt), chip:'−' + F(amt) }]);
+    const big = n(S.fxBig); if (big > 0 && amt >= big) ev.push([3, 'big', { amt:A, chip:'−' + A }]);
     if (m === c.month){
-      const me = S.entries.filter(e => (e.date || '').slice(0, 7) === m), sum = a => a.reduce((t, e) => t + n(e.amount), 0);
+      const me = S.entries.filter(e => (e.date || '').slice(0, 7) === m), sum = a => a.reduce((t, e) => t + this.av(e), 0);
       const t0 = sum(me), t1 = t0 + amt;
       if (c.inc > 0 && c.inc - t0 >= 0 && c.inc - t1 < 0) ev.push([5, 'balNeg', { bal:F(t1 - c.inc), chip:(E ? 'Net ' : '结余 ') + '−' + F(t1 - c.inc) }]);
       if (plan && n(plan.amount) > 0){
@@ -4003,7 +4166,7 @@ const inSel = e => {
     }
     if (!ev.length) {
       if (S.fxEvery) { const nm = this.fxEnvName(en.env, plan);
-        this.fxFire('spend', { amt:F(amt), env:nm, chip:'−' + F(amt) + ' · ' + nm }); }
+        this.fxFire('spend', { amt:A, env:nm, chip:'−' + A + ' · ' + nm }); }
       return;
     }
     ev.sort((a, b) => b[0] - a[0]); this.fxFire(ev[0][1], ev[0][2]);
@@ -4195,8 +4358,8 @@ const inSel = e => {
      - 月份、页签、外观、语言、展开收起这些跟着设备走，不同步
      ===================================================================== */
   CMK = 'truenet_cloud_meta' + this.TAIL;
-  CL = { entries:'e', pays:'p', accts:'a', projects:'j', goals:'g', mv:'m', invWd:'w', recons:'r', incomes:'i', fxCustom:'c' };
-  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','treatyId','treatyAmt','customRate','customSd','cur','appName'];
+  CL = { entries:'e', pays:'p', accts:'a', projects:'j', goals:'g', mv:'m', invWd:'w', recons:'r', incomes:'i', fxCustom:'c', swaps:'x' };
+  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','treatyId','treatyAmt','customRate','customSd','cvM','cvC','fxr','appName'];
   CP = ['fixed','plans','lumps'];
   cSet(st, more){ if (this.state.cloud !== st || more) this.setState(Object.assign({ cloud:st }, more)); }
   /* 键排好序的 JSON：存进去再读出来键的顺序会变，比对前先统一 */
@@ -4356,7 +4519,7 @@ const inSel = e => {
   }
   cloudNow(){ if (!this._cc) return this.cloudInit(); if (!this._cready || this.state.cloud === 'err') this.cSub(); this._ct = 0; this.cFlushSoon(0); if (this.state.cloud === 'ok') this.cSet('ok', { cloudAt:Date.now() }); }
   /* 网页版第一次在一台设备上打开：先空着等云端，不放示例数据 */
-  blank(){ return Object.assign(this.defaults(), { firstRun:true, tab:'dash', incomes:[], fixed:[], plans:[], lumps:[], projects:[], entries:[], pays:[], accts:[], goals:[], mv:[], invWd:[], recons:[], fxCustom:[] }); }
+  blank(){ return Object.assign(this.defaults(), { firstRun:true, tab:'dash', incomes:[], fixed:[], plans:[], lumps:[], projects:[], entries:[], pays:[], accts:[], goals:[], mv:[], invWd:[], recons:[], swaps:[], fxCustom:[] }); }
 
   /* =====================================================================
      自动备份。
@@ -4514,11 +4677,11 @@ const inSel = e => {
   mChipShow(){ setTimeout(() => { const c = document.querySelector('.m-chips .on'); if (c) c.scrollIntoView({ inline:'center', block:'nearest' }); }, 60); }
   mAdd(){
     const S = this.state, v = this.calcEval(String(S.mAmt || '').replace(/[+−×÷.]+$/, '')); if (!v) return;
-    const date = S.mDate || this.isoLocal(), en = { id:this.uid(), date, amount:v, env:this.mEnvCur(date), note:String(S.qNote || '').trim() };
+    const date = S.mDate || this.isoLocal(), c = S.qCur || this.curNew(S, 'entries'), en = this.withCur({ id:this.uid(), date, amount:v, env:this.mEnvCur(date), note:String(S.qNote || '').trim() }, c);
     if (S.mImp) en.imp = true;
     if (S.mImp) this.fxImp(en); else this.fxCheckSpend(en);
     clearTimeout(this._mtT); this._mtT = setTimeout(() => this.setState({ mToast:null }), 7000);
-    this.setState(s => ({ entries:s.entries.concat(en), mAmt:'', qNote:'', mImp:false, mDate:null, mToast:{ id:en.id } }), () => {
+    this.setState(s => Object.assign({ entries:s.entries.concat(en), mAmt:'', qNote:'', mImp:false, mDate:null, mToast:{ id:en.id } }, this.cvSee(s, c)), () => {
       const d = this.monIdx(date.slice(0, 7)) - this.monIdx(this.state.month); if (d) this.goMonth(d);
       this.mChipShow(); });
   }
@@ -4540,7 +4703,7 @@ const inSel = e => {
       onMonth:e => { const v = e.target.value; if (/^\d{4}-\d{2}$/.test(v)) { const d = this.monIdx(v) - this.monIdx(S.month); if (d) this.goMonth(d); } },
       moreCls:'m-ic' + (V.cloudBad ? ' bad' : ''), openMore:open({ k:'more' }), openSrch:() => { this.setState({ flowView:'list', selCat:null }); this.mOpenS({ k:'srch' }); },
       openRc:() => { this.setState({ rcDraft:{ date:today, real:'', note:'' }, rcDelArm:null }); this.mOpenS({ k:'rc' }); },
-      openFlt:open({ k:'flt' }), openInv:open({ k:'inv' }), openOb:open({ k:'ob' }), openCharts:open({ k:'charts' }),
+      openSw:() => { this.setState({ swDraft:null, swArm:null }); this.mOpenS({ k:'sw' }); }, openFlt:open({ k:'flt' }), openInv:open({ k:'inv' }), openOb:open({ k:'ob' }), openCharts:open({ k:'charts' }),
       tabs:[['dash', L('仪表盘','Dash'), 'M4.5 4.5h6v6h-6z M13.5 4.5h6v6h-6z M4.5 13.5h6v6h-6z M13.5 13.5h6v6h-6z'], ['income', L('收入','Income'), 'M12 4v10 M8 10.5l4 4 4-4 M4.5 15.5v4h15v-4'], ['add', T.addEntryBtn, ''],
         ['plan', L('规划','Plan'), 'M4.5 7.5h9 M17.5 7.5h2 M15.5 5v5 M4.5 16.5h3 M11.5 16.5h8 M9.5 14v5'], ['ledger', L('记账','Ledger'), 'M5 6h14v14H5z M5 10.5h14 M9 3.5v4.5 M15 3.5v4.5']]
         .map(([id, label, d]) => ({ label, d, plus:id === 'add', cls:'m-tab' + (id === tab ? ' on' : ''), cur:id === tab ? 'page' : undefined, go:() => this.mGo(id) }))
@@ -4568,7 +4731,7 @@ const inSel = e => {
         onDate:e => { const v = e.target.value; this.setState({ mDate:v && v !== today ? v : null }); },
         show:x ? x.replace(/\d+/g, (d, i) => x[i - 1] === '.' ? d : d.replace(/\B(?=(\d{3})+$)/g, ',')) : '0',
         amtCls:'m-amt' + (x ? '' : ' z') + (x.length > 14 ? ' s2' : x.length > 9 ? ' s1' : ''),
-        hint:hasOp && val != null ? '= ' + F(val) : S.cloud === 'wait' && S.firstRun ? T.cWait : hint,
+        hint:hasOp && val != null ? '= ' + this.fC(val, this.SY[S.qCur || this.curNew(this._R || S, 'entries')]) : S.cloud === 'wait' && S.firstRun ? T.cWait : hint,
         chips:ids.slice(0, 8).map(k => ({ label:envName(k), color:col(k), on:k === env, cls:chip(k === env, this.pjParse(k) ? ' pj' : ''), pick:() => this.setState({ qEnv:k }) })),
         openPick:open({ k:'pick', to:'q' }),
         imp:!!S.mImp, impCls:'m-impb' + (S.mImp ? ' on' : ''), togImp:() => this.setState(s => ({ mImp:!s.mImp })),
@@ -4577,8 +4740,8 @@ const inSel = e => {
       };
     }
     if (S.mToast) { const en = S.entries.find(e => e.id === S.mToast.id);
-      m.toast = en ? { text:L('已记 ','Added ') + envName(en.env || 'other') + ' ' + F(n(en.amount)) + (en.date === today ? '' : ' · ' + md(en.date)),
-        undo:() => { clearTimeout(this._mtT); this.setState(s => ({ entries:s.entries.filter(e => e.id !== en.id), mToast:null, mAmt:s.mAmt || String(en.amount).replace('-', '−'), qNote:s.qNote || en.note, qEnv:en.env })); } } : null; }
+      m.toast = en ? { text:L('已记 ','Added ') + envName(en.env || 'other') + ' ' + this.fR(en) + (en.date === today ? '' : ' · ' + md(en.date)),
+        undo:() => { clearTimeout(this._mtT); this.setState(s => ({ entries:s.entries.filter(e => e.id !== en.id), mToast:null, mAmt:s.mAmt || String(this.og(en).amount).replace('-', '−'), qCur:this.curOf(en), qNote:s.qNote || en.note, qEnv:en.env })); } } : null; }
 
     /* ---------- 收入与到手 ---------- */
     if (tab === 'income') {
@@ -4588,12 +4751,12 @@ const inSel = e => {
       const stName = (V.stateList.find(s => s.id === S.stateId) || {}).name || '', hid = k => (S.hid || {})[k];
       m.inc = {
         c1:V.isPay ? 'on' : '', c2:V.isCalc ? 'on' : '', cnt:ps.length ? ps.length + L(' 笔',' items') : '',
-        pays:ps.slice().sort(by).map(q => { const due = q.type === 'loan' ? this.loanOut(q) : q.type === 'refund' ? this.reimLeft(q) : 0;
-          return { d:md(q.date), name:q.name || tyL(q.type) || L('到账','Pay'), sub:[q.name ? tyL(q.type) : '', due > 0.005 ? (q.type === 'loan' ? L('待还 ','due ') : L('未关联 ','unlinked ')) + F(due) : ''].filter(Boolean).join(' · '),
-            subStyle:due > 0.005 ? 'color:var(--amber)' : '', amt:F(n(q.amount)), tap:open({ k:'pay', id:q.id }) }; }),
-        accts:(Array.isArray(S.accts) ? S.accts : []).filter(inM).slice().sort(by).map(a => ({ d:md(a.date), name:(V.acctKinds.find(k => k.id === (a.kind || 't401')) || {}).label || '', amt:F(n(a.amount)), tap:open({ k:'acct', id:a.id }) })),
-        addPay:() => this.mNew('pays', 'pay', s => ({ date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15', name:'', amount:'' })),
-        addAcct:() => this.mNew('accts', 'acct', s => ({ date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15', kind:'t401', amount:'' })),
+        pays:ps.slice().sort(by).map(q => { const due = q.type === 'loan' || q.type === 'refund' ? this.dueO(q) : 0;
+          return { d:md(q.date), name:q.name || tyL(q.type) || L('到账','Pay'), sub:[q.name ? tyL(q.type) : '', due > 0.005 ? (q.type === 'loan' ? L('待还 ','due ') : L('未关联 ','unlinked ')) + this.fC(due, this.cs(q)) : ''].filter(Boolean).join(' · '),
+            subStyle:due > 0.005 ? 'color:var(--amber)' : '', amt:this.fR(q), tap:open({ k:'pay', id:q.id }) }; }),
+        accts:(Array.isArray(S.accts) ? S.accts : []).filter(inM).slice().sort(by).map(a => ({ d:md(a.date), name:(V.acctKinds.find(k => k.id === (a.kind || 't401')) || {}).label || '', amt:this.fR(a), tap:open({ k:'acct', id:a.id }) })),
+        addPay:() => this.mNew('pays', 'pay', s => this.withCur({ date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15', name:'', amount:'' }, this.curNew(s, 'pays'))),
+        addAcct:() => this.mNew('accts', 'acct', s => this.withCur({ date:this.ym(new Date()) === s.month ? this.isoLocal() : s.month + '-15', kind:'t401', amount:'' }, this.curNew(s, 'accts'))),
         six:(() => { let t = 0; for (let i = 0; i < 6; i++) { const k = this.shiftMonth(S.month, -i); (S.pays || []).forEach(q => { if ((q.date || '').slice(0, 7) === k) t += n(q.amount); }); } return F(t) + ' · ' + F(t / 6) + T.perMo; })(),
         sets:[
           { name:T.comp, sub:S.incomes.map(i => (i.name || L('未命名','Untitled')) + ' ' + F(this.incAmt(i))).join(' · '), mark:'›', tap:open({ k:'comp' }) },
@@ -4630,7 +4793,7 @@ const inSel = e => {
     }
 
     /* ---------- 记账 ---------- */
-    const rowOf = e => ({ d:md(e.date), name:envName(e.env || 'other'), note:e.note || '', amt:F(n(e.amount)), imp:!!e.imp, color:col(e.env || 'other'), tap:open({ k:'ent', id:e.id }) });
+    const rowOf = e => ({ d:md(e.date), name:envName(e.env || 'other'), note:e.note || '', amt:this.fR(e), imp:!!e.imp, color:col(e.env || 'other'), tap:open({ k:'ent', id:e.id }) });
     const byDate = list => list.map((e, i) => ({ e, i })).sort((A, B) => (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(q => q.e);
     if (tab === 'ledger') {
       const ax = S.mLed === 'ax', mo = S.mOpen || {}, cal = V.isFlowChart;
@@ -4684,7 +4847,7 @@ const inSel = e => {
     if (K === 'more') { s.title = T.mMore;
       const go = fn => () => { this.mClose(true); fn(); }, on = S.fx !== false;
       s.more = [ { label:T.fxTitle, val:on ? T.mOn : T.mOff, on:open({ k:'fx' }) },
-        { label:T.mTheme, val:S.theme === 'light' ? T.mLight : T.mDark, on:V.toggleTheme }, { label:T.mLang, val:S.lang === 'en' ? 'English' : '中文', on:V.toggleLang },
+        { label:L('币种显示','Currency'), val:this.cvVals(this._R || S, this.cvGet(this._R || S)).cvNow, on:open({ k:'cv' }) }, { label:T.mTheme, val:S.theme === 'light' ? T.mLight : T.mDark, on:V.toggleTheme }, { label:T.mLang, val:S.lang === 'en' ? 'English' : '中文', on:V.toggleLang },
         { label:V.cloudOn ? T.cloudL : T.syncBtn, val:V.cloudOn ? V.cloudShort : V.syncOn ? V.syncFileName : T.syncTipOff, on:go(V.openSync) },
         { label:T.mImport, val:'', on:go(V.doImport) }, { label:T.mExport, val:'', on:go(V.doExport) }, { label:T.csvTitle, val:'', on:go(V.openCsv) },
         { label:T.helpTitle, val:'', on:go(V.openHelp) }, { label:T.wipeTitle, val:'', st:'color:var(--red)', on:go(V.openWipe) } ];
@@ -4707,7 +4870,7 @@ const inSel = e => {
 
     if (K === 'ent') { const e = S.entries.find(x => x.id === id); if (!e) return null; s.title = L('这笔记账','Entry');
       const up = k => ev => this.upd('entries', id, k, ev.target.value);
-      s.ent = { amount:e.amount, onAmt:up('amount'), cat:envName(e.env || 'other'), openPick:open({ k:'pick', to:id }), date:e.date || '', onDate:ev => { if (ev.target.value) this.upd('entries', id, 'date', ev.target.value); }, note:e.note || '', onNote:up('note'),
+      s.ent = { amount:this.og(e).amount, cs:this.cs(e), cc:() => this.curFlip('entries', id), onAmt:up('amount'), cat:envName(e.env || 'other'), openPick:open({ k:'pick', to:id }), date:e.date || '', onDate:ev => { if (ev.target.value) this.upd('entries', id, 'date', ev.target.value); }, note:e.note || '', onNote:up('note'),
         imp:!!e.imp, impSw:sw(!!e.imp), togImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', id, 'imp', !e.imp); } };
       del(() => this.del('entries', id)); return s; }
 
@@ -4726,26 +4889,26 @@ const inSel = e => {
         subs:whole && !o.rng ? (P0.subs || []).map(b => { const u = X.pjSubUsed[P0.id + '|' + b.id] || 0, lm = n(b.amount); return { name:b.name || L('子项','Sub-item'), v:F(u) + (lm > 0 ? ' / ' + F(lm) : ''), fill:'height:100%;width:' + (lm > 0 ? Math.min(100, u / lm * 100) : u > 0 ? 100 : 0).toFixed(1) + '%;background:' + (lm > 0 && u > lm ? 'var(--red)' : 'rgba(143,161,189,.5)') }; }) : [],
         hist:ms.length ? ms.map((k, i) => ({ l:k.slice(2).replace('-', '/'), v:mv[i] > 0 ? this.fmtK(mv[i]).replace(this.sym(), '') : '', lst:'color:' + (k === S.month ? 'var(--tx);font-weight:700' : 'var(--tx3)'), st:'height:' + Math.max(mv[i] > 0 ? 3 : 1, mv[i] / mx * 56).toFixed(0) + 'px;background:' + (mv[i] > 0 ? c0 : 'var(--line)') + (k === S.month ? '' : ';opacity:.55') })) : null,
         listL:(o.rng || q ? '' : S.month.replace('-', '/') + ' · ') + list.length + L(' 笔',' entries'), rows:list.slice(0, 200).map(e => Object.assign(rowOf(e), { name:e.note || (whole ? envName(e.env) : '—') })), none:list.length ? '' : L('还没有记录','Nothing yet'),
-        add:() => { const left0 = fx && rem > 0 ? String(Math.round(rem * 100) / 100) : ''; this.mGo('add'); this.setState({ qEnv:id, mSheet:null, mAmt:left0 }); },
+        add:() => { const left0 = fx && rem > 0 ? String(Math.round(rem * 100) / 100) : ''; this.mGo('add'); this.setState({ qEnv:id, mSheet:null, mAmt:left0, qCur:left0 ? 'USD' : null }); },
         edit:P0 && !P0.closed ? open({ k:'pj', id:P0.id }) : null };
       return s; }
 
     if (K === 'srch') { s.title = T.tipSearch; tall(); s.srch = { c1:S.sqAll ? '' : 'on', c2:S.sqAll ? 'on' : '', rows:String(S.sq || '').trim() ? V.entries.slice(0, 200).map(e => { const r = S.entries.find(q => q.id === e.id); return r ? rowOf(r) : null; }).filter(Boolean) : [] }; return s; }
 
     if (K === 'pay') { const q = (S.pays || []).find(p => p.id === id); if (!q) return null; s.title = L('这笔到账','Paycheck');
-      const up = k => ev => this.upd('pays', id, k, ev.target.value), set = v => this.upd('pays', id, 'type', v), rf = q.type === 'refund', recs = q.type === 'loan' ? this.offRecs(id).concat(n(q.off) > 0 ? [{ name:L('手动','Manual'), amt:n(q.off) }] : []) : rf ? this.reimRecs(id) : null, due = q.type === 'loan' ? this.loanOut(q) : rf ? this.reimLeft(q) : 0;
-      s.pay = { amount:q.amount, onAmt:up('amount'), onAmtFocus:ev => { this._payFocus = { id, v:n(ev.target.value) }; },
-        onAmtBlur:ev => { const f = this._payFocus, v = n(ev.target.value); this._payFocus = null; if (f && f.id === id && v > 0 && v !== f.v) { const c = (this.state.pays || []).find(p => p.id === id) || q; this.fxIncome(v, c.name, c.type); } },
+      const up = k => ev => this.upd('pays', id, k, ev.target.value), set = v => this.upd('pays', id, 'type', v), rf = q.type === 'refund', q1 = this.og(q), recs = q.type === 'loan' ? this.recsO(q).concat(n(q1.off) > 0 ? [{ name:L('手动','Manual'), f:this.fC(n(q1.off), this.cs(q)) }] : []) : rf ? this.recsO(q) : null, due = q.type === 'loan' || rf ? this.dueO(q) : 0;
+      s.pay = { amount:q1.amount, cs:this.cs(q), cc:() => this.curFlip('pays', id), onAmt:up('amount'), onAmtFocus:ev => { this._payFocus = { id, v:n(ev.target.value) }; },
+        onAmtBlur:ev => { const f = this._payFocus, v = n(ev.target.value); this._payFocus = null; if (f && f.id === id && v > 0 && v !== f.v) { const c = (this.state.pays || []).find(p => p.id === id) || q; this.fxIncome(v, c.name, c.type, this.curOf(c)); } },
         name:q.name || '', onName:up('name'), date:q.date || '', onDate:ev => { if (ev.target.value) this.upd('pays', id, 'date', ev.target.value); },
         types:this.payTypeList().map(r => ({ label:r[1], on:q.type === r[0], cls:chip(q.type === r[0]), pick:() => set(q.type === r[0] ? '' : r[0]) })),
         draft:S.mQ || '', onDraft:ev => this.setState({ mQ:ev.target.value }),
         addType:() => { const nm = String(S.mQ || '').trim(); if (!nm) return; const ex = this.payTypeList().find(r => r[1] === nm); if (!ex) this.setState(z => ({ payTypes:(z.payTypes || []).concat(nm) })); set(ex ? ex[0] : 'c:' + nm); this.setState({ mQ:'' }); },
-        recs:recs ? recs.map(r => ({ name:r.name || L('项目','Project'), v:F(r.amt) })) : null, recL:rf ? L('报销记录','Linked projects') : L('抵扣记录','Offsets'), dueL:rf ? L('未关联','Unlinked') : L('待还','Due'), due:F(due), dueSt:'color:' + (due > 0.005 ? 'var(--amber)' : 'var(--green)') };
+        recs:recs ? recs.map(r => ({ name:r.name || L('项目','Project'), v:r.f })) : null, recL:rf ? L('报销记录','Linked projects') : L('抵扣记录','Offsets'), dueL:rf ? L('未关联','Unlinked') : L('待还','Due'), due:this.fC(due, this.cs(q)), dueSt:'color:' + (due > 0.005 ? 'var(--amber)' : 'var(--green)') };
       del(() => this.setState(z => { const b = z.incomes.filter(i => i.payRef === id).map(i => i.id); return { pays:(z.pays || []).filter(p => p.id !== id), incomes:z.incomes.filter(i => i.payRef !== id), lumps:z.lumps.filter(l => b.indexOf(l.src) < 0), carryFrom:null }; }));
       return s; }
 
     if (K === 'acct') { const a = (Array.isArray(S.accts) ? S.accts : []).find(q => q.id === id); if (!a) return null; s.title = T.acctT; const up = k => ev => this.upd('accts', id, k, ev.target.value);
-      s.acct = { amount:a.amount, kind:a.kind || 't401', date:a.date || '', onAmt:up('amount'), onKind:up('kind'), onDate:ev => { if (ev.target.value) this.upd('accts', id, 'date', ev.target.value); } };
+      s.acct = { amount:this.og(a).amount, cs:this.cs(a), cc:() => this.curFlip('accts', id), kind:a.kind || 't401', date:a.date || '', onAmt:up('amount'), onKind:up('kind'), onDate:ev => { if (ev.target.value) this.upd('accts', id, 'date', ev.target.value); } };
       del(() => this.setState(z => ({ accts:(z.accts || []).filter(q => q.id !== id) }))); return s; }
 
     if (K === 'comp') { s.title = T.comp; tall(); s.comp = true; return s; }
@@ -4755,9 +4918,9 @@ const inSel = e => {
     if (K === 'loc') { s.title = T.locT; s.loc = true; return s; }
 
     if (K === 'fix') { const r = V.fixed.find(q => q.id === id), r0 = S.fixed.find(q => q.id === id); if (!r0) return null; s.title = T.fixedTitle; const v = r || {}, tot = r0.basis === 'total', up = k => ev => this.upd('fixed', id, k, ev.target.value);
-      s.fix = Object.assign({}, v, { name:r0.name, onName:up('name'), amtVal:tot ? r0.total : r0.amount, onAmtVal:up(tot ? 'total' : 'amount'), amtL:tot ? T.mTotAmt : T.mMonAmt, c1:tot ? '' : 'on', c2:tot ? 'on' : '', b1:() => { if (tot && v.onBasis) v.onBasis(); }, b2:() => { if (!tot && v.onBasis) v.onBasis(); },
+      s.fix = Object.assign({}, v, { name:r0.name, onName:up('name'), amtVal:tot ? this.og(r0).total : this.og(r0).amount, onAmtVal:up(tot ? 'total' : 'amount'), amtL:tot ? T.mTotAmt : T.mMonAmt, c1:tot ? '' : 'on', c2:tot ? 'on' : '', b1:() => { if (tot && v.onBasis) v.onBasis(); }, b2:() => { if (!tot && v.onBasis) v.onBasis(); },
         term:r0.term == null ? '' : r0.term, mo:F(this.fixMonthly(r0)), termL:v.termLabel || '', usedLabel:v.usedLabel || '—',
-        log:o.fresh ? null : () => { const left0 = Math.max(0, this.fixAmt(r0, S.month) - (X.fixLogged[id] || 0)); this.mGo('add'); this.setState({ qEnv:'fix:' + id, mSheet:null, mAmt:left0 > 0 ? String(Math.round(left0 * 100) / 100) : '' }); } });
+        log:o.fresh ? null : () => { const left0 = Math.max(0, this.fixAmt(r0, S.month) - (X.fixLogged[id] || 0)); this.mGo('add'); this.setState({ qEnv:'fix:' + id, mSheet:null, mAmt:left0 > 0 ? String(Math.round(left0 * 100) / 100) : '', qCur:left0 > 0 ? 'USD' : null }); } });
       del(() => this.del('fixed', id)); return s; }
 
     if (K === 'fixx') { const d = V.fixDoneRows.find(q => q.id === id); if (!d) return null; s.title = d.name; s.fixx = d; del(() => this.del('fixed', id)); return s; }
@@ -4795,6 +4958,8 @@ const inSel = e => {
       return s; }
 
     if (K === 'ob') { s.title = T.obBtn; s.ob = true; return s; }
+    if (K === 'cv') { s.title = L('币种显示','Currency'); s.cv = true; return s; }
+    if (K === 'sw') { s.title = L('换汇','Exchange'); s.sw = true; return s; }
     if (K === 'charts') { s.title = T.chartsLabel; tall(); s.charts = V.chartToggles.map(c => ({ name:c.name, toggle:c.toggle, on:!!c.mark, sw:sw(!!c.mark) })); return s; }
     return null;
   }
