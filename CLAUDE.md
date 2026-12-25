@@ -9,7 +9,7 @@
    - `src/gh.js`：读写 GitHub、连接页、有新版时自己换上；`src/config.js` 写着账本在哪个仓库
    - `build.py`：除了生成，还有页面外壳（图标、安全策略、开场和连接页的样式）
 2. 生成：`python3 build.py`
-3. 测试：`NODE_PATH=$(npm root -g) node test/sync.js <种子文件夹>`，种子是几份编出来的 `ledger` 文件，不进仓库；动到金额的再跑 `node test/cur.js`。改了界面再看一眼手机宽度（440）和电脑宽度（1440）
+3. 测试：`NODE_PATH=$(npm root -g) node test/sync.js <种子文件夹>`，种子是几份编出来的 `ledger` 文件，不进仓库；动到金额的再跑 `node test/cur.js`，动到规划或手机操作的再跑 `node test/plan.js`。改了界面再看一眼手机宽度（440）和电脑宽度（1440）
 4. 提交并推到 `main`，一两分钟后生效。开着的 App 回到前台时会自己换成新版
 5. **每次更新，网页版和 Claude 工作台一起更新，两边保持一致。** 步骤见下面
 
@@ -29,6 +29,11 @@ Claude 里名叫 Truenet 的网页（artifact），和网页版同一份源码�
 - 计算不用管币种：`renderVals` 先按当前的看法把账本换成「看到的账本」（`cvBook`）再算。分币种就是两种各算一遍，再合成一份（`cvMix`）
 - 「看到的账本」只能读。单独一笔的金额：显示用 `fR(r)`，输入框用 `og(r).amount`，排序和比大小用 `av(r)`；改数据一律 `setState(s => …)` 按 id 找
 - 图表一次只画一个币种，图表区用到的值登记在 `CVX`，漏了 `build.py` 会报错
+
+## 按月规划
+
+- `fixed`、`plans`、`lumps` 是当前月份的规划，别的月份存在 `hist`。没去过的月份延续上一个月，去过的各存各的
+- 固定支出从这个月起往后都算：加、改、删都要经过 `fixFwd`，它把后面已经存过的月份一起改，前面的不动，后面单独改过的保留。不要直接 `setState({ fixed })`
 
 ## 注意
 

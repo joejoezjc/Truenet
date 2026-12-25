@@ -394,7 +394,7 @@ class Component extends DCLogic {
     mAmt:["金额","Amount"], mCat:["分类","Category"], mBack:["退格","Backspace"], mUndo:["撤销","Undo"], mDone:["完成","Done"], mDel:["删除","Delete"], mDelAsk:["确认删除","Delete?"],
     mThisMon:["本月","This month"], mAcross:["跨期","Range"], mPlPj:["项目","Projects"], mPlOv:["总览","Overview"], mProj:["项目","Projects"], mGoal:["存钱目标","Savings goals"], mLump:["单笔入账","One-off income"],
     mIntoAcct:["进入账户","Into accounts"], mPerMo:["月均","Avg / mo"], mSix:["近 6 个月 · 月均","6 months · avg"], mSixM:["近 6 个月","Last 6 months"], mSpanSum:["合计","Total"],
-    mOut:["支出","Spent"], mIn:["收入","Income"], mNet:["结余","Net"], mUsage:["额度用量","Budget use"], mLimit:["额度","Limit"], mCal:["日历","Calendar"], mSplit:["拆分子项","Split sub-items"],
+    mOut:["支出","Spent"], mIn:["收入","Income"], mNet:["结余","Net"], mUsage:["额度用量","Budget use"], mRecs:["明细","Entries"], mLimit:["额度","Limit"], mCal:["日历","Calendar"], mSplit:["拆分子项","Split sub-items"],
     mCharts:["图表","Charts"], mPick:["选择","Choose"], mFix:["固定","Fixed"], mBudM:["月预算","Monthly budget"], mEditPj:["编辑项目","Edit project"], mDetail:["明细","Entries"],
     mPayout:["发放频率","Paid"], mYrAmt:["年总额（税前）","Gross per year"], mHpw:["每周小时","Hours / week"], mWpy:["每年周数","Weeks / year"], mAddInc:["＋ 添加收入","＋ Add income"], mHide:["移除这一项","Remove this block"],
     mStatus:["税务身份","Tax status"], mTreaty:["税收协定","Tax treaty"],
@@ -544,6 +544,12 @@ class Component extends DCLogic {
       const iso = this.isoLocal(new Date());
       if (this.state.qDate && this.state.qDate !== iso && this.ym(new Date()) === this.state.month) this.setState({ qDate:null });
     } catch (err) {}
+    /* 手机：点开数字框，光标停在最右边。先让系统按手指的位置放好，再挪过去；只管刚点开的这一下，再点一次、双击选中都不管 */
+    this._onFocus = ev => { this._fw = null; const t = ev.target; if (!this.state.mob || !t || t.tagName !== 'INPUT' || t.type !== 'number') return;
+      this._caret = t; const end = () => { const v = t.value; if (v && this._caret === t && document.activeElement === t && !String(window.getSelection())) { t.value = ''; t.value = v; } };
+      [0, 60, 250].forEach(ms => setTimeout(end, ms)); };
+    this._onTouch = () => { this._caret = null; };
+    document.addEventListener('focusin', this._onFocus); document.addEventListener('pointerdown', this._onTouch, true);
     this._onKey = e => {
       if (e.key !== 'Enter') return;
       const t = e.target;
@@ -580,6 +586,7 @@ class Component extends DCLogic {
       document.removeEventListener('pointerdown', this._envClose, true); }
     if (this._onFocus) window.removeEventListener('focus', this._onFocus);
     if (this._onKey) document.removeEventListener('keydown', this._onKey, true);
+    if (this._onFocus) { document.removeEventListener('focusin', this._onFocus); document.removeEventListener('pointerdown', this._onTouch, true); }
   }
   attachHandle(h){
     this.fh = h;
@@ -777,7 +784,7 @@ class Component extends DCLogic {
     return o;
   }
   PLANL = { fixed:1, plans:1, lumps:1 };
-  upd(list, id, key, v){ this.setState(s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return o; }); }
+  upd(list, id, key, v){ this.setState(s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return list === 'fixed' ? Object.assign(o, this.fixFwd(s, o.fixed)) : o; }); }
   mergeEnv(from, to){
     if (!from || !to || from === to) return;
     this.setState(s => {
@@ -799,7 +806,8 @@ class Component extends DCLogic {
     if (list === 'plans'){ const r0 = s.plans.find(r => r.id === id);
       if (r0 && String(r0.name || '').trim() && s.entries.some(e => e.env === id)) o.planGone = Object.assign({}, s.planGone, { [id]:String(r0.name).trim() }); }
     if (list === 'fixed'){ const r0 = s.fixed.find(r => r.id === id);
-      if (r0 && s.entries.some(e => e.env === 'fix:' + id)) o.fixGone = Object.assign({}, s.fixGone, { [id]:r0.name || '' }); }
+      if (r0 && s.entries.some(e => e.env === 'fix:' + id)) o.fixGone = Object.assign({}, s.fixGone, { [id]:r0.name || '' });
+      Object.assign(o, this.fixFwd(s, o.fixed)); }
     return o; }); }
 
   /* ---------- 按月规划：切月自动延续上月，可独立编辑 ---------- */
@@ -829,7 +837,27 @@ class Component extends DCLogic {
   }
   snapPlan(s){ return { fixed:s.fixed, plans:s.plans, lumps:s.lumps }; }
   clonePlan(b){ const c = l => (l || []).map(r => Object.assign({}, r)); return { fixed:c(b.fixed), plans:c(b.plans), lumps:c(b.lumps) }; }
+  /* 固定支出：在哪个月加，从那个月起每个月都有。改和删也从这个月起往后算；后面某个月单独改过的，留着那个月自己的。
+     一次输入里跟着变的是同一批月份（_fw），免得打到一半的数字碰巧和哪个月一样 */
+  fixFwd(s, fixed){
+    const by = l => (l || []).reduce((o, r) => { o[r.id] = r; return o; }, {}), A = by(s.fixed), B = by(fixed), hist = Object.assign({}, s.hist), fw = this._fw = this._fw || {};
+    const v = x => x == null || x === '' ? '' : isNaN(x) ? String(x) : Number(x), eq = (a, b) => v(a) === v(b);
+    const keys = (a, b) => Object.keys(Object.assign({}, a, b)).filter(k => k !== 'id' && k !== 'overAck');
+    const later = Object.keys(hist).filter(m => m > s.month && hist[m]).sort(), row = (m, i) => (hist[m].fixed || []).find(r => r.id === i);
+    const put = (m, f) => { hist[m] = Object.assign({}, hist[m], { fixed:f(hist[m].fixed || []) }); };
+    fixed.forEach(r => { if (!A[r.id]) later.forEach(m => { if (!row(m, r.id)) put(m, l => l.concat(Object.assign({}, r))); }); });
+    Object.keys(A).forEach(i => {
+      if (!B[i]) return later.forEach(m => { const q = row(m, i); if (q && keys(q, A[i]).every(k => eq(q[k], A[i][k]))) put(m, l => l.filter(r => r.id !== i)); });
+      if (B[i] !== A[i]) keys(A[i], B[i]).filter(k => !eq(A[i][k], B[i][k])).forEach(k => {
+        const t = s.month + '|' + i + '|' + k;
+        if (!fw[t]) { const own = later.find(m => row(m, i) && !eq(row(m, i)[k], A[i][k])); fw[t] = later.filter(m => row(m, i) && !(own && m >= own)); }
+        fw[t].forEach(m => { if (row(m, i)) put(m, l => l.map(r => r.id === i ? Object.assign({}, r, { [k]:B[i][k] }) : r)); });
+      });
+    });
+    return { fixed, hist };
+  }
   goMonth(k){
+    this._fw = null;
     this.setState(s => {
       const cur = s.month, next = this.shiftMonth(cur, k);
       const hist = Object.assign({}, s.hist || {}, { [cur]:this.snapPlan(s) });
@@ -3152,17 +3180,17 @@ const inSel = e => {
           basisTitle:isTot
             ? L('当前：填总额，按期数摊成月付。点击切回按月填','Total mode: amount ÷ term = monthly. Click for monthly mode')
             : L('当前：填每月金额。点击切换为「总额 ÷ 期数」','Monthly mode. Click to enter a total split over N payments'),
-          onBasis:() => this.setState(s => ({ fixed:s.fixed.map(q => { if (q.id !== r.id) return q;
+          onBasis:() => this.setState(s => Object.assign(this.fixFwd(s, s.fixed.map(q => { if (q.id !== r.id) return q;
             const t = Math.round(Number(q.term) || 0);
             return q.basis === 'total'
               ? Object.assign({}, q, { basis:'mo', amount:this.fixMonthly(q) ? +this.fixMonthly(q).toFixed(2) : '' })
               : Object.assign({}, q, { basis:'total', term:t > 0 ? q.term : 12,
                   total:+(((Number(q.amount) || 0) * (t > 0 ? t : 12)).toFixed(2)) || '', start:q.start || q.from || s.month });
-          }), carryFrom:null })),
+          })), { carryFrom:null })),
           moLabel:isTot && mo > 0 ? F(mo) : '',
           onTerm:e => { const v = e.target.value;
-            this.setState(s => ({ fixed:s.fixed.map(q => q.id === r.id
-              ? Object.assign({}, q, { term:v, start:q.start || q.from || s.month }) : q), carryFrom:null })); },
+            this.setState(s => Object.assign(this.fixFwd(s, s.fixed.map(q => q.id === r.id
+              ? Object.assign({}, q, { term:v, start:q.start || q.from || s.month }) : q)), { carryFrom:null })); },
           termLabel:!ti.term ? ''
             : ti.done ? L('已结清','Paid off')
             : ti.pending ? (ti.start.replace('-', '/') + L(' 起',' start'))
@@ -3202,7 +3230,7 @@ const inSel = e => {
       fixLoggedNote:S.fixed.length
         ? (L('本月已记 ','Logged ') + F(fixLoggedTotal) + ' / ' + F(M.fixedM) + (fixCnt ? ' · ' + fixCnt + L(' 笔',' entries') : ''))
         : '',
-      addFixed:() => this.setState(s => ({ fixed:s.fixed.concat({ id:this.uid(), name:'', amount:'', from:s.month }), carryFrom:null })),
+      addFixed:() => this.setState(s => Object.assign(this.fixFwd(s, s.fixed.concat({ id:this.uid(), name:'', amount:'', from:s.month })), { carryFrom:null })),
       fFixedM:F(M.fixedM), fDispM:F(dispM), plans, planSegs, envSplit,
       yTotalPct:sReal ? '100%' : '—',
       fixSplit, fixShareNote:M.netM > 0
@@ -4639,6 +4667,7 @@ const inSel = e => {
         const r = (s[l] || []).find(q => q.id === x.id);
         if (r && !this.n(r.amount) && !this.n(r.total) && !String(r.name || '').trim()) o[l] = (o[l] || s[l]).filter(q => q.id !== x.id);
       });
+      if (o.fixed) Object.assign(o, this.fixFwd(s, o.fixed));
       return o;
     });
   }
@@ -4653,7 +4682,8 @@ const inSel = e => {
   }
   mNew(list, k, row){
     const id = this.uid();
-    this.setState(s => Object.assign({ [list]:(Array.isArray(s[list]) ? s[list] : []).concat(Object.assign({ id }, row(s))), mSheet:(s.mSheet || []).concat({ k, id, fresh:true }), mArm:null }, this.PLANL[list] ? { carryFrom:null } : {}));
+    this.setState(s => { const l = (Array.isArray(s[list]) ? s[list] : []).concat(Object.assign({ id }, row(s)));
+      return Object.assign({ [list]:l, mSheet:(s.mSheet || []).concat({ k, id, fresh:true }), mArm:null }, this.PLANL[list] ? { carryFrom:null } : {}, list === 'fixed' ? this.fixFwd(s, l) : {}); });
   }
   mKey(k){
     const next = x => {
@@ -4810,6 +4840,9 @@ const inSel = e => {
           outSub:V.usePct + L(' 规划',' of plan'), netSub:'', dayL:X.dayNow + ' / ' + X.days + L(' 天',' days'),
           pop:pop ? pop.rows.filter(r => r.v !== '') : null, inSwap:V.inViewEst ? L('看实收','Show actual') : L('看测算','Show estimate'),
           v1:cal ? '' : 'on', v2:cal ? 'on' : '',
+          /* 折叠：默认收起，开合记在这台手机上。日历里点了哪天就直接列出来，不用再展开 */
+          uOpen:!!S.mUse, uCar:S.mUse ? '▾' : '▸', uTog:() => this.setState(s => ({ mUse:!s.mUse })),
+          lOpen:cal || !!S.mLst, lCar:S.mLst ? '▾' : '▸', lTog:cal ? null : () => this.setState(s => ({ mLst:!s.mLst })), lCnt:list.length + L(' 笔',' entries'),
           rows:V.envProgress.map(r => { const grp = r.kind === 'arch' || r.kind === 'fixh', sub = r.kind === 'arc' || r.kind === 'fix';
             return { name:r.name, cnt:r.cntLabel, once:r.onceTag || '', rem:grp ? r.usedLabel : r.rn != null ? (r.rn < -0.005 ? L('超 ','over ') + F(-r.rn) : L('剩 ','left ') + F(r.rn)) : r.kind === 'pj' || r.kind === 'arc' ? '' : r.remLabel, remStyle:grp ? 'color:var(--tx3);font-size:12.5px' : r.remStyle, caret:grp ? (mo[r.kind] ? '▾' : '▸') : '', exp:grp ? !!mo[r.kind] : undefined,
               bar:!grp, used:r.usedLabel, fillStyle:r.fillStyle, showPace:!!r.paceStyle && r.showPace !== false, paceStyle:r.paceStyle, cls:'m-u' + (grp ? ' grp' : (sub ? ' sub' : '') + (r.ackBtn ? ' a' : '')),
