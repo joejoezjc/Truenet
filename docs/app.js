@@ -806,7 +806,7 @@ class Component extends DCLogic {
     return o;
   }
   PLANL = { fixed:1, plans:1, lumps:1 };
-  upd(list, id, key, v){ this.setState(s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return list === 'fixed' ? Object.assign(o, this.fixFwd(s, o.fixed)) : o; }); }
+  upd(list, id, key, v){ this.setState(s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return this.FWD[list] ? Object.assign(o, this.fwd(s, list, o[list])) : o; }); }
   mergeEnv(from, to){
     if (!from || !to || from === to) return;
     this.setState(s => {
@@ -828,18 +828,18 @@ class Component extends DCLogic {
     if (list === 'plans'){ const r0 = s.plans.find(r => r.id === id);
       if (r0 && String(r0.name || '').trim() && s.entries.some(e => e.env === id)) o.planGone = Object.assign({}, s.planGone, { [id]:String(r0.name).trim() }); }
     if (list === 'fixed'){ const r0 = s.fixed.find(r => r.id === id);
-      if (r0 && s.entries.some(e => e.env === 'fix:' + id)) o.fixGone = Object.assign({}, s.fixGone, { [id]:r0.name || '' });
-      Object.assign(o, this.fixFwd(s, o.fixed)); }
-    return o; }); }
+      if (r0 && s.entries.some(e => e.env === 'fix:' + id)) o.fixGone = Object.assign({}, s.fixGone, { [id]:r0.name || '' }); }
+    return this.FWD[list] ? Object.assign(o, this.fwd(s, list, o[list])) : o; }); }
 
   /* ---------- 按月规划：切月自动延续上月，可独立编辑 ---------- */
   setOnce(r, on){
     const nk = String(r.name || '').trim().toLowerCase().replace(/\s+/g, '');
     const same = p => p.id === r.id || (nk && String(p.name || '').trim().toLowerCase().replace(/\s+/g, '') === nk);
-    this.setState(s => { const hist = {};
+    this.setState(s => { const plans = s.plans.map(p => same(p) ? Object.assign({}, p, { once:on }) : p), hist = {};
+      if (on) return Object.assign({ carryFrom:null }, this.fwd(s, 'plans', plans));
       Object.keys(s.hist || {}).forEach(m => { const v = s.hist[m] || {};
-        hist[m] = on ? v : Object.assign({}, v, { plans:(v.plans || []).map(p => same(p) ? Object.assign({}, p, { once:false }) : p) }); });
-      return { hist, carryFrom:null, plans:s.plans.map(p => same(p) ? Object.assign({}, p, { once:on }) : p) }; });
+        hist[m] = Object.assign({}, v, { plans:(v.plans || []).map(p => same(p) ? Object.assign({}, p, { once:false }) : p) }); });
+      return { hist, carryFrom:null, plans }; });
   }
   bulkMove(ids, to, newName){
     const set = {}; ids.forEach(i => { set[i] = 1; });
@@ -848,7 +848,7 @@ class Component extends DCLogic {
         const amt = String(s.bulkAmt == null ? '' : s.bulkAmt).trim();
         if (ex){ target = ex.id; if (amt !== '') { plans = plans.map(r => r.id === ex.id ? Object.assign({}, r, { amount:amt }) : r); o.carryFrom = null; } }
         else { target = this.uid(); plans = plans.concat({ id:target, name:newName, amount:amt, cat:'spend' }); o.carryFrom = null; } }
-      return Object.assign(o, { plans, entries:s.entries.map(e => set[e.id] ? Object.assign({}, e, { env:target }) : e),
+      return Object.assign(o, plans === s.plans ? {} : this.fwd(s, 'plans', plans), { entries:s.entries.map(e => set[e.id] ? Object.assign({}, e, { env:target }) : e),
         selCat:target, selSub:null, selRange:s.selRange ? Object.assign({}, s.selRange, { k:target }) : null, bulkNew:'', bulkAmt:'' }); });
   }
   scrollToFlow(){
@@ -859,15 +859,16 @@ class Component extends DCLogic {
   }
   snapPlan(s){ return { fixed:s.fixed, plans:s.plans, lumps:s.lumps }; }
   clonePlan(b){ const c = l => (l || []).map(r => Object.assign({}, r)); return { fixed:c(b.fixed), plans:c(b.plans), lumps:c(b.lumps) }; }
-  /* 固定支出：在哪个月加，从那个月起每个月都有。改和删也从这个月起往后算；后面某个月单独改过的，留着那个月自己的。
-     一次输入里跟着变的是同一批月份（_fw），免得打到一半的数字碰巧和哪个月一样 */
-  fixFwd(s, fixed){
-    const by = l => (l || []).reduce((o, r) => { o[r.id] = r; return o; }, {}), A = by(s.fixed), B = by(fixed), hist = Object.assign({}, s.hist), fw = this._fw = this._fw || {};
+  /* 固定支出（fixed）和信封（plans）：在哪个月加，从那个月起每个月都有。改和删也从这个月起往后算；后面某个月单独改过的，留着那个月自己的。
+     「确认」只认当月，不往后带。一次输入里跟着变的是同一批月份（_fw），免得打到一半的数字碰巧和哪个月一样 */
+  FWD = { fixed:1, plans:1 };
+  fwd(s, list, rows){
+    const by = l => (l || []).reduce((o, r) => { o[r.id] = r; return o; }, {}), A = by(s[list]), B = by(rows), hist = Object.assign({}, s.hist), fw = this._fw = this._fw || {};
     const v = x => x == null || x === '' ? '' : isNaN(x) ? String(x) : Number(x), eq = (a, b) => v(a) === v(b);
-    const keys = (a, b) => Object.keys(Object.assign({}, a, b)).filter(k => k !== 'id' && k !== 'overAck');
-    const later = Object.keys(hist).filter(m => m > s.month && hist[m]).sort(), row = (m, i) => (hist[m].fixed || []).find(r => r.id === i);
-    const put = (m, f) => { hist[m] = Object.assign({}, hist[m], { fixed:f(hist[m].fixed || []) }); };
-    fixed.forEach(r => { if (!A[r.id]) later.forEach(m => { if (!row(m, r.id)) put(m, l => l.concat(Object.assign({}, r))); }); });
+    const keys = (a, b) => Object.keys(Object.assign({}, a, b)).filter(k => k !== 'id' && k !== 'overAck' && k !== 'ackMon');
+    const later = Object.keys(hist).filter(m => m > s.month && hist[m] && Array.isArray(hist[m][list])).sort(), row = (m, i) => hist[m][list].find(r => r.id === i);
+    const put = (m, f) => { hist[m] = Object.assign({}, hist[m], { [list]:f(hist[m][list]) }); };
+    rows.forEach(r => { if (!A[r.id]) later.forEach(m => { if (!row(m, r.id)) put(m, l => l.concat(Object.assign({}, r))); }); });
     Object.keys(A).forEach(i => {
       if (!B[i]) return later.forEach(m => { const q = row(m, i); if (q && keys(q, A[i]).every(k => eq(q[k], A[i][k]))) put(m, l => l.filter(r => r.id !== i)); });
       if (B[i] !== A[i]) keys(A[i], B[i]).filter(k => !eq(A[i][k], B[i][k])).forEach(k => {
@@ -876,7 +877,7 @@ class Component extends DCLogic {
         fw[t].forEach(m => { if (row(m, i)) put(m, l => l.map(r => r.id === i ? Object.assign({}, r, { [k]:B[i][k] }) : r)); });
       });
     });
-    return { fixed, hist };
+    return { [list]:rows, hist };
   }
   goMonth(k){
     this._fw = null;
@@ -1920,25 +1921,18 @@ const inSel = e => {
     const lumpSave = liveLumps.filter(l => l.cat === 'save').reduce((a, l) => a + n(l.amount), 0);
     const lumpInvest = liveLumps.filter(l => l.cat === 'invest').reduce((a, l) => a + n(l.amount), 0);
     const lumpNetAll = Object.keys(M.lumpTax).reduce((a, k) => a + M.lumpTax[k].net, 0);
-    const lumpFlex = lumpNetAll - lumpSpend - lumpSave - lumpInvest;
-    const yFixed = M.fixedY, ySpend = spendM * 12 + lumpSpend, ySave = saveM * 12 + lumpSave, yInvest = investM * 12 + lumpInvest;
-    const yFlex = rem * 12;
-    const yNetAll = M.netM * 12 + lumpNetAll, yReal = yNetAll > 0, yBase = Math.max(yNetAll, 1);
+    const ySave = saveM * 12 + lumpSave, yInvest = investM * 12 + lumpInvest, yNetAll = M.netM * 12 + lumpNetAll;
     const acctY = M.t401 + M.roth + M.hsa + M.hsaEr + M.matchVested;
     const savedY = acctY + yInvest + ySave;
     const totalY = yNetAll + M.t401 + M.roth + M.hsa + M.hsaEr + M.matchVested;
     const rateNum = totalY > 0 ? savedY / totalY * 100 : 0;
     const goalRate = n(P.savingsTarget) || 40;
     const BL = [
-      { name:L('固定支出','Fixed costs'), color:'var(--amber)', m:M.fixedM, y:yFixed, tgt:'fixed' },
-      { name:L('消费','Spending'), color:'var(--violet)', m:spendM, y:ySpend, tgt:'env' },
-      { name:L('储蓄','Saving'), color:'var(--cyan)', m:saveM, y:ySave, tgt:'env' },
-      { name:L('投资','Investing'), color:'var(--green)', m:investM, y:yInvest, tgt:'env' },
-      { name:L('自由支配','Unallocated'), color:'var(--lineH)', m:rem, y:yFlex, tgt:'flex' } ];
-    if (Math.abs(lumpFlex) >= 1) BL.push({ name:lumpFlex < 0 ? L('单笔池超配','One-off pool over-allocated') : L('单笔池未规划','One-off pool unplanned'),
-      color:lumpFlex < 0 ? 'var(--pink)' : 'var(--tx4)', m:null, y:lumpFlex, tgt:'lump' });
-    const blSum = Math.max(BL.reduce((a, b) => a + Math.max(0, b.y), 0), 1);
-    const lumpNote = Math.abs(lumpFlex) < 1 ? '' : (lumpFlex < 0 ? L(' · 单笔池超配 ',' · one-off pool over ') + F(lumpFlex) : L(' · 单笔池未规划 ',' · one-off pool unplanned ') + F(lumpFlex));
+      { name:L('固定支出','Fixed costs'), color:'var(--amber)', m:M.fixedM, tgt:'fixed' },
+      { name:L('消费','Spending'), color:'var(--violet)', m:spendM, tgt:'env' },
+      { name:L('储蓄','Saving'), color:'var(--cyan)', m:saveM, tgt:'env' },
+      { name:L('投资','Investing'), color:'var(--green)', m:investM, tgt:'env' },
+      { name:L('自由支配','Unallocated'), color:'var(--lineH)', m:rem, tgt:'flex' } ];
     /* ---- 跨期总览 ---- */
     const spanFrom = S.spanFrom || S.month;
     const spanTo = S.spanTo && this.monIdx(S.spanTo) >= this.monIdx(spanFrom) ? S.spanTo : this.addMon(spanFrom, 11);
@@ -1971,8 +1965,8 @@ const inSel = e => {
     const spNetFc = mk => { const c = this.planCfg(mk);
       if (c.mode !== 'pay') return M.netFor(mk);
       return M.payByMonth[mk] > 0 ? M.payByMonth[mk] : (M.netCashM > 0 ? M.netCashM : spRecentAvg); };
-    let sFixed = 0, sSpend = 0, sSave = 0, sInvest = 0, sNetAll = 0, sNetAct = 0, sLumpNet = 0, sLumpCnt = 0, spPastN = 0, spCurIn = false;
-    const spanMonths = [];
+    let sFixed = 0, sSpend = 0, sSave = 0, sInvest = 0, sNetAll = 0, sNetAct = 0, sLumpNet = 0, sLumpUse = 0, sLumpCnt = 0, spPastN = 0, spCurIn = false;
+    const spanMonths = [], sLumpM = [];
     for (let j = 0; j < spanN; j++){
       const mk = this.addMon(spanFrom, j), inM = d => (d || '').slice(0, 7) === mk;
       const mEnts = S.entries.filter(e => inM(e.date)), mPays = (S.pays || []).filter(q => inM(q.date));
@@ -2003,8 +1997,8 @@ const inSel = e => {
       Object.keys(aBy).forEach(key => put(key, aBase[key], aGrp[key], aBy[key], 0));
       let lnet = 0;
       if (st !== 'past') lumpIncs.forEach(i => { if (!lumpAtM(i, mk)) return;
-        const ln = (M.lumpTax[i.id] || {}).net || 0; lnet += ln; sLumpNet += ln; sLumpCnt++;
-        liveLumps.filter(l => l.src === i.id).forEach(l => { const grp = l.cat === 'save' || l.cat === 'invest' ? l.cat : 'spend', m = yrCat[grp];
+        const ln = (M.lumpTax[i.id] || {}).net || 0; lnet += ln; sLumpNet += ln; sLumpCnt++; if (sLumpM.indexOf(mk) < 0) sLumpM.push(mk);
+        liveLumps.filter(l => l.src === i.id).forEach(l => { sLumpUse += n(l.amount); const grp = l.cat === 'save' || l.cat === 'invest' ? l.cat : 'spend', m = yrCat[grp];
           put('lump:' + l.id, { rid:l.id, name:l.name || L('单笔分配','One-off line'), color:m[1], cat:L('单笔','One-off'), tgt:'lump', note0:this.lumpMonth(i).replace('-', '/') }, grp, 0, n(l.amount)); }); });
       const aIn = st === 'fut' ? 0 : sumIn(mPays, inM), fIn = spNetFc(mk) + lnet;
       const inAct = aIn, inFc = st === 'past' ? 0 : Math.max(0, fIn - aIn), net = inAct + inFc;
@@ -2015,14 +2009,18 @@ const inSel = e => {
     }
     const sReal = sNetAll > 0, sBase = Math.max(sNetAll, 1), sNetFc = sNetAll - sNetAct;
     const sFlex = sNetAll - sFixed - sSpend - sSave - sInvest;
+    /* 没分配的分两份：单笔入账还没规划的，和每个月剩下的。后一份才跟表里「每月」那列的自由支配是一回事 */
+    const sPool = Math.abs(sLumpNet - sLumpUse) < 1 ? 0 : sLumpNet - sLumpUse, sMon = sFlex - sPool;
+    const poolNm = sPool < 0 ? L('单笔池超配','One-off pool over-allocated') : L('单笔池未规划','One-off pool unplanned');
     const spSplit = (a, f) => a > .5 && f > .5 ? L('已发生 ','done ') + F(a) + L(' · 预计 ',' · est. ') + F(f) : a > .5 ? L('已发生','done') : L('预计','est.');
     const yrItems = Object.keys(spIt).map(k => { const o = spIt[k];
       return Object.assign({}, o, { y:o.act + o.fc, note:(o.note0 ? o.note0 + ' · ' : '') + spSplit(o.act, o.fc) }); }).filter(i => i.y >= .01);
-    if (sFlex > 0.5) yrItems.push({ name:L('未分配结余','Unallocated'), y:sFlex, color:'var(--lineH)',
-      cat:L('结余','Left'), note:F(sFlex / spanN) + L('/月 均','/mo avg'), tgt:'flex' });
+    if (sMon > 0.5) yrItems.push({ name:L('未分配结余','Unallocated'), y:sMon, color:'var(--lineH)',
+      cat:L('结余','Left'), note:F(sMon / spanN) + L('/月 均','/mo avg'), tgt:'flex' });
+    if (sPool > 0.5) yrItems.push({ name:poolNm, y:sPool, color:'var(--tx4)', cat:L('结余','Left'), note:sLumpM.length > 1 ? sLumpCnt + L(' 笔',' items') : (sLumpM[0] || '').replace('-', '/'), tgt:'lump' });
     yrItems.sort((a, b) => b.y - a.y);
     const yrMax = Math.max(1, yrItems.length ? yrItems[0].y : 1);
-    const BLS = BL.filter(b => b.tgt !== 'lump').map((b, i) => Object.assign({}, b, { y:[sFixed, sSpend, sSave, sInvest, sFlex][i] }));
+    const BLS = BL.map((b, i) => Object.assign({}, b, { y:[sFixed, sSpend, sSave, sInvest, sMon][i] })).concat(sPool ? { name:poolNm, color:sPool < 0 ? 'var(--pink)' : 'var(--tx4)', m:null, y:sPool, tgt:'lump' } : []);
     const blsSum = Math.max(BLS.reduce((a, b) => a + Math.max(0, b.y), 0), 1);
     const WL = [
       { name:L('401(k) 自存','401(k) you'), v:M.t401 * spanK, color:'var(--violet)' },
@@ -2031,13 +2029,15 @@ const inSel = e => {
       { name:L('雇主匹配','Employer match'), v:M.matchVested * spanK, color:'var(--pink)' },
       { name:L('投资规划','Investing plan'), v:sInvest, color:'var(--green)' },
       { name:L('储蓄规划','Saving plan'), v:sSave, color:'var(--cyan)' },
-      { name:L('未分配结余','Unallocated'), v:Math.max(0, sFlex), color:'var(--lineH)' }
+      { name:L('未分配结余','Unallocated'), v:sMon > 0 && sPool > 0 ? sMon : Math.max(0, sFlex), color:'var(--lineH)' },
+      { name:poolNm, v:sMon > 0 && sPool > 0 ? sPool : 0, color:'var(--tx4)' }
     ].filter(w => w.v >= .01);
     const wlSum = Math.max(1, WL.reduce((a, w) => a + w.v, 0));
     const taxAdv = (M.t401 + M.roth + M.hsa + M.hsaEr + M.matchVested) * spanK;
     const savedS = taxAdv + sInvest + sSave + sFlex;
     const totalS = sNetAll + taxAdv;
     const rateS = totalS > 0 ? savedS / totalS * 100 : 0;
+    const planS = taxAdv + sInvest + sSave, planRate = totalS > 0 ? planS / totalS * 100 : 0;
     const investRate = totalS > 0 ? Math.min(rateS, (taxAdv + sInvest) / totalS * 100) : 0;
     const taxAdvPct = totalS > 0 ? taxAdv / totalS * 100 : 0;
     const spCap = spanMonths.map(d => Math.max(d.net, d.fx + d.sp + d.sv + d.iv));
@@ -3230,7 +3230,7 @@ const inSel = e => {
           basisTitle:isTot
             ? L('当前：填总额，按期数摊成月付。点击切回按月填','Total mode: amount ÷ term = monthly. Click for monthly mode')
             : L('当前：填每月金额。点击切换为「总额 ÷ 期数」','Monthly mode. Click to enter a total split over N payments'),
-          onBasis:() => this.setState(s => Object.assign(this.fixFwd(s, s.fixed.map(q => { if (q.id !== r.id) return q;
+          onBasis:() => this.setState(s => Object.assign(this.fwd(s, 'fixed', s.fixed.map(q => { if (q.id !== r.id) return q;
             const t = Math.round(Number(q.term) || 0);
             return q.basis === 'total'
               ? Object.assign({}, q, { basis:'mo', amount:this.fixMonthly(q) ? +this.fixMonthly(q).toFixed(2) : '' })
@@ -3239,7 +3239,7 @@ const inSel = e => {
           })), { carryFrom:null })),
           moLabel:isTot && mo > 0 ? F(mo) : '',
           onTerm:e => { const v = e.target.value;
-            this.setState(s => Object.assign(this.fixFwd(s, s.fixed.map(q => q.id === r.id
+            this.setState(s => Object.assign(this.fwd(s, 'fixed', s.fixed.map(q => q.id === r.id
               ? Object.assign({}, q, { term:v, start:q.start || q.from || s.month }) : q)), { carryFrom:null })); },
           termLabel:!ti.term ? ''
             : ti.done ? L('已结清','Paid off')
@@ -3280,13 +3280,13 @@ const inSel = e => {
       fixLoggedNote:S.fixed.length
         ? (L('本月已记 ','Logged ') + F(fixLoggedTotal) + ' / ' + F(M.fixedM) + (fixCnt ? ' · ' + fixCnt + L(' 笔',' entries') : ''))
         : '',
-      addFixed:() => this.setState(s => Object.assign(this.fixFwd(s, s.fixed.concat({ id:this.uid(), name:'', amount:'', from:s.month })), { carryFrom:null })),
+      addFixed:() => this.setState(s => Object.assign(this.fwd(s, 'fixed', s.fixed.concat({ id:this.uid(), name:'', amount:'', from:s.month })), { carryFrom:null })),
       fFixedM:F(M.fixedM), fDispM:F(dispM), plans, planSegs, envSplit,
       yTotalPct:sReal ? '100%' : '—',
       fixSplit, fixShareNote:M.netM > 0
         ? L('占月到手现金 ','of monthly net cash ') + F(M.netM) + L(' 的 ',' — ') + (M.fixedM / M.netM * 100).toFixed(0) + '%'
         : L('本月还没有实收，占比无法计算','No pay recorded this month — share unavailable'),
-      addPlan:() => this.setState(s => ({ plans:s.plans.concat({ id:this.uid(), name:'', amount:'', cat:'spend' }), carryFrom:null })),
+      addPlan:() => this.setState(s => Object.assign(this.fwd(s, 'plans', s.plans.concat({ id:this.uid(), name:'', amount:'', cat:'spend' })), { carryFrom:null })),
       openPj:() => this.setState({ pjModal:{ name:'', desc:'', start:todayISO, end:'', budget:'' } }),
       hasProjects:projs.length > 0, noProjects:projs.length === 0,
       pjSecNote:projs.length
@@ -3725,9 +3725,10 @@ const inSel = e => {
 
       actualRate:totalY > 0 ? rateNum.toFixed(1) + '%' : '—', rateStyle:'color:' + (rateNum >= goalRate ? 'var(--green)' : 'var(--amber)'),
       planRateL:L('规划储蓄投资率','Planned save + invest rate'),
-      planRateNote:L('年储蓄投资 ','Saved + invested ') + F(savedY) + L(' / 总到手 ',' / total net ') + F(totalY)
-        + L('（401(k)/HSA/雇主 match ' + F(acctY) + ' ＋ 储蓄投资信封 ' + F(ySave + yInvest) + '，不含未分配结余）',
-            ' (401(k)/HSA/match ' + F(acctY) + ' + save/invest envelopes ' + F(ySave + yInvest) + ', excludes unallocated)'),
+      planRateV:totalS > 0 ? planRate.toFixed(1) + '%' : '—', planRateSt:'color:' + (planRate >= goalRate ? 'var(--green)' : 'var(--amber)'),
+      planRateNote:L('储蓄投资 ','Saved + invested ') + F(planS) + L(' / 到手合计 ',' / total in ') + F(totalS)
+        + L('（401(k)/HSA/雇主 match ' + F(taxAdv) + ' ＋ 储蓄投资信封 ' + F(sInvest + sSave) + '，不含未分配结余）',
+            ' (401(k)/HSA/match ' + F(taxAdv) + ' + save/invest envelopes ' + F(sInvest + sSave) + ', excludes unallocated)'),
       rateNote:(savedY > 0
         ? (L('账户 ','Accounts ') + F(acctY) + (ySave + yInvest > 0 ? L(' ＋ 储蓄投资信封 ',' + save/invest envelopes ') + F(ySave + yInvest) : L('（无储蓄投资信封）',' (no save/invest envelopes)'))
            + ' = ' + F(savedY) + ' / ' + F(totalY))
@@ -3740,7 +3741,7 @@ const inSel = e => {
         pct:sReal ? (b.y / sBase * 100).toFixed(0) + '%' : '—',
         mStyle:(b.m !== null && b.m < 0) ? 'color:var(--red)' : '', yStyle:b.y < 0 ? 'color:var(--red)' : '',
         go:() => this.jumpTo(b.tgt) })),
-      planNote:L('固定+消费合计 ','Fixed + spending ') + F(yFixed + ySpend) + (yReal ? L('/年（占到手 ','/yr (') + ((yFixed + ySpend) / yBase * 100).toFixed(0) + L('%）','% of net)') : L('/年','/yr')) + L(' · 生存线 ',' · floor ') + F(M.fixedM) + L('/月','/mo') + lumpNote,
+      planNote:L('固定+消费合计 ','Fixed + spending ') + F(sFixed + sSpend) + (sReal ? L('（占到手 ',' (') + ((sFixed + sSpend) / sBase * 100).toFixed(0) + L('%）','% of net)') : '') + L(' · 生存线 ',' · floor ') + F(M.fixedM) + L('/月','/mo'),
       yrSecOpen:!(S.secClosed || {}).yr, toggleYrSec:() => this.toggleSec('yr'),
       yrNote:spanN + L(' 个月',' months'),
       spanNote:spanFrom.replace('-', '/') + ' – ' + spanTo.replace('-', '/') + ' · ' + spanN + L(' 个月 · ',' months · ') + yrInclStr,
@@ -4717,7 +4718,7 @@ const inSel = e => {
         const r = (s[l] || []).find(q => q.id === x.id);
         if (r && !this.n(r.amount) && !this.n(r.total) && !String(r.name || '').trim()) o[l] = (o[l] || s[l]).filter(q => q.id !== x.id);
       });
-      if (o.fixed) Object.assign(o, this.fixFwd(s, o.fixed));
+      Object.keys(this.FWD).forEach(l => { if (o[l]) Object.assign(o, this.fwd(o.hist ? Object.assign({}, s, { hist:o.hist }) : s, l, o[l])); });
       return o;
     });
   }
@@ -4733,7 +4734,7 @@ const inSel = e => {
   mNew(list, k, row){
     const id = this.uid();
     this.setState(s => { const l = (Array.isArray(s[list]) ? s[list] : []).concat(Object.assign({ id }, row(s)));
-      return Object.assign({ [list]:l, mSheet:(s.mSheet || []).concat({ k, id, fresh:true }), mArm:null }, this.PLANL[list] ? { carryFrom:null } : {}, list === 'fixed' ? this.fixFwd(s, l) : {}); });
+      return Object.assign({ [list]:l, mSheet:(s.mSheet || []).concat({ k, id, fresh:true }), mArm:null }, this.PLANL[list] ? { carryFrom:null } : {}, this.FWD[list] ? this.fwd(s, list, l) : {}); });
   }
   mKey(k){
     const next = x => {
