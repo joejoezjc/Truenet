@@ -5,69 +5,89 @@ class Component extends DCLogic {
   /* 带账本副本的那一份（Claude 工作台、下载下来的文件）各存各的，不和别的版本混在一起 */
   TAIL = window.__tnCopy ? '_' + window.__tnCopy.at : '';
   K = 'fp_planner_v2' + this.TAIL;
-  C = { FED:[[12400,.10],[38000,.12],[55300,.22],[96075,.24],[54450,.32],[384375,.35],[Infinity,.37]],
-        FED_SD:16100, SS:184500, L401:24500, LHSA:4400, LHSA_FAM:8750, LFSA:3400, LFSA_DC:5000 };
+  /* 2026 年的税表。报税方式按下标取：0 单身、1 已婚合报、2 已婚分报；税档写的是每一档有多宽 */
+  FS = ['single','joint','sep'];
+  C = { FED:[ [[12400,.10],[38000,.12],[55300,.22],[96075,.24],[54450,.32],[384375,.35],[Infinity,.37]],
+              [[24800,.10],[76000,.12],[110600,.22],[192150,.24],[108900,.32],[256250,.35],[Infinity,.37]],
+              [[12400,.10],[38000,.12],[55300,.22],[96075,.24],[54450,.32],[128125,.35],[Infinity,.37]] ],
+        FED_SD:[16100,32200,16100], ADDM:[200000,250000,125000], SS:184500, L401:24500, LHSA:4400, LHSA_FAM:8750, LFSA:3400, LFSA_DC:[7500,7500,3750] };
+  /* 州税，也是 2026 年的。sd 是标准扣除加个人免税额：只写一个数就是单身和分报这么多、合报两倍，写三个就按下标取。
+     br 是单身的税档，合报默认每档宽一倍；one：合报和单身同一张表；j、m：合报、分报另有税表
+     each：夫妻可以各算各的，取少的；ex：另加的免税额（每人）；cr：每人抵免，收入过了 crMax（每人）就没有
+     out：收入过了第一个数，扣除额在第二个数那么宽的范围里减到零；fd：最多能扣掉多少联邦税，fdOut 同 out
+     pair：两人都有收入时的抵免，按低的那份收入算，[比例, 封顶收入]；rec：收入高了把低档的好处收回去（纽约）；ut：犹他的抵免；local、city：县税、市税 */
   STATES = [
-    { id:"AL", name:"Alabama（AL）", type:"br", sd:3000, br:[[500,.02],[2500,.04],[Infinity,.05]] },
+    { id:"AL", name:"Alabama（AL）", type:"br", sd:4000, fd:[Infinity,Infinity,Infinity], br:[[500,.02],[2500,.04],[Infinity,.05]] },
     { id:"AK", name:"Alaska（AK · 无州税）", type:"none" },
     { id:"AZ", name:"Arizona（AZ）", type:"flat", rate:.025, sd:16100 },
-    { id:"AR", name:"Arkansas（AR）", type:"flat", rate:.038, sd:2340 },
-    { id:"CA", name:"California（CA · HSA 不可税前抵扣）", type:"br", sd:5540, noHsa:true,
-      br:[[10756,.01],[14743,.02],[14746,.04],[15621,.06],[14740,.08],[290053,.093],[72128,.103],[288527,.113],[Infinity,.123]] },
+    { id:"AR", name:"Arkansas（AR）", type:"br", sd:2470, cr:29, one:1, each:1, br:[[5800,0],[5700,.02],[5000,.03],[10700,.034],[Infinity,.037]] },
+    { id:"CA", name:"California（CA · HSA 不可税前抵扣）", type:"br", sd:5900, cr:158, noHsa:true,
+      br:[[11456,.01],[15701,.02],[15704,.04],[16637,.06],[15699,.08],[308912,.093],[76818,.103],[307286,.113],[Infinity,.123]] },
     { id:"CO", name:"Colorado（CO）", type:"flat", rate:.044, sd:16100 },
-    { id:"CT", name:"Connecticut（CT）", type:"br", sd:0,
-      br:[[10000,.02],[40000,.045],[50000,.055],[100000,.06],[200000,.065],[100000,.069],[Infinity,.0699]] },
-    { id:"DE", name:"Delaware（DE）", type:"br", sd:3250,
-      br:[[2000,0],[3000,.022],[5000,.039],[10000,.048],[5000,.052],[35000,.0555],[Infinity,.066]] },
-    { id:"DC", name:"Washington D.C.（DC）", type:"br", sd:16100,
+    { id:"CT", name:"Connecticut（CT）", type:"br", sd:[15000,24000,12000], out:[[30000,15000],[48000,24000],[24000,12000]],
+      br:[[10000,.02],[40000,.045],[50000,.055],[100000,.06],[50000,.065],[250000,.069],[Infinity,.0699]] },
+    { id:"DE", name:"Delaware（DE）", type:"br", sd:3250, cr:110, one:1, each:1, br:[[2000,0],[3000,.022],[5000,.039],[10000,.048],[5000,.052],[35000,.0555],[Infinity,.066]] },
+    { id:"DC", name:"Washington D.C.（DC）", type:"br", sd:[15300,30650,15300], one:1, each:1,
       br:[[10000,.04],[30000,.06],[20000,.065],[190000,.085],[250000,.0925],[500000,.0975],[Infinity,.1075]] },
     { id:"FL", name:"Florida（FL · 无州税）", type:"none" },
-    { id:"GA", name:"Georgia（GA）", type:"flat", rate:.0499, sd:12000 },
-    { id:"HI", name:"Hawaii（HI）", type:"br", sd:12000,
-      br:[[24000,.02],[24000,.055],[48000,.076],[Infinity,.0825]] },
-    { id:"ID", name:"Idaho（ID）", type:"flat", rate:.053, sd:16100 },
-    { id:"IL", name:"Illinois（IL）", type:"flat", rate:.0495, sd:2850 },
+    { id:"GA", name:"Georgia（GA）", type:"flat", rate:.0499, sd:15000 },
+    { id:"HI", name:"Hawaii（HI）", type:"br", sd:9144,
+      br:[[9600,.014],[4800,.032],[4800,.055],[4800,.064],[12000,.068],[12000,.072],[77000,.076],[50000,.079],[50000,.0825],[50000,.09],[50000,.1],[Infinity,.11]] },
+    { id:"ID", name:"Idaho（ID）", type:"br", sd:16100, br:[[4811,0],[Infinity,.053]] },
+    { id:"IL", name:"Illinois（IL）", type:"flat", rate:.0495, sd:2925 },
     { id:"IN", name:"Indiana（IN · 另有县税）", type:"flat", rate:.0295, sd:1000 },
-    { id:"IA", name:"Iowa（IA）", type:"flat", rate:.038, sd:15000 },
-    { id:"KS", name:"Kansas（KS）", type:"br", sd:3605, br:[[23000,.052],[Infinity,.0558]] },
-    { id:"KY", name:"Kentucky（KY）", type:"flat", rate:.035, sd:3400 },
-    { id:"LA", name:"Louisiana（LA）", type:"flat", rate:.03, sd:12500 },
-    { id:"ME", name:"Maine（ME）", type:"br", sd:16100, br:[[26800,.058],[36600,.0675],[Infinity,.0715]] },
-    { id:"MD", name:"Maryland（MD · 含 3.2% 县税）", type:"br", sd:2700, local:.032,
-      br:[[1000,.02],[1000,.03],[1000,.04],[97000,.0475],[25000,.05],[25000,.0525],[100000,.055],[Infinity,.0575]] },
+    { id:"IA", name:"Iowa（IA）", type:"flat", rate:.038, sd:16100, cr:40 },
+    { id:"KS", name:"Kansas（KS）", type:"br", sd:[12765,26560,13280], br:[[23000,.052],[Infinity,.0558]] },
+    { id:"KY", name:"Kentucky（KY）", type:"flat", rate:.035, sd:[3360,3360,3360], each:1 },
+    { id:"LA", name:"Louisiana（LA）", type:"flat", rate:.03, sd:12875 },
+    { id:"ME", name:"Maine（ME）", type:"br", sd:15700, ex:5250, out:[[102250,75000],[204550,150000],[102250,75000]], br:[[27400,.058],[37450,.0675],[Infinity,.0715]],
+      j:[[54850,.058],[74900,.0675],[Infinity,.0715]] },
+    { id:"MD", name:"Maryland（MD · 含 3.2% 县税）", type:"br", sd:[6600,13250,6600], local:.032,
+      br:[[1000,.02],[1000,.03],[1000,.04],[97000,.0475],[25000,.05],[25000,.0525],[100000,.055],[250000,.0575],[500000,.0625],[Infinity,.065]],
+      j:[[1000,.02],[1000,.03],[1000,.04],[147000,.0475],[25000,.05],[50000,.0525],[75000,.055],[300000,.0575],[600000,.0625],[Infinity,.065]] },
     { id:"MA", name:"Massachusetts（MA）", type:"flat", rate:.05, sd:4400 },
-    { id:"MI", name:"Michigan（MI）", type:"flat", rate:.0425, sd:5800 },
-    { id:"MN", name:"Minnesota（MN）", type:"br", sd:14950, br:[[32570,.0535],[74400,.068],[76000,.0785],[Infinity,.0985]] },
-    { id:"MS", name:"Mississippi（MS）", type:"flat", rate:.04, sd:8300 },
-    { id:"MO", name:"Missouri（MO）", type:"br", sd:16100, br:[[1300,0],[10000,.02],[Infinity,.047]] },
-    { id:"MT", name:"Montana（MT）", type:"br", sd:15400, br:[[21100,.047],[Infinity,.0565]] },
-    { id:"NE", name:"Nebraska（NE）", type:"br", sd:8300, br:[[3900,.0246],[19670,.0351],[Infinity,.0455]] },
+    { id:"MI", name:"Michigan（MI）", type:"flat", rate:.0425, sd:5900 },
+    { id:"MN", name:"Minnesota（MN）", type:"br", sd:15300, br:[[33310,.0535],[76120,.068],[93720,.0785],[Infinity,.0985]], j:[[48700,.0535],[144780,.068],[144450,.0785],[Infinity,.0985]],
+      m:[[24350,.0535],[72390,.068],[72225,.0785],[Infinity,.0985]] },
+    { id:"MS", name:"Mississippi（MS）", type:"br", sd:8300, one:1, each:1, br:[[10000,0],[Infinity,.04]] },
+    { id:"MO", name:"Missouri（MO）", type:"br", sd:16100, one:1, each:1, br:[[1348,0],[1348,.02],[1348,.025],[1348,.03],[1348,.035],[1348,.04],[1348,.045],[Infinity,.047]] },
+    { id:"MT", name:"Montana（MT）", type:"br", sd:16100, br:[[47500,.047],[Infinity,.0565]] },
+    { id:"NE", name:"Nebraska（NE）", type:"br", sd:8850, cr:176, br:[[4130,.0246],[20630,.0351],[Infinity,.0455]] },
     { id:"NV", name:"Nevada（NV · 无州税）", type:"none" },
     { id:"NH", name:"New Hampshire（NH · 无州税）", type:"none" },
-    { id:"NJ", name:"New Jersey（NJ · HSA 不可税前抵扣）", type:"br", sd:1000, noHsa:true,
-      br:[[20000,.014],[15000,.0175],[5000,.035],[35000,.05525],[425000,.0637],[500000,.0897],[Infinity,.1075]] },
-    { id:"NM", name:"New Mexico（NM）", type:"br", sd:16100, br:[[5500,.015],[11000,.032],[16000,.043],[177500,.049],[Infinity,.059]] },
-    { id:"NY", name:"New York 州（不含 NYC）", type:"br", sd:8000,
-      br:[[8500,.04],[3200,.045],[2200,.0525],[66750,.055],[134750,.06],[862150,.0685],[Infinity,.0965]] },
-    { id:"NYC", name:"NYC（纽约市，州+市税）", type:"br", sd:8000, local:.03876,
-      br:[[8500,.04],[3200,.045],[2200,.0525],[66750,.055],[134750,.06],[862150,.0685],[Infinity,.0965]] },
+    { id:"NJ", name:"New Jersey（NJ · HSA 不可税前抵扣）", type:"br", sd:1000, noHsa:true, br:[[20000,.014],[15000,.0175],[5000,.035],[35000,.05525],[425000,.0637],[500000,.0897],[Infinity,.1075]],
+      j:[[20000,.014],[30000,.0175],[20000,.0245],[10000,.035],[70000,.05525],[350000,.0637],[500000,.0897],[Infinity,.1075]] },
+    { id:"NM", name:"New Mexico（NM）", type:"br", sd:16100, br:[[5500,.015],[11000,.032],[17000,.043],[33000,.047],[143500,.049],[Infinity,.059]],
+      j:[[8000,.015],[17000,.032],[25000,.043],[50000,.047],[215000,.049],[Infinity,.059]], m:[[4000,.015],[8500,.032],[12500,.043],[25000,.047],[107500,.049],[Infinity,.059]] },
+    { id:"NY", name:"New York 州（不含 NYC）", type:"br", sd:[8000,16050,8000], rec:1,
+      br:[[8500,.039],[3200,.044],[2200,.0515],[66750,.054],[134750,.059],[862150,.0685],[3922450,.0965],[20000000,.103],[Infinity,.109]],
+      j:[[17150,.039],[6450,.044],[4300,.0515],[133650,.054],[161650,.059],[1832150,.0685],[2844650,.0965],[20000000,.103],[Infinity,.109]] },
+    { id:"NYC", name:"NYC（纽约市，州+市税）", type:"br", sd:[8000,16050,8000], rec:1,
+      br:[[8500,.039],[3200,.044],[2200,.0515],[66750,.054],[134750,.059],[862150,.0685],[3922450,.0965],[20000000,.103],[Infinity,.109]],
+      j:[[17150,.039],[6450,.044],[4300,.0515],[133650,.054],[161650,.059],[1832150,.0685],[2844650,.0965],[20000000,.103],[Infinity,.109]],
+      city:[[[12000,.02907],[13000,.03534],[25000,.03591],[Infinity,.03648]],[[21600,.02907],[23400,.03534],[45000,.03591],[Infinity,.03648]]] },
     { id:"NC", name:"North Carolina（NC）", type:"flat", rate:.0399, sd:12750 },
-    { id:"ND", name:"North Dakota（ND）", type:"br", sd:16100, br:[[48475,0],[195725,.0195],[Infinity,.025]] },
-    { id:"OH", name:"Ohio（OH）", type:"br", sd:0, br:[[26050,0],[Infinity,.0275]] },
-    { id:"OK", name:"Oklahoma（OK）", type:"br", sd:6350, br:[[10000,.025],[15000,.035],[Infinity,.045]] },
-    { id:"OR", name:"Oregon（OR）", type:"br", sd:2905, br:[[4400,.0475],[7000,.0675],[113100,.0875],[Infinity,.099]] },
+    { id:"ND", name:"North Dakota（ND）", type:"br", sd:16100, br:[[49575,0],[200825,.0195],[Infinity,.025]], j:[[82800,0],[222050,.0195],[Infinity,.025]],
+      m:[[41400,0],[111025,.0195],[Infinity,.025]] },
+    { id:"OH", name:"Ohio（OH）", type:"br", sd:2150, one:1, br:[[26050,.012745],[Infinity,.0275]] },
+    { id:"OK", name:"Oklahoma（OK）", type:"br", sd:7350, br:[[3750,0],[1150,.025],[2300,.035],[Infinity,.045]] },
+    { id:"OR", name:"Oregon（OR）", type:"br", sd:2910, cr:263, crMax:100000, fd:[8750,8750,4375], fdOut:[[125000,20000],[250000,40000],[125000,20000]],
+      br:[[4550,.0475],[6850,.0675],[113600,.0875],[Infinity,.099]] },
     { id:"PA", name:"Pennsylvania（PA · 401k 不可税前抵扣）", type:"flat", rate:.0307, sd:0, no401:true },
-    { id:"RI", name:"Rhode Island（RI）", type:"br", sd:11500, br:[[79900,.0375],[102050,.0475],[Infinity,.0599]] },
-    { id:"SC", name:"South Carolina（SC）", type:"br", sd:16100, br:[[3560,.0199],[Infinity,.0521]] },
+    { id:"RI", name:"Rhode Island（RI）", type:"br", sd:16450, one:1, out:[[261000,37250],[261000,37250],[261000,37250]], br:[[82050,.0375],[104400,.0475],[Infinity,.0599]] },
+    { id:"SC", name:"South Carolina（SC）", type:"br", sd:15000, pair:[.007,50000], one:1, out:[[40000,55000],[80000,110000],[40000,55000]], br:[[30000,.0199],[Infinity,.0521]] },
     { id:"SD", name:"South Dakota（SD · 无州税）", type:"none" },
     { id:"TN", name:"Tennessee（TN · 无州税）", type:"none" },
     { id:"TX", name:"Texas（TX · 无州税）", type:"none" },
-    { id:"UT", name:"Utah（UT）", type:"flat", rate:.045, sd:0 },
-    { id:"VT", name:"Vermont（VT）", type:"br", sd:7400, br:[[47900,.0335],[68300,.066],[128500,.076],[Infinity,.0875]] },
-    { id:"VA", name:"Virginia（VA）", type:"br", sd:8500, br:[[3000,.02],[2000,.03],[12000,.05],[Infinity,.0575]] },
+    { id:"UT", name:"Utah（UT）", type:"flat", rate:.0445, sd:0, ut:1 },
+    { id:"VT", name:"Vermont（VT）", type:"br", sd:13250, br:[[50750,.0335],[72100,.066],[133450,.076],[Infinity,.0875]], j:[[84700,.0335],[120050,.066],[107300,.076],[Infinity,.0875]],
+      m:[[42350,.0335],[60025,.066],[53650,.076],[Infinity,.0875]] },
+    { id:"VA", name:"Virginia（VA）", type:"br", sd:9680, pair:[.01515,17000], one:1, br:[[3000,.02],[2000,.03],[12000,.05],[Infinity,.0575]] },
     { id:"WA", name:"Washington（WA · 无工资税）", type:"none" },
-    { id:"WV", name:"West Virginia（WV）", type:"br", sd:0, br:[[10000,.0222],[15000,.0296],[15000,.0333],[20000,.0424],[Infinity,.0482]] },
-    { id:"WI", name:"Wisconsin（WI）", type:"br", sd:13230, br:[[14680,.035],[14680,.044],[275000,.053],[Infinity,.0765]] },
+    { id:"WV", name:"West Virginia（WV）", type:"br", sd:2000, one:1, br:[[10000,.0211],[15000,.0281],[15000,.0316],[20000,.0422],[Infinity,.0458]],
+      m:[[5000,.0211],[7500,.0281],[7500,.0316],[10000,.0422],[Infinity,.0458]] },
+    { id:"WI", name:"Wisconsin（WI）", type:"br", sd:[13960,25840,12280], ex:700, pair:[.03,16000], out:[[20120,116333],[29040,130650],[13790,62090]], br:[[15110,.035],[36840,.044],[280770,.053],[Infinity,.0765]],
+      j:[[20150,.035],[49110,.044],[374370,.053],[Infinity,.0765]], m:[[10080,.035],[24550,.044],[187190,.053],[Infinity,.0765]] },
     { id:"WY", name:"Wyoming（WY · 无州税）", type:"none" },
     { id:"CUSTOM", name:"自定义税率", type:"custom" },
   ];
@@ -165,6 +185,8 @@ class Component extends DCLogic {
     locT:["地区与身份","Location & status"],
     stateL:["工作所在州","Work state"],
     statusL:["签证 / 税务身份","Visa / tax status"],
+    fileL:["婚姻 / 报税方式","Filing status"],
+    spL:["配偶税前薪资（$/年）","Spouse’s gross salary ($/yr)"],
     treatyL:["税收协定（Tax Treaty）","Tax treaty"],
     treatyAmtL:["自定义免税额（$/年）","Custom exemption ($/yr)"],
     cRateL:["自定义州税率（%）","Custom state rate (%)"],
@@ -397,7 +419,7 @@ class Component extends DCLogic {
     mOut:["支出","Spent"], mIn:["收入","Income"], mNet:["结余","Net"], mUsage:["额度用量","Budget use"], mRecs:["明细","Entries"], mLimit:["额度","Limit"], mCal:["日历","Calendar"], mSplit:["拆分子项","Split sub-items"],
     mCharts:["图表","Charts"], mPick:["选择","Choose"], mFix:["固定","Fixed"], mBudM:["月预算","Monthly budget"], mEditPj:["编辑项目","Edit project"], mDetail:["明细","Entries"],
     mPayout:["发放频率","Paid"], mYrAmt:["年总额（税前）","Gross per year"], mHpw:["每周小时","Hours / week"], mWpy:["每年周数","Weeks / year"], mAddInc:["＋ 添加收入","＋ Add income"], mHide:["移除这一项","Remove this block"],
-    mStatus:["税务身份","Tax status"], mTreaty:["税收协定","Tax treaty"],
+    mStatus:["税务身份","Tax status"], mFile:["报税方式","Filing status"], mTreaty:["税收协定","Tax treaty"],
     mByMon:["每月金额","Monthly amount"], mByTot:["总额分期","Total over term"], mMonAmt:["每月金额","Per month"], mTotAmt:["总额","Total amount"], mTerm:["期数","Payments"], mMonthly:["每月","Per month"], mProg:["进度","Progress"], mLogged:["本月已记","Logged this month"],
     mOnce:["单笔","One-time"], mMergeA:["信封","Envelope"], mPjAuto:["区间内新消费默认归入","Auto-assign new spending"], mReimb:["可报销","Reimbursable"], mYearly:["每年重复","Repeats yearly"],
     mOn:["开","On"], mOff:["关","Off"], mTheme:["外观","Appearance"], mLight:["浅色","Light"], mDark:["深色","Dark"], mLang:["语言","Language"], mImport:["导入","Import"], mExport:["导出","Export"]
@@ -732,7 +754,7 @@ class Component extends DCLogic {
     if (z || Object.keys(cn).length) b.projects = (S.projects || []).map(p => Object.assign(z ? Z(p, ['budget']) : Object.assign({}, p, { _o:p }), z && p.subs ? { subs:p.subs.map(x => Z(x, ['amount'])) } : {}, p.reims ? { reims:p.reims.map(o => link(o, o.payId)) } : {}, p.offs ? { offs:p.offs.map(o => link(o, o.loanId)) } : {}));
     if (z) {
       const pl = x => ({ fixed:(x.fixed || []).map(o => Z(o, ['amount','total'])), plans:(x.plans || []).map(o => Z(o, ['amount'])), lumps:(x.lumps || []).map(o => Z(o, ['amount'])) });
-      Object.assign(b, pl(S), { incomes:(S.incomes || []).map(o => Z(o, ['amount','rate'])), goals:(S.goals || []).map(o => Z(o, ['target','saved'])), planFix:S.planFix == null ? S.planFix : 0, planFixBy:Object.assign({}, ...Object.keys(S.planFixBy || {}).map(k => ({ [k]:0 }))),
+      Object.assign(b, pl(S), { incomes:(S.incomes || []).map(o => Z(o, ['amount','rate'])), spInc:0, goals:(S.goals || []).map(o => Z(o, ['target','saved'])), planFix:S.planFix == null ? S.planFix : 0, planFixBy:Object.assign({}, ...Object.keys(S.planFixBy || {}).map(k => ({ [k]:0 }))),
         hist:Object.assign({}, ...Object.keys(S.hist || {}).map(k => ({ [k]:S.hist[k] ? Object.assign({}, S.hist[k], pl(S.hist[k])) : S.hist[k] }))) });
     }
     if (Object.keys(M).length > 8) Object.keys(M).forEach(k => delete M[k]);   /* 改汇率时每个数都会留一份，别越攒越多 */
@@ -930,6 +952,19 @@ class Component extends DCLogic {
              onDel:() => this.del(list, r.id) };
   }
   bracket(taxable, table){ let t = 0, r = taxable; for (const [w, rate] of table){ const c = Math.min(r, w); t += c * rate; r -= c; if (r <= 0) break; } return t; }
+  /* 一份报税表的州税：f 报税方式的下标，x 扣完税前项目的收入，fed 联邦税 */
+  stTax(s, f, x, fed){
+    if (s.type === 'none') return 0;
+    const n = f === 1 ? 2 : 1, fade = o => o ? Math.min(1, Math.max(0, 1 - (x - o[f][0]) / o[f][1])) : 1;
+    const tx = Math.max(0, x - (Array.isArray(s.sd) ? s.sd[f] : (s.sd || 0) * n) * fade(s.out) - (s.ex || 0) * n - (s.fd ? Math.min(s.fd[f] * fade(s.fdOut), fed) : 0));
+    const T = s.br && (f === 1 ? s.j || (s.one ? s.br : s.br.map(r => [r[0] * 2, r[1]])) : f === 2 && s.m || s.br);
+    let t = (T ? this.bracket(tx, T) : tx * (s.rate || 0)) + tx * (s.local || 0);
+    if (s.city) t += this.bracket(tx, s.city[f === 1 ? 1 : 0]);
+    if (s.rec) { let lo = 0, p = 0; T.forEach(([w, r]) => { if (tx > lo) t += (r - p) * lo * Math.min(1, Math.max(0, (x - Math.max(lo, 107650)) / 50000)); p = r; lo += w; }); }
+    if (s.cr && !(s.crMax && x > s.crMax * n)) t -= s.cr * n;
+    if (s.ut) t -= Math.max(0, .06 * this.C.FED_SD[f] - .013 * Math.max(0, x - 18696 * n));
+    return Math.max(0, t);
+  }
   daysIn(m){ const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); }
 
   /* ---------- money model ---------- */
@@ -956,7 +991,7 @@ class Component extends DCLogic {
     const hsaEr = H.health ? 0 : Math.max(0, Math.min(n(p.hsaEr), hsaCap));
     const hsa = H.health ? 0 : Math.max(0, Math.min(n(p.hsa), hsaCap - hsaEr));
     const fsaMed = H.health ? 0 : Math.min(n(p.fsa), C.LFSA);
-    const fsaDep = H.health ? 0 : Math.min(n(p.fsaDep), C.LFSA_DC);
+    const fsaDep = H.health ? 0 : Math.min(n(p.fsaDep), C.LFSA_DC[Math.max(0, this.FS.indexOf(S.fileAs))]);
     const prem = H.health ? 0 : Math.max(0, n(p.prem));
     const fsa = fsaMed + fsaDep + prem;
     const espp = H.espp ? 0 : base * (n(p.espp) / 100);
@@ -968,26 +1003,31 @@ class Component extends DCLogic {
 
     let exempt = tr.amt || 0;
     if (tr.id === 'custom') exempt = n(S.treatyAmt);
-    let useSd = !stat.nra;
-    if (tr.indiaSd && stat.nra) useSd = true;
-    const fedSd = useSd ? C.FED_SD : 0;
+    /* 报税方式。非居民只有和公民或税务居民合报时才有完整的标准扣除（两人都按税务居民报） */
+    const fs = Math.max(0, this.FS.indexOf(S.fileAs)), sp = fs === 1 ? Math.max(0, n(S.spInc)) : 0;
+    const sdOf = f => f === 1 || !stat.nra || tr.indiaSd ? C.FED_SD[f] : 0;
+    const law = st.type === 'custom' ? { rate:n(S.customRate) / 100, sd:[0, 1, 2].map(() => n(S.customSd)) } : st;
+    /* 自己的收入扣掉税前项目：x 联邦，sx 州，w 交 FICA 的工资 */
+    const mine = (g, o) => {
+      const D401 = o && o.t401 != null ? o.t401 : t401, pre = (st.no401 ? 0 : D401) + (st.noHsa ? 0 : hsa) + fsa;
+      const erSt = st.noHsa ? (o && o.erAdd != null ? o.erAdd : hsaEr) : 0;
+      return { x:Math.max(0, g - D401 - hsa - fsa - exempt), sx:Math.max(0, g + erSt - pre - exempt), w:stat.fica ? Math.max(0, g - hsa - fsa) : 0 };
+    };
+    /* 一份报税表：f 报税方式，sd 联邦标准扣除，a 自己，y 配偶的税前年薪。addm 是高收入附加的 0.9% Medicare */
+    const form = (f, sd, a, y) => {
+      const fed = this.bracket(Math.max(0, a.x + y - sd), C.FED[f]); let state = this.stTax(law, f, a.sx + y, fed);
+      if (f === 1 && law.each) { const k = a.x + y > 0 ? a.x / (a.x + y) : 0; state = Math.min(state, this.stTax(law, 2, a.sx, fed * k) + (y > 0 ? this.stTax(law, 2, y, fed * (1 - k)) : 0)); }
+      if (f === 1 && law.pair) state = Math.max(0, state - law.pair[0] * Math.min(law.pair[1], a.sx, y));
+      return { fed, state, addm:.009 * Math.max(0, a.w + y - C.ADDM[f]) };
+    };
+    /* 合报的税按两人各自单身时该缴的比例分，配偶那份按现在的年薪算好就不变，奖金和涨薪多出来的税都算自己的 */
+    const alone = sp > 0 ? form(0, C.FED_SD[0], { x:0, sx:0, w:0 }, sp) : null, theirs = { fed:0, state:0, addm:0 };
+    if (alone) { const a = mine(salary), J = form(1, sdOf(1), a, sp), A = form(0, sdOf(0), a, 0);
+      Object.keys(theirs).forEach(k => { const t = A[k] + alone[k]; theirs[k] = J[k] * (t > 0 ? alone[k] / t : sp / ((k === 'addm' ? a.w : a.x) + sp)); }); }
+    const fica0 = w => stat.fica ? .062 * Math.min(w, C.SS) + .0145 * w : 0;
     const taxOn = (g, o) => {
-      const D401 = o && o.t401 != null ? o.t401 : t401;
-      const fd = this.bracket(Math.max(0, g - D401 - hsa - fsa - exempt - fedSd), C.FED);
-      let sT = 0;
-      if (st.type !== 'none'){
-        let sd = st.sd || 0, rt = st.rate, br = st.br, local = st.local || 0;
-        if (st.type === 'custom'){ sd = n(S.customSd); rt = n(S.customRate) / 100; br = null; local = 0; }
-        const pre = (st.no401 ? 0 : D401) + (st.noHsa ? 0 : hsa) + fsa;
-        const erSt = st.noHsa ? (o && o.erAdd != null ? o.erAdd : hsaEr) : 0;
-        const tx = Math.max(0, g + erSt - pre - exempt - sd);
-        sT = (br ? this.bracket(tx, br) : tx * (rt || 0)) + tx * local;
-      }
-      let fc = 0;
-      if (stat.fica){
-        const w = Math.max(0, g - hsa - fsa);
-        fc = .062 * Math.min(w, C.SS) + .0145 * w + .009 * Math.max(0, w - 200000);
-      }
+      const a = mine(g, o), r = form(fs, sdOf(fs), a, sp), k = q => Math.max(0, r[q] - theirs[q]);
+      const fd = k('fed'), sT = k('state'), fc = fica0(a.w) + (stat.fica ? k('addm') : 0);
       return { fed:fd, state:sT, fica:fc, total:fd + sT + fc };
     };
     const full = taxOn(gross), fed = full.fed, state = full.state, fica = full.fica;
@@ -1006,6 +1046,9 @@ class Component extends DCLogic {
       stack += amt; prev = cur;
     });
     const tax = full.total;
+    /* 和单身比：me 自己少缴多少，both 两人合计少缴多少（配偶有收入时才有）；ret 是那份报税表的联邦应税收入和联邦税 */
+    const gA = mine(gross), ret = form(fs, sdOf(fs), gA, sp), sum = r => r.fed + r.state + r.addm, one = form(0, sdOf(0), gA, 0);
+    const vs = fs && gross > 0 ? { me:sum(one) + fica0(gA.w) - tax, both:alone ? sum(one) + sum(alone) - sum(ret) : null } : null;
     const eff = gross > 0 ? tax / gross : 0;
     const netCash = gross - t401 - roth - hsa - fsa - espp - tax + netLumpTotal;
     const intoAcct = t401 + roth + matchVested + hsa + hsaEr + espp + esppGain;
@@ -1025,7 +1068,7 @@ class Component extends DCLogic {
     const acctFlow = t401 + roth + matchVested + hsa + hsaEr + espp;
     return { st, stat, tr, gross, salary, t401, roth, hsa, hsaEr, hsaCap, pkg, fsa, fsaMed, fsaDep, prem, espp, esppGain, match, matchVested, acctFlow,
              exempt, fed, state, fica, tax, eff, netCash, netCashM, intoAcct, fixedM, fixedY, over401:!H.ret && over401 > 0, deferPct,
-             lumpTax, baseTax:baseT.total, payByMonth, payM, payYTD, netM, netFor, planFixRaw:PC.fix, usePay:basePay, payNone:basePay && payM <= 0, basePay, baseFix, planMode, taxOn, fedSd };
+             lumpTax, baseTax:baseT.total, payByMonth, payM, payYTD, netM, netFor, planFixRaw:PC.fix, usePay:basePay, payNone:basePay && payM <= 0, basePay, baseFix, planMode, taxOn, fs, sp, vs, fedTx:Math.max(0, gA.x + sp - sdOf(fs)), fedRet:ret.fed };
   }
 
   /* ---------- charts ---------- */
@@ -1779,9 +1822,9 @@ const inSel = e => {
     const kLegend = [{ name:L('点柱子看该供款率下的拆分','Click a bar to see the split at that rate'), color:'var(--green)' }];
 
     /* 交互图 3：联邦税档阶梯 */
-    const fedTaxable = Math.max(0, M.gross - M.t401 - M.hsa - M.fsa - M.exempt - M.fedSd);
+    const fedTaxable = M.fedTx;
     let brLo = 0, brRest = fedTaxable;
-    const brRaw = this.C.FED.map(([wd, rt]) => {
+    const brRaw = this.C.FED[M.fs].map(([wd, rt]) => {
       const inb = Math.max(0, Math.min(brRest, wd)); brRest -= inb;
       const r = { lo:brLo, hi:isFinite(wd) ? brLo + wd : Infinity, cap:wd, rate:rt, amt:inb, tax:inb * rt };
       brLo = r.hi; return r;
@@ -1803,9 +1846,9 @@ const inSel = e => {
     });
     const brPick = brRaw[brSel];
     const brDetail = brPick.amt > 0
-      ? F(brPick.amt) + L(' 落在这一档 → 该档联邦税 ',' falls in this bracket → federal tax ') + F(brPick.tax) + L('（占联邦税 ',' (') + (M.fed > 0 ? (brPick.tax / M.fed * 100).toFixed(0) : '0') + L('%）','% of federal tax)')
+      ? F(brPick.amt) + L(' 落在这一档 → 该档联邦税 ',' falls in this bracket → federal tax ') + F(brPick.tax) + L('（占联邦税 ',' (') + (M.fedRet > 0 ? (brPick.tax / M.fedRet * 100).toFixed(0) : '0') + L('%）','% of federal tax)')
       : L('还没用到这一档 · 应税收入需超过 ','Not reached yet · taxable income must exceed ') + this.fmtK(brPick.lo);
-    const brNote = L('联邦应税 ','Federal taxable ') + F(fedTaxable) + L(' · 边际档 ',' · marginal ') + (brRaw[brLast].rate * 100).toFixed(0) + L('% · 点一档看明细','% · click a bracket');
+    const brNote = (M.sp > 0 ? L('两人联邦应税 ','Joint federal taxable ') : L('联邦应税 ','Federal taxable ')) + F(fedTaxable) + L(' · 边际档 ',' · marginal ') + (brRaw[brLast].rate * 100).toFixed(0) + L('% · 点一档看明细','% · click a bracket');
 
     /* 交互图 4：消费热力图 */
     const HW = 12;
@@ -2943,6 +2986,13 @@ const inSel = e => {
       addIncome:() => this.setState(s => ({ incomes:s.incomes.concat({ id:this.uid(), name:'', amount:'', payout:'monthly' }) })),
       stateList:this.STATES.map(s => ({ id:s.id, name:(E && this.STATE_EN[s.id]) ? this.STATE_EN[s.id] : s.name })),
       statusList:this.STATUSES.map(s => ({ id:s.id, label:(E && this.ST_EN[s.id]) ? this.ST_EN[s.id] : s.label })),
+      fileList:[['single', L('单身','Single')], ['joint', M.stat.nra ? L('已婚合报（配偶为税务居民）','Married, joint (spouse is a US tax resident)') : L('已婚合报','Married, joint')], ['sep', L('已婚分报','Married, separate')]].map(r => ({ id:r[0], label:r[1] })),
+      fileAs:this.FS[M.fs], onFile:e => this.setState({ fileAs:e.target.value }), isJoint:M.fs === 1,
+      fileGrid:M.fs === 1 ? 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px' : '',
+      spInc:(this._R || S).spInc == null ? '' : (this._R || S).spInc, onSpInc:e => this.setState({ spInc:e.target.value }),
+      marRows:!M.vs ? [] : [['me', M.vs.me, M.vs.both == null ? '' : L(' · 自己',' · you')]].concat(M.vs.both == null ? [] : [['both', M.vs.both, L(' · 两人合计',' · both of you')]]).map(([id, v, who]) => { const z = Math.abs(v) < .5;
+        return { id, k:(z ? L('和单身缴税一样','Same tax as single') : v > 0 ? L('比单身少缴税','Less tax than single') : L('比单身多缴税','More tax than single')) + who, y:F(z ? 0 : Math.abs(v)), m:F(z ? 0 : Math.abs(v) / 12),
+          col:z ? 'var(--tx3)' : v > 0 ? 'var(--green)' : 'var(--red)', vSt:'font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding:7px 0;border-top:1px solid var(--line2);color:' + (z ? 'var(--tx3)' : v > 0 ? 'var(--green)' : 'var(--red)') }; }),
       treatyList:this.TREATIES.map(s => ({ id:s.id, label:(E && this.TR_EN[s.id]) ? this.TR_EN[s.id] : s.label })),
       stateId:S.stateId, statusId:S.statusId, treatyId:S.treatyId,
       onState:e => this.setState({ stateId:e.target.value }), onStatus:e => this.setState({ statusId:e.target.value }),
@@ -2952,8 +3002,8 @@ const inSel = e => {
       customRate:S.customRate, onCustomRate:e => this.setState({ customRate:e.target.value }),
       customSd:S.customSd, onCustomSd:e => this.setState({ customSd:e.target.value }),
       statusNote:M.stat.note || '',
-      statusShort:(M.stat.nra ? L('非居民 · ','Non-resident · ') : L('税务居民 · ','Tax resident · ')) + (M.stat.fica ? L('缴 FICA','pays FICA') : L('免 FICA','FICA exempt'))
-        + (M.stat.nra ? L(' · 一般不可用标准扣除',' · standard deduction generally unavailable') : L(' · 可用标准扣除',' · standard deduction available')),
+      statusShort:(!M.stat.nra ? L('税务居民 · ','Tax resident · ') : M.fs === 1 ? L('按税务居民报 · ','Filing as a resident · ') : L('非居民 · ','Non-resident · ')) + (M.stat.fica ? L('缴 FICA','pays FICA') : L('免 FICA','FICA exempt'))
+        + (M.stat.nra && M.fs !== 1 ? L(' · 一般不可用标准扣除',' · standard deduction generally unavailable') : L(' · 可用标准扣除',' · standard deduction available')),
       helpOpen:!!S.help, openHelp:() => this.setState({ help:true }), closeHelp:() => this.setState({ help:false }),
       wipeOpen:!!S.wipe,
       openWipe:() => this.setState({ wipe:{ scope:'entries', text:'', arm:false } }),
@@ -2965,7 +3015,7 @@ const inSel = e => {
       pickWipeEntries:() => this.setWipe('scope', 'entries'),
       pickWipeAll:() => this.setWipe('scope', 'all'),
       wipeScopeNote:wipeScope === 'all'
-        ? L('删除全部：收入、实收、固定支出、信封、项目、单笔分配、记账流水、历史月份。税务设置（州、身份、协定、401(k)）也会回到默认。','Deletes everything: income, paychecks, fixed costs, envelopes, projects, one-time allocations, entries and month history. Tax settings (state, status, treaty, 401(k)) also return to defaults.')
+        ? L('删除全部：收入、实收、固定支出、信封、项目、单笔分配、记账流水、历史月份。税务设置（州、身份、报税方式、协定、401(k)）也会回到默认。','Deletes everything: income, paychecks, fixed costs, envelopes, projects, one-time allocations, entries and month history. Tax settings (state, status, filing status, treaty, 401(k)) also return to defaults.')
         : L('只删记账流水和实收记录。收入、信封、项目、固定支出等规划都保留。','Deletes entries and paychecks only. Income, envelopes, projects and fixed costs are kept.'),
       wipeText:(S.wipe || {}).text || '',
       onWipeText:e => this.setWipe('text', e.target.value),
@@ -2994,8 +3044,8 @@ const inSel = e => {
       unitPh:S.pretax.mode === 'amt' ? (E ? '$ / yr' : '$ / 年') : '%',
       retireNote:T.unitNote + '　' + L('你存 ','You put in ') + F(M.t401 + M.roth) + L('（递延率 ',' (deferral ') + M.deferPct.toFixed(1) + L('%）+ 公司给 ','%) + employer ') + F(M.matchVested)
         + ' = ' + F(M.t401 + M.roth + M.matchVested) + L(' · 年度上限 $24,500',' · annual limit $24,500'),
-      healthNote:L('上限 HSA ','Limits: HSA ') + F(M.hsaCap) + L('（自缴与雇主缴存合计） · 医疗 FSA $3,400 · Dependent Care $5,000（按户）',
-          ' (employee + employer) · Medical FSA $3,400 · Dependent Care $5,000 per household')
+      healthNote:L('上限 HSA ','Limits: HSA ') + F(M.hsaCap) + L('（自缴与雇主缴存合计） · 医疗 FSA $3,400 · Dependent Care ',
+          ' (employee + employer) · Medical FSA $3,400 · Dependent Care ') + F(this.C.LFSA_DC[M.fs]) + (M.fs === 2 ? L('（分报减半）',' (half when filing separately)') : L('（按户）',' per household'))
         + L(' · 保费与 FSA 同样免联邦 / 州 / FICA',' · premiums and FSA are exempt from federal, state and FICA')
         + (M.st.noHsa ? L('。本州不认 HSA 州税抵扣，含雇主缴存已按州层应税计入。',
             '. This state does not allow the HSA deduction — employer contributions are counted as state-taxable.') : ''),
@@ -3888,7 +3938,7 @@ const inSel = e => {
     this.setState(Object.assign({}, d, { incomes:[], fixed:[], plans:[], lumps:[], projects:[], entries:[], pays:[],
       hist:{}, carryFrom:null, hid:{}, pjOpen:{}, selDay:null, selCat:null,
       qAmt:'', qNote:'', qEnv:null, qDate:null, tab:'dash', io:null, ioText:'', pjModal:null, help:false, wipe:null,
-      goals:[], openBal:{}, csv:null, mv:[], invWd:[], recons:[], swaps:[], mvOpen:false, mvDraft:null }));
+      goals:[], openBal:{}, csv:null, mv:[], invWd:[], recons:[], swaps:[], mvOpen:false, mvDraft:null }, this.state.fileAs === undefined ? {} : { fileAs:'single', spInc:'' }));
   }
   setGm(k, v){ this.setState(s => ({ glModal:Object.assign({}, s.glModal, { [k]:v }) })); }
   createGoal(){
@@ -4387,7 +4437,7 @@ const inSel = e => {
      ===================================================================== */
   CMK = 'truenet_cloud_meta' + this.TAIL;
   CL = { entries:'e', pays:'p', accts:'a', projects:'j', goals:'g', mv:'m', invWd:'w', recons:'r', incomes:'i', fxCustom:'c', swaps:'x' };
-  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','treatyId','treatyAmt','customRate','customSd','cvM','cvC','fxr','appName'];
+  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','fileAs','spInc','treatyId','treatyAmt','customRate','customSd','cvM','cvC','fxr','appName'];
   CP = ['fixed','plans','lumps'];
   cSet(st, more){ if (this.state.cloud !== st || more) this.setState(Object.assign({ cloud:st }, more)); }
   /* 键排好序的 JSON：存进去再读出来键的顺序会变，比对前先统一 */
@@ -4793,10 +4843,10 @@ const inSel = e => {
           hid('ret') ? { name:T.ret401, sub:'', mark:'＋', tap:() => this.hide('ret', false) } : { name:T.ret401, sub:'Traditional ' + pv(pt.t401) + ' · Roth ' + pv(pt.roth) + ' · match ' + n(pt.matchRate) + '% / ' + n(pt.matchCap) + '%', mark:'›', tap:open({ k:'ret' }) },
           hid('health') ? { name:T.healthT, sub:'', mark:'＋', tap:() => this.hide('health', false) } : { name:T.healthT, sub:[['HSA', n(pt.hsa) + n(pt.hsaEr)], ['FSA', n(pt.fsa) + n(pt.fsaDep)], [L('保费','Premium'), n(pt.prem)]].filter(r => r[1] > 0).map(r => r[0] + ' ' + F(r[1])).join(' · ') || '—', mark:'›', tap:open({ k:'health' }) },
           hid('espp') ? { name:T.esppT, sub:'', mark:'＋', tap:() => this.hide('espp', false) } : { name:T.esppT, sub:n(pt.espp) + '%', mark:'›', tap:open({ k:'espp' }) },
-          { name:T.locT, sub:stName + ' · ' + V.statusShort, mark:'›', tap:open({ k:'loc' }) } ],
+          { name:T.locT, sub:stName + ' · ' + (V.fileAs === 'single' ? '' : (V.fileAs === 'joint' ? L('已婚合报','Married, joint') : L('已婚分报','Married, separate')) + ' · ') + V.statusShort, mark:'›', tap:open({ k:'loc' }) } ],
         tbl:[[T.rowPkg, V.fPkg, V.fPkgM], [T.rowGross, V.fGross, V.fGrossM], [T.rowPretax, V.fPretax, V.fPretaxM]].concat(V.hasFsa ? [[T.rowFsa, V.fFsa, V.fFsaM]] : [],
-          [[T.rowFed, V.fFed, V.fFedM], [T.rowState, V.fState, V.fStateM], [V.ficaLabel, V.fFica, V.fFicaM], [T.rowNetCash, V.fNetCash, V.fNetCashAvgM, 'font-weight:800;color:var(--green)']])
-          .map(r => ({ k:r[0], y:r[1], m:r[2], st:r[3] || '' }))
+          [[T.rowFed, V.fFed, V.fFedM], [T.rowState, V.fState, V.fStateM], [V.ficaLabel, V.fFica, V.fFicaM], [T.rowNetCash, V.fNetCash, V.fNetCashAvgM, 'font-weight:800;color:var(--green)']], V.marRows.map(r => [r.k, r.y, r.m, '', 'font-weight:700;color:' + r.col]))
+          .map(r => ({ k:r[0], y:r[1], m:r[2], st:r[3] || '', vs:r[4] || r[3] || '' }))
       };
     }
 
