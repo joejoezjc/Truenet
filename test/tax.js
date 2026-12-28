@@ -53,8 +53,9 @@ const run = (p, o) => p.evaluate(([o, PT]) => { const a = window.__tnApp, S = a.
   await p.evaluate(() => window.__tnApp.setState({ cvM:'one', cvC:'CNY', entries:[{ id:'c1', date:'2026-12-02', amount:10, cur:'CNY', env:'other' }] })); await wait(300); ok('只看人民币时没有税', await rows(p) === '' && await V(p, 'V => V.fFed') === '¥0' && await V(p, 'V => String(V.spInc)') === '50000', [await rows(p), await V(p, 'V => V.fFed')]);
   await p.evaluate(() => window.__tnApp.setState({ cvM:'split', cvC:'CNY' })); await wait(300); ok('分币种时照样有', /两人合计 \$1,650 /.test(await rows(p)), await rows(p)); await p.evaluate(() => window.__tnApp.setState({ cvM:'split', cvC:'USD', entries:[] })); await wait(300);
 
-  /* 存下来，手机上接着用 */
-  await wait(2500); const core = M.read('ledger/core.json'); ok('存进账本', core.it['s/fileAs'] === 'joint' && core.it['s/spInc'] === '50000', [core.it['s/fileAs'], core.it['s/spInc']]);
+  /* 存下来，手机上接着用。自动备份正好插在中间时会晚一点存，所以等到存进去为止，最多 8 秒 */
+  for (let i = 0; i < 80 && (M.read('ledger/core.json') || { it:{} }).it['s/spInc'] !== '50000'; i++) await wait(100);
+  const core = M.read('ledger/core.json'); ok('存进账本', core.it['s/fileAs'] === 'joint' && core.it['s/spInc'] === '50000', [core.it['s/fileAs'], core.it['s/spInc']]);
   const B = await M.device('手机', { vp:{ width:440, height:894 }, mobile:true, key:'good', now:'2026-12-24T10:05:00-06:00' }), m = B.p; m.on('pageerror', e => err.push(String(e))); await B.open(); await wait(1500); await m.evaluate(() => window.__tnApp.setState({ mTab:'income', incView:'calc' })); await wait(400);
   ok('手机上一样', await rows(m) === await rows(p) && /比单身少缴税 · 两人合计/.test(await m.locator('.m-tbl').first().innerText()), await rows(m)); ok('地区与身份那行写着已婚', /已婚合报/.test(await m.locator('.m-row:has-text("地区与身份")').innerText()));
   await m.locator('.m-row:has-text("地区与身份")').tap(); await wait(500); await pick(m).selectOption('single'); await wait(400); ok('手机上改回单身', await rows(m) === '' && await V(m, 'V => V.fFed') === '$13,170', [await rows(m), await V(m, 'V => V.fFed')]); await pick(m).selectOption('joint'); await wait(300); ok('配偶薪资还记着', await V(m, 'V => String(V.spInc)') === '50000');
