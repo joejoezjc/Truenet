@@ -131,7 +131,7 @@ class Component extends DCLogic {
     cnPay:["薪资","Pay"], cnPayHint:["月薪按「月」填 · 其余按「年」填","Monthly pay · the rest per year"], cnWage:["月薪（税前）","Monthly pay (gross)"], cnBonus:["年终奖","Annual bonus"], cnBonusTax:["年终奖计税","Bonus is taxed"], cnBtAuto:["自动选少的","Whichever is lower"], cnBtSep:["单独计税","Separately"], cnBtIn:["并入综合所得","With annual income"],
     cnRsu:["股权激励","Equity"], cnRsuL:["股权激励（RSU、期权）","Equity (RSU, options)"], cnRsuM:["股权激励 / 年","Equity / yr"], cnExtra:["其他现金收入","Other cash pay"], cnExtraL:["其他现金收入（签字费、季度奖）","Other cash (sign-on, quarterly bonus)"], cnExtraM:["其他现金 / 年","Other cash / yr"],
     cnCny:["人民币","Yuan"], cnUsd:["美元","US dollars"], cnFx:["汇率","Exchange rate"],
-    cnSubT:["补贴","Allowances & subsidies"], cnSubAdd:["＋ 添加补贴","＋ Add an allowance"], cnSubPh:["补贴名称","Allowance"], cnSubY:["按年的补贴","Yearly allowances"], cnSubW:["并入工资计税","Taxed with pay"], cnSubO:["按 20% 计税","Taxed at a flat 20%"], cnSubN:["免税","Tax-free"], cnTaxW:["并入工资","With pay"], cnTaxO:["按 20%","Flat 20%"], cnTaxN:["免税","Tax-free"],
+    cnSubT:["补贴","Allowances & subsidies"], cnSubAdd:["＋ 添加补贴","＋ Add an allowance"], cnSubPh:["补贴名称","Allowance"], cnSubY:["按年的补贴","Yearly allowances"], cnSubS:["一次性补贴","One-time allowances"], cnSubOnce:["一次性","One-time"], cnSubW:["并入工资计税","Taxed with pay"], cnSubO:["按 20% 计税","Taxed at a flat 20%"], cnSubN:["免税","Tax-free"], cnTaxW:["并入工资","With pay"], cnTaxO:["按 20%","Flat 20%"], cnTaxN:["免税","Tax-free"],
     cnDedTitle:["五险一金与扣除","Insurance, housing fund & deductions"], cnDedHint:["按月","Monthly"], cnSiT:["五险一金","Social insurance & housing fund"], cnSiBase:["社保基数","Insurance base"], cnHfBase:["公积金基数","Housing fund base"], cnHfRate:["公积金比例 %","Housing fund %"],
     cnDedT:["专项附加扣除","Additional deductions"], cnHouse:["住房","Housing"], cnHouseNo:["无","None"], cnRent:["租房","Renting"], cnLoan:["房贷利息","Mortgage interest"], cnKids:["子女（个）","Children"], cnElder:["赡养老人（每月）","Elder care / mo"], cnOther:["其他扣除（每月）","Other / mo"],
     cnMonT:["各月到手","Take-home by month"], cnColMon:["月份","Month"], cnColTax:["个税","Tax"], cnColNet:["到手","Net"],
@@ -1033,39 +1033,42 @@ class Component extends DCLogic {
     { id:'xa', zh:'西安', en:'Xi’an', p:[4737, 23685], m:[5132, 25660], u:[4737, 23685], ur:.3, mx:1.6, h:[2376, 32726], hr:[5, 12, 12], rent:1500 },
     /* 表里没有的城市：基数照填的算，不套上下限；失业按 0.5% */
     { id:'other', zh:'其他城市', en:'Other city', ur:.5, mx:0, hr:[5, 12, 12], rent:1100 } ];
-  /* 补贴的常见项目：t 怎么计税（w 并入工资；o 按偶然所得，全额 20%；n 不计税），p 按月还是按年，a 先填上的金额。
+  /* 补贴的常见项目：t 怎么计税（w 并入工资；o 按偶然所得，全额 20%；n 不计税），p 多久一次（m 每月，y 每年，o 一次性），a 先填上的金额。
      行里只记 k，没改过名字就按语言显示这里的名字 */
   CNS = [
     { k:'meal', t:'w', p:'m', zh:'餐补', en:'Meal allowance' }, { k:'commute', t:'w', p:'m', zh:'交通补贴', en:'Commuting allowance' }, { k:'phone', t:'w', p:'m', zh:'通讯补贴', en:'Phone allowance' },
     { k:'rent', t:'w', p:'m', zh:'住房补贴', en:'Housing allowance' }, { k:'heat', t:'w', p:'y', zh:'高温津贴', en:'High-temperature allowance' }, { k:'fest', t:'w', p:'y', zh:'过节费', en:'Holiday allowance' },
-    { k:'more', t:'w', p:'m', zh:'其他补贴', en:'Other allowance' }, { k:'talent', t:'o', p:'y', zh:'人才补贴', en:'Talent subsidy' },
+    { k:'settle', t:'w', p:'o', zh:'安家费', en:'Settling-in allowance' }, { k:'move', t:'w', p:'o', zh:'搬家费', en:'Moving allowance' }, { k:'single', t:'w', p:'o', zh:'一次性补贴', en:'One-time allowance' }, { k:'more', t:'w', p:'m', zh:'其他补贴', en:'Other allowance' },
+    { k:'talent', t:'o', p:'y', zh:'人才补贴', en:'Talent subsidy' }, { k:'talent1', t:'o', p:'o', zh:'一次性人才补贴', en:'One-time talent subsidy' },
     { k:'trip', t:'n', p:'m', zh:'差旅费津贴', en:'Travel allowance' }, { k:'lunch', t:'n', p:'m', zh:'误餐补助', en:'Missed-meal allowance' }, { k:'baby', t:'n', p:'y', a:'3600', zh:'育儿补贴', en:'Childcare subsidy' } ];
   cnDef(){ return { city:'bj', wage:'', bonus:'', bonusTax:'auto', rsu:'', rsuCur:'', rsuUsd:'', rsuFx:'', extra:'', subs:[], siBase:'', hfBase:'', hfRate:'', house:'none', kids:'', elder:'', other:'' }; }
+  /* 一行补贴多久一次：m 每月，y 每年，o 一次性。一次性的存成 per:'y' 加 once:true，还没更新的设备会当成每年的，这一年的数不变 */
+  subPer(r){ return r.per === 'y' ? (r.once ? 'o' : 'y') : 'm'; }
   cnTax(x){ if (!(x > 0)) return 0; const r = this.CNT.find(b => x <= b[0]); return x * r[1] - r[2]; }
   cnBonus(b){ if (!(b > 0)) return 0; const r = this.CNT.find(q => b <= q[0]); return b * r[1] - r[2] / 12; }
   /* 一份中国测算：金额都是人民币。w 月薪，si 每月社保个人部分，hf 每月公积金个人部分（单位同额），spec 每月专项附加扣除。
-     补贴（subs）按「怎么计税 + 按月还是按年」归成六堆 a：wm、wy 并入工资，om、oy 按 20%，nm、ny 不计税。每月固定发、并入工资的（wm）也算进缴费基数。
+     补贴（subs）按「怎么计税 + 多久一次」归成九堆 a：前一个字母 w 并入工资、o 按 20%、n 不计税，后一个字母同 subPer。每月固定发、并入工资的（wm）也算进缴费基数。
      一次性的收入有三种：extra 其他现金收入（签字费、季度奖），并入工资；bonus 年终奖，单独计税或并入；
      rsu 股权激励（RSU 归属、期权行权），上市公司的全额单独适用年度税率表，一年里的几次合起来算（这个办法也执行到 2027 年底）。填美元时（rsuCur 是 usd）按 rsuUsd × rsuFx 折成人民币。
-     并入工资的几样一层层往上叠：工资、按月的补贴、按年的补贴、其他现金收入、年终奖，每一样的税是它叠上去以后多出来的那部分 */
+     并入工资的几样一层层往上叠：工资、按月的补贴、按年的补贴、一次性补贴、其他现金收入、年终奖，每一样的税是它叠上去以后多出来的那部分 */
   cnCalc(cn){
     cn = cn || {}; const n = v => Math.max(0, this.n(v)), C = this.CNC.find(c => c.id === cn.city) || this.CNC[0], blank = v => v === '' || v == null;
     const cl = (v, r) => r ? Math.min(Math.max(v, r[0]), r[1]) : v, c2 = v => Math.round(v * 100 + 1e-7) / 100, tax = v => c2(this.cnTax(v));   /* 每一项都先四舍五入到分，和工资条一样 */
     const w = n(cn.wage), bonus = n(cn.bonus), extra = n(cn.extra), usd = cn.rsuCur === 'usd', fx = n(cn.rsuFx), rsu = usd ? c2(n(cn.rsuUsd) * fx) : n(cn.rsu), on = w > 0;
-    const a = { wm:0, wy:0, om:0, oy:0, nm:0, ny:0 }; (Array.isArray(cn.subs) ? cn.subs : []).forEach(r => { if (r) a[(r.tax === 'o' || r.tax === 'n' ? r.tax : 'w') + (r.per === 'y' ? 'y' : 'm')] += n(r.amt); });
-    const subM = a.wm + a.om + a.nm, subY = a.wy + a.oy + a.ny, sub = 12 * subM + subY;
+    const a = { wm:0, wy:0, wo:0, om:0, oy:0, oo:0, nm:0, ny:0, no:0 }; (Array.isArray(cn.subs) ? cn.subs : []).forEach(r => { if (r) a[(r.tax === 'o' || r.tax === 'n' ? r.tax : 'w') + this.subPer(r)] += n(r.amt); });
+    const subM = a.wm + a.om + a.nm, subY = a.wy + a.oy + a.ny, subO = a.wo + a.oo + a.no, sub = 12 * subM + subY + subO;
     const sb = blank(cn.siBase) ? w + a.wm : n(cn.siBase), hb = blank(cn.hfBase) ? w + a.wm : n(cn.hfBase), bp = cl(sb, C.p), bm = cl(sb, C.m), bu = cl(sb, C.u), bh = cl(hb, C.h);
     const hr = blank(cn.hfRate) ? C.hr[2] : Math.min(n(cn.hfRate), 12);
     const pen = on ? c2(bp * .08) : 0, med = on ? c2(bm * .02 + C.mx) : 0, une = on ? c2(bu * C.ur / 100) : 0, si = c2(pen + med + une), hf = on ? c2(bh * hr / 100) : 0;
     const house = cn.house === 'rent' ? C.rent : cn.house === 'loan' ? 1000 : 0, spec = house + n(cn.kids) * 2000 + Math.min(n(cn.elder), 3000) + n(cn.other);
     const tx0 = w - 5000 - si - hf - spec, tx = tx0 + a.wm;   /* 每个月的应纳税所得额，不含和含按月的补贴；可以是负的，后面叠上去的先补上这个缺口 */
-    const y1 = 12 * tx, y2 = y1 + a.wy, y3 = y2 + extra, tw = tax(12 * tx0), t1 = tax(y1), t2 = tax(y2), t3 = tax(y3), om = c2(a.om * .2);
-    const tSy = c2(t2 - t1 + c2(a.oy * .2)), tS = c2(t1 - tw + 12 * om + tSy), tEx = c2(t3 - t2), tIn = c2(tax(y3 + bonus) - t3), tSep = c2(this.cnBonus(bonus)), tR = tax(rsu);
+    const y1 = 12 * tx, y2 = y1 + a.wy, y3 = y2 + a.wo, y4 = y3 + extra, tw = tax(12 * tx0), t1 = tax(y1), t2 = tax(y2), t3 = tax(y3), t4 = tax(y4), om = c2(a.om * .2);
+    const tSy = c2(t2 - t1 + c2(a.oy * .2)), tSo = c2(t3 - t2 + c2(a.oo * .2)), tS = c2(t1 - tw + 12 * om + tSy + tSo), tEx = c2(t4 - t3), tIn = c2(tax(y4 + bonus) - t4), tSep = c2(this.cnBonus(bonus)), tR = tax(rsu);
     const mode = !bonus ? 'in' : cn.bonusTax === 'sep' || cn.bonusTax === 'in' ? cn.bonusTax : tSep <= tIn ? 'sep' : 'in', tb = mode === 'sep' ? tSep : tIn;
     /* 累计预扣：每个月按「年初到这个月的合计」算税，再减掉前面已经扣的，所以越到年底扣得越多 */
     const months = []; let prev = 0; for (let k = 1; k <= 12; k++) { const t = tax(k * tx), m = c2(t - prev + om); months.push({ k, tax:m, net:c2(w + subM - si - hf - m) }); prev = t; }
-    const gross = 12 * w + sub + extra + bonus + rsu, netW = 12 * (w + subM - si - hf - om) - t1, netSy = subY - tSy, netE = extra - tEx, netB = bonus - tb, netR = rsu - tR, netY = netW + netSy + netE + netB + netR;
-    return { C, w, bonus, rsu, usd, fx, rsuUsd:n(cn.rsuUsd), extra, sub, subY, gross, bp, bm, bu, bh, hr, pen, med, une, si, hf, house, spec, tw, tS, tSy, tEx, tb, tR, tIn, tSep, mode, months, netW, netM:netW / 12, netY, netSy, netE, netB, netR, once:netSy + netE + netB + netR,
+    const gross = 12 * w + sub + extra + bonus + rsu, netW = 12 * (w + subM - si - hf - om) - t1, netSy = subY - tSy, netSo = subO - tSo, netE = extra - tEx, netB = bonus - tb, netR = rsu - tR, netY = netW + netSy + netSo + netE + netB + netR;
+    return { C, w, bonus, rsu, usd, fx, rsuUsd:n(cn.rsuUsd), extra, sub, subY, subO, gross, bp, bm, bu, bh, hr, pen, med, une, si, hf, house, spec, tw, tS, tSy, tSo, tEx, tb, tR, tIn, tSep, mode, months, netW, netM:netW / 12, netY, netSy, netSo, netE, netB, netR, once:netSy + netSo + netE + netB + netR,
       acct:24 * hf, pkg:gross + 12 * hf, eff:gross > 0 ? (tw + tS + tEx + tb + tR + 12 * si) / gross : 0 };
   }
 
@@ -1275,14 +1278,14 @@ class Component extends DCLogic {
     const book = z && !dead ? this.cvBook(R0, 'split', 'USD', cg.r) : S, FU = v => dead ? F(0) : z ? this.fC(v, '$') : F(v), FY = v => this.fC(v, '¥');
     const modelOf = d => { const k0 = this.state, k1 = this._cv; this.state = Object.assign({}, book, this.scPick(d)); if (z) this._cv = { s:'$', k:1, X:'USD', sum:false };
       try { return this.model(); } finally { this.state = k0; this._cv = k1; } };
-    /* 一份输入的结果：gross 税前，netM 每月到手，netY 全年到手现金，acct 进入账户；f 是它的金额怎么写 */
-    const sumOf = (d, m0) => { if (d.calcAt === 'cn') { const c = this.cnCalc(d.cn); return { cn:c, gross:c.gross, netM:c.netM, netY:c.netY, acct:c.acct, f:FY }; }
+    /* 一份输入的结果：gross 税前，netM 每月到手，netY 全年到手现金，acct 进入账户，one 是到手里只有这一年才有的那部分（一次性补贴，连同它让别的收入多缴的税）；f 是它的金额怎么写 */
+    const sumOf = (d, m0) => { if (d.calcAt === 'cn') { const c = this.cnCalc(d.cn), one = c.subO > 0 ? c.netY - this.cnCalc(Object.assign({}, d.cn, { subs:d.cn.subs.filter(r => r && this.subPer(r) !== 'o') })).netY : 0; return { cn:c, gross:c.gross, netM:c.netM, netY:c.netY, acct:c.acct, one, f:FY }; }
       if (dead) return { dead:true, gross:0, netM:0, netY:0, acct:0, eff:0, f:FU }; const m = m0 || modelOf(d); return { gross:m.gross, netM:m.netCashM, netY:m.netCash, acct:m.intoAcct, eff:m.eff, f:FU }; };
-    /* 粗算：sp 一年花掉，iv 一年投资，left 剩下的现金，gain 一年后多出（剩下的现金 + 投资 + 进入账户），end 是 N 年后：投资每年年底投一次、按年化复利，其余不计收益 */
+    /* 粗算：sp 一年花掉，iv 一年投资，left 剩下的现金，gain 一年后多出（剩下的现金 + 投资 + 进入账户），end 是 N 年后：投资每年年底投一次、按年化复利，其余不计收益，一次性补贴只算第一年 */
     const yr = r => n(r.amt) * (r.per === 'y' ? 1 : 12);
     const rgOf = (rg, s) => { const rows = (rg && Array.isArray(rg.rows) ? rg.rows : []).filter(Boolean); let sp = 0, iv = 0; if (!s.dead) rows.forEach(r => { if (r.kind === 'invest') iv += yr(r); else sp += yr(r); });
       const N = Math.min(60, Math.max(0, Math.round(n(rg && rg.yrs)))), g = n(rg && rg.ret) / 100, left = s.netY - sp - iv; let fv = 0; for (let i = 0; i < N; i++) fv = fv * (1 + g) + iv;
-      return { rows, sp, iv, left, gain:left + iv + s.acct, N, end:N * (left + s.acct) + fv, has:rows.length > 0 }; };
+      return { rows, sp, iv, left, gain:left + iv + s.acct, N, end:N * (left + s.acct) + fv - Math.max(0, N - 1) * (s.one || 0), has:rows.length > 0 }; };
     /* 粗算的金额跟着这份测算的币种走，所以美国的记在 rough，中国的记在 cn.rough，来回切不会串 */
     const rgD = d => d.calcAt === 'cn' ? (d.cn || {}).rough : d.rough;
     const stN = id => { const s = this.STATES.find(x => x.id === id) || this.STATES[0]; return String((E && this.STATE_EN[s.id]) || s.name).replace(/\s*[（(].*$/, ''); };
@@ -1338,11 +1341,12 @@ class Component extends DCLogic {
     const rsuNote = noFx ? T.cnRsu + L('还没算进去，缺汇率',' is not counted yet: no exchange rate') : T.cnRsu + (c.usd ? ' ' + this.fC(c.rsuUsd, '$') + ' × ' + c.fx + ' = ' + FY(c.rsu) + ' · ' : L('',': ')) + L('单独计税 · 个税 ','taxed separately · tax ') + FY(c.tR);
     /* 补贴：没改过名字的按语言显示常见项目的名字，改过（哪怕清空）就用改的 */
     const TX = { w:T.cnTaxW, o:T.cnTaxO, n:T.cnTaxN }, subPut = (id, k, val) => cnMap(q => ({ subs:(q.subs || []).map(x => x && x.id === id ? Object.assign({}, x, { [k]:val }) : x) }));
-    const subAdd = (k, then) => { const p = this.CNS.find(x => x.k === k), id = this.uid(); if (!p) return; cnMap(q => ({ subs:(q.subs || []).concat({ id, k, amt:p.a || '', per:p.p, tax:p.t }) })); if (then) then(id); };
-    const subs = (Array.isArray(raw.subs) ? raw.subs : []).filter(Boolean).map(r => { const p = this.CNS.find(x => x.k === r.k), per = r.per === 'y' ? 'y' : 'm', tax = r.tax === 'o' || r.tax === 'n' ? r.tax : 'w', name = r.name != null ? r.name : p ? (E ? p.en : p.zh) : '', put = k => e => subPut(r.id, k, e.target.value), on = b => b ? 'on' : '';
-      return { id:r.id, name, shown:name || L('未命名','Untitled'), amt:r.amt == null ? '' : r.amt, per, tax, fYr:FY(n(r.amt) * (per === 'm' ? 12 : 1)), sub:(per === 'y' ? T.rgPerY : T.rgPerM) + ' ' + FY(n(r.amt)) + ' · ' + TX[tax],
-        onName:put('name'), onAmt:put('amt'), onPer:put('per'), onTax:put('tax'), setM:() => subPut(r.id, 'per', 'm'), setY:() => subPut(r.id, 'per', 'y'), setW:() => subPut(r.id, 'tax', 'w'), setO:() => subPut(r.id, 'tax', 'o'), setN:() => subPut(r.id, 'tax', 'n'),
-        p1:on(per === 'm'), p2:on(per === 'y'), x1:on(tax === 'w'), x2:on(tax === 'o'), x3:on(tax === 'n'), onDel:() => cnMap(q => ({ subs:(q.subs || []).filter(x => x && x.id !== r.id) })) }; });
+    const perPut = (id, p) => cnMap(q => ({ subs:(q.subs || []).map(x => { if (!x || x.id !== id) return x; const y = Object.assign({}, x, { per:p === 'm' ? 'm' : 'y' }); delete y.once; if (p === 'o') y.once = true; return y; }) }));
+    const PL = { m:T.rgPerM, y:T.rgPerY, o:T.cnSubOnce }, subAdd = (k, then) => { const p = this.CNS.find(x => x.k === k), id = this.uid(); if (!p) return; cnMap(q => ({ subs:(q.subs || []).concat(Object.assign({ id, k, amt:p.a || '', per:p.p === 'm' ? 'm' : 'y', tax:p.t }, p.p === 'o' ? { once:true } : {})) })); if (then) then(id); };
+    const subs = (Array.isArray(raw.subs) ? raw.subs : []).filter(Boolean).map(r => { const p = this.CNS.find(x => x.k === r.k), per = this.subPer(r), tax = r.tax === 'o' || r.tax === 'n' ? r.tax : 'w', name = r.name != null ? r.name : p ? (E ? p.en : p.zh) : '', put = k => e => subPut(r.id, k, e.target.value), on = b => b ? 'on' : '';
+      return { id:r.id, name, shown:name || L('未命名','Untitled'), amt:r.amt == null ? '' : r.amt, per, tax, fYr:FY(n(r.amt) * (per === 'm' ? 12 : 1)), sub:PL[per] + ' ' + FY(n(r.amt)) + ' · ' + TX[tax],
+        onName:put('name'), onAmt:put('amt'), onPer:e => perPut(r.id, e.target.value), onTax:put('tax'), setM:() => perPut(r.id, 'm'), setY:() => perPut(r.id, 'y'), setOnce:() => perPut(r.id, 'o'), setW:() => subPut(r.id, 'tax', 'w'), setO:() => subPut(r.id, 'tax', 'o'), setN:() => subPut(r.id, 'tax', 'n'),
+        p1:on(per === 'm'), p2:on(per === 'y'), p3:on(per === 'o'), x1:on(tax === 'w'), x2:on(tax === 'o'), x3:on(tax === 'n'), onDel:() => cnMap(q => ({ subs:(q.subs || []).filter(x => x && x.id !== r.id) })) }; });
     const row = (k, y, col, b) => ({ k, y:FY(y), m:FY(y / 12), st:b ? 'font-weight:800' : '', vs:(b ? 'font-weight:800;' : '') + (col ? 'color:var(--' + col + ')' : '') });
     o.cn = { city:c.C.id, cities:this.CNC.map(x => ({ id:x.id, name:E ? x.en : x.zh })), onCity:e => cnSet({ city:e.target.value, hfRate:'' }),
       wage:v('wage'), onWage:up('wage'), bonus:v('bonus'), onBonus:up('bonus'), bonusTax:bt, onBonusTax:up('bonusTax'), extra:v('extra'), onExtra:up('extra'),
@@ -1364,7 +1368,7 @@ class Component extends DCLogic {
           c.rsu > 0 ? [row(L('股权激励的个税','Tax on equity'), c.tR, 'red')] : [], [row(T.rowNetCash, c.netY, 'green', true)]),
       effL:L('个税 + 社保占税前','Tax + insurance / gross'),
       months:c.months.map(q => ({ k:'m' + q.k, name:E ? this.MON[q.k - 1] : q.k + ' 月', fTax:FY(q.tax), fNet:FY(q.net), st:'' })).concat(
-        [[c.subY, 's', T.cnSubY, c.tSy, c.netSy], [c.extra, 'e', T.cnExtra, c.tEx, c.netE], [c.bonus, 'b', T.cnBonus, c.tb, c.netB], [c.rsu, 'r', T.cnRsu, c.tR, c.netR]].filter(q => q[0] > 0).map(q => ({ k:q[1], name:q[2], fTax:FY(q[3]), fNet:FY(q[4]), st:'font-weight:700' }))) };
+        [[c.subY, 's', T.cnSubY, c.tSy, c.netSy], [c.subO, 'o', T.cnSubS, c.tSo, c.netSo], [c.extra, 'e', T.cnExtra, c.tEx, c.netE], [c.bonus, 'b', T.cnBonus, c.tb, c.netB], [c.rsu, 'r', T.cnRsu, c.tR, c.netR]].filter(q => q[0] > 0).map(q => ({ k:q[1], name:q[2], fTax:FY(q[3]), fNet:FY(q[4]), st:'font-weight:700' }))) };
     return Object.assign(o, { fNetCashMEst:FY(c.netM), fNetCash:FY(c.netY), fIntoAcct:FY(c.acct), fEff:(c.eff * 100).toFixed(1) + '%',
       netMoNote:c.w ? L('1 月 ','Jan ') + FY(c.months[0].net) + L(' · 12 月 ',' · Dec ') + FY(c.months[11].net) : '',
       netYrNote:c.once > 0 ? L('含一次性收入到手 ','incl. one-offs after tax ') + FY(c.once) : L('均摊 ','avg ') + FY(c.netY / 12) + L(' / 月',' / mo'),
