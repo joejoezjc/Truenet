@@ -116,7 +116,7 @@ if len(sys.argv) == 3:
     parts = [start] + [rd(D, f) for f in JS if f not in ('config.js', 'gh.js')]
     for t in parts: assert '</script' not in t.lower() and '<!--' not in t
     html = ('<!DOCTYPE html>\n<html lang="zh-CN" data-theme="dark">\n<head>\n<meta charset="utf-8">\n<title>Truenet</title>\n'
-        '<meta name="claude:search" content="Truenet is a personal budgeting and expense tracker built around take-home pay: a dashboard with balances and charts, paychecks and US take-home pay, monthly envelopes, fixed costs and projects, and a ledger. Dark by default with a light theme, in Chinese and English, with a phone layout and a desktop layout. Also known as a budget planner, money tracker or ledger app.">\n'
+        '<meta name="claude:search" content="Truenet is a personal budgeting and expense tracker built around take-home pay: a dashboard with balances and charts, paychecks, a take-home pay estimator for the US and China with saved scenarios and a rough yearly plan, monthly envelopes, fixed costs and projects, and a ledger. Dark by default with a light theme, in Chinese and English, with a phone layout and a desktop layout. Also known as a budget planner, money tracker or ledger app.">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0d1524">\n<meta name="format-detection" content="telephone=no">\n<link rel="icon" href="' + b64('icon-192.png') + '">\n'
         + head[head.index('<style>'):] + '</head>\n<body>\n' + body.replace(ico('icon-228.png'), b64('icon-228.png'))
         + '<script type="application/json" id="tn-copy">' + json.dumps(copy, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c') + '</script>\n'

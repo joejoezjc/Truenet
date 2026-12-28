@@ -693,17 +693,24 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
     </sc-if>
 
     <sc-if value="{{ isCalc }}" hint-placeholder-val="{{ false }}">
+      <div class="m-card" style="padding:10px 16px 14px">
+        <div class="m-ch" style="min-height:38px;align-items:center;margin-bottom:0"><div class="m-ct">{{ t.scT }}</div><sc-if value="{{ scArch }}" hint-placeholder-val="{{ false }}"><button class="m-link" onClick="{{ m.inc.scEdit }}">{{ t.scEdit }}</button></sc-if></div>
+        <sc-for list="{{ scRows }}" as="r" hint-placeholder-count="1">
+          <button class="m-row" onClick="{{ r.go }}"><span style="flex:none;font-size:10px;{{ r.markSt }}">{{ r.mark }}</span><div class="m-rm"><div class="m-rn">{{ r.shown }}</div><div class="m-rs">{{ r.sub }}</div></div><span class="m-rv">{{ r.fWorth }}</span></button>
+        </sc-for>
+        <button class="m-new" onClick="{{ scAdd }}">{{ t.scAdd }}</button>
+      </div>
       <div class="m-card">
-        <div class="m-lb">{{ t.netMo }}</div>
-        <div class="m-num" style="font-size:38px;font-weight:800;line-height:1.25;color:var(--green)">{{ fNetCashMEst }}</div>
+        <div class="m-lb">{{ t.worth }}</div>
+        <div class="m-num" style="font-size:38px;font-weight:800;line-height:1.25;color:var(--green)">{{ fWorth }}</div>
         <div class="m-line"></div>
         <div class="m-g3">
+          <div class="m-stat"><span class="m-cs">{{ t.netMo }}</span><b>{{ fNetCashMEst }}</b></div>
           <div class="m-stat"><span class="m-cs">{{ t.netYr }}</span><b>{{ fNetCash }}</b></div>
           <div class="m-stat"><span class="m-cs">{{ t.mIntoAcct }}</span><b>{{ fIntoAcct }}</b></div>
-          <div class="m-stat"><span class="m-cs">{{ t.rowEff }}</span><b>{{ fEff }}</b></div>
         </div>
       </div>
-      <sc-if value="{{ warn401 }}" hint-placeholder-val="{{ false }}"><div class="m-card" style="border-color:var(--amberLine);color:var(--amber);font-size:13.5px">{{ warn401Text }}</div></sc-if>
+      <sc-if value="{{ calcUS }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ warn401 }}" hint-placeholder-val="{{ false }}"><div class="m-card" style="border-color:var(--amberLine);color:var(--amber);font-size:13.5px">{{ warn401Text }}</div></sc-if></sc-if>
       <div class="m-card" style="padding:4px 16px">
         <sc-for list="{{ m.inc.sets }}" as="r" hint-placeholder-count="5">
           <button class="m-row" onClick="{{ r.tap }}"><div class="m-rm"><div class="m-rn">{{ r.name }}</div><sc-if value="{{ r.sub }}" hint-placeholder-val="{{ true }}"><div class="m-rs">{{ r.sub }}</div></sc-if></div><span class="m-chev">{{ r.mark }}</span></button>
@@ -715,11 +722,43 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
           <sc-for list="{{ m.inc.tbl }}" as="r" hint-placeholder-count="7"><div style="{{ r.st }}">{{ r.k }}</div><div class="r" style="{{ r.vs }}">{{ r.y }}</div><div class="r" style="{{ r.vs }}">{{ r.m }}</div></sc-for>
         </div>
       </div>
+      <sc-if value="{{ calcCN }}" hint-placeholder-val="{{ false }}">
+      <div class="m-card">
+        <div class="m-ct" style="margin-bottom:4px">{{ t.cnMonT }}</div>
+        <div class="m-tbl" style="grid-template-columns:minmax(0,1fr) auto auto">
+          <div class="h">{{ t.cnColMon }}</div><div class="h r">{{ t.cnColTax }}</div><div class="h r">{{ t.cnColNet }}</div>
+          <sc-for list="{{ cn.months }}" as="r" hint-placeholder-count="12"><div style="{{ r.st }}">{{ r.name }}</div><div class="r" style="color:var(--red)">{{ r.fTax }}</div><div class="r" style="font-weight:700;padding-left:18px">{{ r.fNet }}</div></sc-for>
+        </div>
+      </div>
+      </sc-if>
+      <sc-if value="{{ calcUS }}" hint-placeholder-val="{{ true }}">
       <div class="m-card">
         <div class="m-ct" style="margin-bottom:4px">{{ t.perIncome }}</div>
         <sc-for list="{{ incomeNet }}" as="r" hint-placeholder-count="2">
           <div class="m-row" style="min-height:50px"><div class="m-rm"><div class="m-rn">{{ r.name }}</div><div class="m-rs">{{ t.colGross }} {{ r.fGross }} · {{ t.colTax }} {{ r.fTax }} {{ r.rate }}</div></div><span class="m-rv" style="color:var(--green)">{{ r.fNet }}</span></div>
         </sc-for>
+      </div>
+      </sc-if>
+      <div class="m-card">
+        <div class="m-ch"><div class="m-ct">{{ t.rgT }}</div><span class="m-cs">{{ t.rgHint }}</span></div>
+        <sc-for list="{{ m.inc.rg }}" as="r" hint-placeholder-count="0">
+          <button class="m-row" onClick="{{ r.tap }}"><span class="m-dot" style="{{ r.dot }}"></span><div class="m-rm"><div class="m-rn">{{ r.shown }}</div><div class="m-rs">{{ r.sub }}</div></div><span class="m-rv">{{ r.fYr }}</span></button>
+        </sc-for>
+        <div class="m-g2"><button class="m-new" onClick="{{ m.inc.rgAddS }}">{{ t.rgAddS }}</button><button class="m-new" onClick="{{ m.inc.rgAddI }}">{{ t.rgAddI }}</button></div>
+        <sc-if value="{{ rg.canPlan }}" hint-placeholder-val="{{ false }}"><button class="m-new" onClick="{{ rg.fromPlan }}">{{ t.rgPlan }}</button></sc-if>
+        <div class="m-line"></div>
+        <div class="m-kv" style="padding-top:0"><span>{{ t.netYr }}</span><b>{{ rg.fBase }}</b></div>
+        <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--inset);gap:2px;margin:2px 0 6px">
+          <sc-for list="{{ rg.bar }}" as="b" hint-placeholder-count="3"><div style="height:100%;{{ b.st }}"></div></sc-for>
+        </div>
+        <div class="m-tbl" style="grid-template-columns:minmax(0,1fr) auto auto">
+          <div class="h"></div><div class="h r">{{ t.colYear }}</div><div class="h r">{{ t.mPerMo }}</div>
+          <sc-for list="{{ rg.res }}" as="r" hint-placeholder-count="3"><div><span class="m-dot" style="display:inline-block;margin-right:8px;{{ r.dot }}"></span>{{ r.k }}</div><div class="r" style="font-weight:700;{{ r.vs }}">{{ r.v }}</div><div class="r" style="color:var(--tx2);padding-left:14px">{{ r.m }}</div></sc-for>
+        </div>
+        <div class="m-kv" style="padding:14px 0 6px;align-items:center"><span>{{ t.rgGain }}</span><b class="m-num" style="font-size:24px;font-weight:800;{{ rg.gainSt }}">{{ rg.fGain }}</b></div>
+        <label class="m-f"><span class="l">{{ t.rgYrsL }}</span><input type="number" inputMode="numeric" placeholder="0" value="{{ rg.yrs }}" onChange="{{ rg.onYrs }}"></label>
+        <label class="m-f"><span class="l">{{ t.rgRetL }}</span><input type="number" inputMode="decimal" placeholder="0" value="{{ rg.ret }}" onChange="{{ rg.onRet }}"></label>
+        <sc-if value="{{ rg.hasEnd }}" hint-placeholder-val="{{ false }}"><div class="m-kv" style="padding-top:12px"><span>{{ rg.endL }}</span><b style="font-size:17px">{{ rg.fEnd }}</b></div></sc-if>
       </div>
     </sc-if>
   </div>
@@ -1169,9 +1208,52 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
     </sc-if>
 
     <sc-if value="{{ isCalc }}" hint-placeholder-val="{{ false }}">
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px 10px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
+        <div style="font-size:15px;font-weight:700">{{ t.scT }}</div>
+        <button style="border:1px dashed var(--line);color:var(--tx2);border-radius:8px;padding:6px 12px;font-size:12.5px;white-space:nowrap" style-hover="color:var(--tx);border-color:var(--lineH)" onClick="{{ scAdd }}">{{ t.scAdd }}</button>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(150px,1.5fr) minmax(64px,.8fr) repeat(5,minmax(0,1fr)) 68px;gap:0 12px;align-items:center;padding:0 10px 5px;font-size:11px;color:var(--tx3)">
+        <div>{{ t.scName }}</div>
+        <div>{{ t.scWhere }}</div>
+        <div style="text-align:right">{{ t.scGross }}</div>
+        <div style="text-align:right">{{ t.scNetM }}</div>
+        <div style="text-align:right">{{ t.scNetY }}</div>
+        <div style="text-align:right">{{ t.worth }}</div>
+        <div style="text-align:right">{{ t.rgGain }}</div>
+        <div></div>
+      </div>
+      <sc-for list="{{ scRows }}" as="r" hint-placeholder-count="1">
+        <div style="display:grid;grid-template-columns:minmax(150px,1.5fr) minmax(64px,.8fr) repeat(5,minmax(0,1fr)) 68px;gap:0 12px;align-items:center;padding:5px 10px;min-height:40px;border-radius:9px;cursor:pointer;font-variant-numeric:tabular-nums;{{ r.st }}" style-hover="background:var(--sel)" onClick="{{ r.go }}">
+          <div style="min-width:0;display:flex;align-items:center;gap:8px">
+            <sc-if value="{{ r.ed }}" hint-placeholder-val="{{ false }}">
+              <input style="flex:1 1 auto;min-width:0;padding:5px 8px;font-size:13px;font-weight:600" value="{{ r.name }}" placeholder="{{ t.scNamePh }}" onChange="{{ r.onName }}" onClick="{{ r.stop }}">
+            </sc-if>
+            <sc-if value="{{ r.ro }}" hint-placeholder-val="{{ true }}">
+              <span style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;{{ r.nameSt }}">{{ r.shown }}</span>
+            </sc-if>
+            <sc-if value="{{ r.tag }}" hint-placeholder-val="{{ false }}">
+              <span style="flex:none;font-size:10.5px;color:var(--tx3);border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap">{{ r.tag }}</span>
+            </sc-if>
+          </div>
+          <div style="font-size:12.5px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.where }}</div>
+          <div style="font-size:13px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)">{{ r.fGross }}</div>
+          <div style="font-size:13px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:var(--blue)">{{ r.fNetM }}</div>
+          <div style="font-size:13px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.fNetY }}</div>
+          <div style="font-size:13px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700">{{ r.fWorth }}</div>
+          <div style="font-size:13px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--green)">{{ r.fGain }}</div>
+          <div style="text-align:right">
+            <sc-if value="{{ r.canDel }}" hint-placeholder-val="{{ false }}">
+              <button style="line-height:1;padding:3px 5px;white-space:nowrap;{{ r.delSt }}" style-hover="color:var(--red)" onClick="{{ r.onDel }}">{{ r.delL }}</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </div>
     <div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:stretch">
 
       <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px">
+        <sc-if value="{{ calcUS }}" hint-placeholder-val="{{ true }}">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
           <div style="font-size:15px;font-weight:700">{{ t.comp }}</div>
           <div style="color:var(--tx3);font-size:12px">{{ t.compHint }}</div>
@@ -1333,12 +1415,111 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
         <sc-if value="{{ warn401 }}" hint-placeholder-val="{{ false }}">
           <div style="font-size:12px;color:var(--amber);margin-top:2px">{{ warn401Text }}</div>
         </sc-if>
+        </sc-if>
+        <sc-if value="{{ calcCN }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+          <div style="font-size:15px;font-weight:700">{{ t.cnPay }}</div>
+          <div style="color:var(--tx3);font-size:12px">{{ t.cnPayHint }}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnWage }}</div>
+              <div style="position:relative"><span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:12px">¥</span><input type="number" style="width:100%;padding-left:22px" value="{{ cn.wage }}" onChange="{{ cn.onWage }}"></div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnBonus }}</div>
+              <div style="position:relative"><span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:12px">¥</span><input type="number" style="width:100%;padding-left:22px" value="{{ cn.bonus }}" onChange="{{ cn.onBonus }}"></div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnBonusTax }}</div>
+              <select style="width:100%" value="{{ cn.bonusTax }}" onChange="{{ cn.onBonusTax }}"><option value="auto">{{ t.cnBtAuto }}</option><option value="sep">{{ t.cnBtSep }}</option><option value="in">{{ t.cnBtIn }}</option></select>
+            </div>
+        </div>
+        <sc-if value="{{ cn.hasBonus }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:11.5px;color:var(--tx3);margin-top:7px;line-height:1.6">{{ cn.bonusNote }}</div>
+        </sc-if>
+
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 12px">
+          <div style="font-size:15px;font-weight:700">{{ t.cnDedTitle }}</div>
+          <div style="font-size:12px;color:var(--tx3)">{{ t.cnDedHint }}</div>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:13px 14px;margin-bottom:10px">
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:11px">{{ t.cnSiT }}</div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnSiBase }}</div>
+              <div style="position:relative"><span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:12px">¥</span><input type="number" style="width:100%;padding-left:22px" value="{{ cn.siBase }}" onChange="{{ cn.onSiBase }}" placeholder="{{ cn.siPh }}"></div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnHfBase }}</div>
+              <div style="position:relative"><span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:12px">¥</span><input type="number" style="width:100%;padding-left:22px" value="{{ cn.hfBase }}" onChange="{{ cn.onHfBase }}" placeholder="{{ cn.hfPh }}"></div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnHfRate }}</div>
+              <input type="number" style="width:100%" value="{{ cn.hfRate }}" onChange="{{ cn.onHfRate }}" placeholder="{{ cn.hfRatePh }}">
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--tx3);margin-top:10px;line-height:1.6;border-top:1px solid var(--line);padding-top:9px">{{ cn.siNote }}<br>{{ cn.hfNote }}</div>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:13px 14px;margin-bottom:10px">
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:11px">{{ t.cnDedT }}</div>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnHouse }}</div>
+              <select style="width:100%" value="{{ cn.house }}" onChange="{{ cn.onHouse }}"><option value="none">{{ t.cnHouseNo }}</option><option value="rent">{{ t.cnRent }}</option><option value="loan">{{ t.cnLoan }}</option></select>
+            </div>
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnKids }}</div>
+              <input type="number" style="width:100%" placeholder="0" value="{{ cn.kids }}" onChange="{{ cn.onKids }}">
+            </div>
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnElder }}</div>
+              <div style="position:relative"><span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:12px">¥</span><input type="number" style="width:100%;padding-left:22px" value="{{ cn.elder }}" onChange="{{ cn.onElder }}"></div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;color:var(--tx2);margin-bottom:4px">{{ t.cnOther }}</div>
+              <div style="position:relative"><span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:12px">¥</span><input type="number" style="width:100%;padding-left:22px" value="{{ cn.other }}" onChange="{{ cn.onOther }}"></div>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--tx3);margin-top:10px;line-height:1.6;border-top:1px solid var(--line);padding-top:9px">{{ cn.dedNote }}</div>
+        </div>
+
+        <div style="font-size:15px;font-weight:700;margin:20px 0 10px">{{ t.cnMonT }}</div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0;align-items:center">
+          <div style="font-size:11px;color:var(--tx3);padding-bottom:6px">{{ t.cnColMon }}</div>
+          <div style="font-size:11px;color:var(--tx3);padding:0 0 6px 18px;text-align:right;white-space:nowrap">{{ t.cnColTax }}</div>
+          <div style="font-size:11px;color:var(--tx3);padding:0 0 6px 18px;text-align:right;white-space:nowrap">{{ t.cnColNet }}</div>
+          <sc-for list="{{ cn.months }}" as="r" hint-placeholder-count="12">
+            <div style="font-size:12.5px;color:var(--tx2);padding:6px 0;border-top:1px solid var(--line2);{{ r.st }}">{{ r.name }}</div>
+            <div style="font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;padding:6px 0 6px 18px;border-top:1px solid var(--line2);color:var(--red)">{{ r.fTax }}</div>
+            <div style="font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;padding:6px 0 6px 18px;border-top:1px solid var(--line2);color:var(--blue);min-width:120px">{{ r.fNet }}</div>
+          </sc-for>
+        </div>
+        </sc-if>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
         <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;flex:none">
           <div style="font-size:15px;font-weight:700;margin-bottom:12px">{{ t.locT }}</div>
           <div style="display:grid;gap:10px">
+            <div>
+              <div style="font-size:12px;color:var(--tx2);margin-bottom:5px">{{ t.ctrL }}</div>
+              <div style="display:flex;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:2px">
+                <button style="flex:1 1 0;padding:6px 8px;border-radius:6px;font-size:12px;font-weight:600;{{ ctrUsSt }}" onClick="{{ setUS }}">{{ t.ctrUS }}</button>
+                <button style="flex:1 1 0;padding:6px 8px;border-radius:6px;font-size:12px;font-weight:600;{{ ctrCnSt }}" onClick="{{ setCN }}">{{ t.ctrCN }}</button>
+              </div>
+            </div>
+            <sc-if value="{{ calcCN }}" hint-placeholder-val="{{ false }}">
+            <div>
+              <div style="font-size:12px;color:var(--tx2);margin-bottom:5px">{{ t.cnCity }}</div>
+              <select style="width:100%;max-height:none" value="{{ cn.city }}" onChange="{{ cn.onCity }}">
+                <sc-for list="{{ cn.cities }}" as="s" hint-placeholder-count="6">
+                  <option value="{{ s.id }}">{{ s.name }}</option>
+                </sc-for>
+              </select>
+            </div>
+            </sc-if>
+            <sc-if value="{{ calcUS }}" hint-placeholder-val="{{ true }}">
             <div>
               <div style="font-size:12px;color:var(--tx2);margin-bottom:5px">{{ t.stateL }}</div>
               <select style="width:100%;max-height:none" value="{{ stateId }}" onChange="{{ onState }}">
@@ -1397,29 +1578,43 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
                 </div>
               </div>
             </sc-if>
+            </sc-if>
           </div>
-          <div style="font-size:12px;color:var(--tx3);margin-top:10px;line-height:1.6">{{ statusShort }}</div>
+          <sc-if value="{{ calcUS }}" hint-placeholder-val="{{ true }}">
+            <div style="font-size:12px;color:var(--tx3);margin-top:10px;line-height:1.6">{{ statusShort }}</div>
+          </sc-if>
+          <sc-if value="{{ calcCN }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12px;color:var(--tx3);margin-top:10px;line-height:1.6">{{ cn.locNote }}</div>
+          </sc-if>
         </div>
 
         <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;flex:1 1 auto;display:flex;flex-direction:column">
           <div style="font-size:15px;font-weight:700;margin-bottom:14px">{{ t.realNet }}</div>
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:13px">
-            <div>
-              <div style="font-size:11px;color:var(--tx3)">{{ t.netMo }}</div>
-              <div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--blue)">{{ fNetCashMEst }}</div>
-              <div style="font-size:11px;color:var(--tx3);margin-top:3px;line-height:1.5">{{ t.netMoNote }}</div>
+          <div style="padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:13px">
+            <div style="font-size:11px;color:var(--tx3)">{{ t.worth }}</div>
+            <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+              <div style="font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;letter-spacing:-.01em">{{ fWorth }}</div>
+              <div style="font-size:11px;color:var(--tx3)">{{ worthNote }}</div>
             </div>
-            <div>
-              <div style="font-size:11px;color:var(--tx3)">{{ t.netYr }}</div>
-              <div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2">{{ fNetCash }}</div>
-              <div style="font-size:11px;color:var(--tx3);margin-top:3px;line-height:1.5">{{ netYrNote }}</div>
-            </div>
-            <div>
-              <div style="font-size:11px;color:var(--tx3)">{{ t.intoAcctT }}</div>
-              <div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--green)">{{ fIntoAcct }}</div>
-              <div style="font-size:11px;color:var(--tx3);margin-top:3px;line-height:1.5">{{ intoAcctNote }}</div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px;padding:12px 14px;background:var(--card2);border:1px solid var(--line);border-radius:11px">
+              <div style="min-width:0">
+                <div style="font-size:11px;color:var(--tx3)">{{ t.netMo }}</div>
+                <div style="font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blue)">{{ fNetCashMEst }}</div>
+                <div style="font-size:11px;color:var(--tx3);margin-top:3px;line-height:1.5">{{ netMoNote }}</div>
+              </div>
+              <div style="min-width:0">
+                <div style="font-size:11px;color:var(--tx3)">{{ t.netYr }}</div>
+                <div style="font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ fNetCash }}</div>
+                <div style="font-size:11px;color:var(--tx3);margin-top:3px;line-height:1.5">{{ netYrNote }}</div>
+              </div>
+              <div style="min-width:0">
+                <div style="font-size:11px;color:var(--tx3)">{{ t.intoAcctT }}</div>
+                <div style="font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--green)">{{ fIntoAcct }}</div>
+                <div style="font-size:11px;color:var(--tx3);margin-top:3px;line-height:1.5">{{ intoAcctNote }}</div>
+              </div>
             </div>
           </div>
+          <sc-if value="{{ calcUS }}" hint-placeholder-val="{{ true }}">
           <div style="display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,24%,104px) clamp(76px,24%,104px);gap:0 10px;align-items:center">
             <div style="font-size:11px;color:var(--tx3);padding-bottom:6px">{{ t.colItem }}</div>
             <div style="font-size:11px;color:var(--tx3);padding-bottom:6px;text-align:right">{{ t.colYear }}</div>
@@ -1474,6 +1669,97 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
             </sc-for>
           </div>
           <div style="font-size:11px;color:var(--tx3);margin-top:8px;line-height:1.6">{{ incomeNetNote }}</div>
+          </sc-if>
+          <sc-if value="{{ calcCN }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,24%,104px) clamp(76px,24%,104px);gap:0 10px;align-items:center">
+            <div style="font-size:11px;color:var(--tx3);padding-bottom:6px">{{ t.colItem }}</div>
+            <div style="font-size:11px;color:var(--tx3);padding-bottom:6px;text-align:right">{{ t.colYear }}</div>
+            <div style="font-size:11px;color:var(--tx3);padding-bottom:6px;text-align:right">{{ t.colMonthAvg }}</div>
+            <sc-for list="{{ cn.rows }}" as="r" hint-placeholder-count="8">
+              <div style="font-size:12.5px;color:var(--tx2);padding:7px 0;border-top:1px solid var(--line2);{{ r.st }}">{{ r.k }}</div>
+              <div style="font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding:7px 0;border-top:1px solid var(--line2);{{ r.vs }}">{{ r.y }}</div>
+              <div style="font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding:7px 0;border-top:1px solid var(--line2);{{ r.vs }}">{{ r.m }}</div>
+            </sc-for>
+            <div style="font-size:12.5px;font-weight:700;padding:8px 0 0;border-top:1px solid var(--line)">{{ cn.effL }}</div>
+            <div style="font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;padding:8px 0 0;border-top:1px solid var(--line)">{{ fEff }}</div>
+            <div style="font-size:12px;color:var(--tx3);text-align:right;padding:8px 0 0;border-top:1px solid var(--line)">{{ t.annualBasis }}</div>
+          </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+        <div style="font-size:15px;font-weight:700">{{ t.rgT }}</div>
+        <div style="color:var(--tx3);font-size:12px">{{ t.rgHint }}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px 32px;align-items:start">
+        <div>
+          <sc-for list="{{ rg.rows }}" as="r" hint-placeholder-count="0">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+              <span style="flex:none;width:8px;height:8px;border-radius:50%;{{ r.dot }}"></span>
+              <input style="flex:1;min-width:96px" value="{{ r.name }}" onChange="{{ r.onName }}" placeholder="{{ t.rgNamePh }}">
+              <div style="position:relative">
+                <span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:12px">{{ rg.sym }}</span>
+                <input type="number" style="width:118px;padding-left:22px" value="{{ r.amt }}" onChange="{{ r.onAmt }}">
+              </div>
+              <select value="{{ r.per }}" onChange="{{ r.onPer }}">
+                <option value="m">{{ t.rgPerM }}</option>
+                <option value="y">{{ t.rgPerY }}</option>
+              </select>
+              <select value="{{ r.kind }}" onChange="{{ r.onKind }}">
+                <option value="spend">{{ t.rgSpend }}</option>
+                <option value="invest">{{ t.rgInvest }}</option>
+              </select>
+              <button style="color:var(--tx3);font-size:16px;padding:2px 5px" style-hover="color:var(--red)" onClick="{{ r.onDel }}">×</button>
+            </div>
+          </sc-for>
+          <div style="display:flex;gap:8px;margin-top:2px">
+            <button style="flex:1 1 0;border:1px dashed var(--line);color:var(--tx2);border-radius:9px;padding:9px;font-size:13px;text-align:center;white-space:nowrap" style-hover="color:var(--tx);border-color:var(--lineH)" onClick="{{ rg.addSpend }}">{{ t.rgAddS }}</button>
+            <button style="flex:1 1 0;border:1px dashed var(--line);color:var(--tx2);border-radius:9px;padding:9px;font-size:13px;text-align:center;white-space:nowrap" style-hover="color:var(--tx);border-color:var(--lineH)" onClick="{{ rg.addInvest }}">{{ t.rgAddI }}</button>
+            <sc-if value="{{ rg.canPlan }}" hint-placeholder-val="{{ false }}">
+              <button style="flex:1 1 0;border:1px dashed var(--line);color:var(--tx2);border-radius:9px;padding:9px;font-size:13px;text-align:center;white-space:nowrap" style-hover="color:var(--tx);border-color:var(--lineH)" onClick="{{ rg.fromPlan }}">{{ t.rgPlan }}</button>
+            </sc-if>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--tx3);margin-bottom:6px">
+            <span>{{ t.netYr }}</span>
+            <span style="font-size:13px;font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums">{{ rg.fBase }}</span>
+          </div>
+          <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--inset);gap:2px">
+            <sc-for list="{{ rg.bar }}" as="b" hint-placeholder-count="3">
+              <div style="height:100%;{{ b.st }}"></div>
+            </sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:0 14px;align-items:center;margin-top:10px;font-variant-numeric:tabular-nums">
+            <div></div>
+            <div style="font-size:11px;color:var(--tx3);text-align:right;padding-bottom:4px">{{ t.colYear }}</div>
+            <div style="font-size:11px;color:var(--tx3);text-align:right;padding-bottom:4px">{{ t.colMonthAvg }}</div>
+            <div></div>
+            <sc-for list="{{ rg.res }}" as="r" hint-placeholder-count="3">
+              <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx2);padding:7px 0;border-top:1px solid var(--line2)"><span style="flex:none;width:8px;height:8px;border-radius:50%;{{ r.dot }}"></span>{{ r.k }}</div>
+              <div style="font-size:14.5px;font-weight:700;text-align:right;padding:7px 0;border-top:1px solid var(--line2);{{ r.vs }}">{{ r.v }}</div>
+              <div style="font-size:13px;text-align:right;color:var(--tx2);padding:7px 0;border-top:1px solid var(--line2)">{{ r.m }}</div>
+              <div style="font-size:12px;text-align:right;color:var(--tx3);padding:7px 0;border-top:1px solid var(--line2)">{{ r.p }}</div>
+            </sc-for>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)">
+            <div>
+              <div style="font-size:13px;font-weight:700">{{ t.rgGain }}</div>
+              <div style="font-size:11px;color:var(--tx3);margin-top:3px;line-height:1.5">{{ rg.gainNote }}</div>
+            </div>
+            <div style="font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;{{ rg.gainSt }}">{{ rg.fGain }}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;background:var(--card2);border:1px solid var(--line);border-radius:11px;font-size:12px;color:var(--tx2)">
+            <input type="number" style="width:60px" placeholder="0" value="{{ rg.yrs }}" onChange="{{ rg.onYrs }}">
+            <span>{{ t.rgYrs }}</span>
+            <input type="number" style="width:60px" placeholder="0" value="{{ rg.ret }}" onChange="{{ rg.onRet }}">
+            <span>{{ t.rgRet }}</span>
+            <sc-if value="{{ rg.hasEnd }}" hint-placeholder-val="{{ false }}">
+              <span style="margin-left:auto;display:flex;align-items:baseline;gap:8px;white-space:nowrap">{{ rg.endL }}<b style="font-size:16px;font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums">{{ rg.fEnd }}</b></span>
+            </sc-if>
+          </div>
         </div>
       </div>
     </div>
@@ -3701,8 +3987,54 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
         <div class="m-act"><button class="m-btn red" onClick="{{ m.s.espp.hide }}">{{ t.mHide }}</button></div>
       </sc-if>
 
+      <!-- 存档 -->
+      <sc-if value="{{ m.s.sc }}" hint-placeholder-val="{{ false }}">
+        <label class="m-f"><span class="l">{{ t.scName }}</span><input enterKeyHint="done" autoComplete="off" placeholder="{{ t.scNamePh }}" value="{{ scNameV }}" onChange="{{ onScName }}"></label>
+        <div class="m-act"><button class="{{ m.s.del.cls }}" onClick="{{ m.s.del.on }}">{{ m.s.del.label }}</button></div>
+      </sc-if>
+
+      <!-- 粗算里的一项 -->
+      <sc-if value="{{ m.s.rg }}" hint-placeholder-val="{{ false }}">
+        <label class="m-f big"><span class="l">{{ rg.sym }}</span><input type="number" inputMode="decimal" aria-label="{{ t.rgAmt }}" autoFocus="{{ m.s.fresh }}" value="{{ m.s.rg.amt }}" onChange="{{ m.s.rg.onAmt }}"></label>
+        <label class="m-f"><span class="l">{{ t.rgNameL }}</span><input enterKeyHint="done" autoComplete="off" placeholder="{{ t.rgNamePh }}" value="{{ m.s.rg.name }}" onChange="{{ m.s.rg.onName }}"></label>
+        <div class="m-seg" style="margin:12px 0 8px"><button class="{{ m.s.rg.p1 }}" onClick="{{ m.s.rg.setM }}">{{ t.rgPerM }}</button><button class="{{ m.s.rg.p2 }}" onClick="{{ m.s.rg.setY }}">{{ t.rgPerY }}</button></div>
+        <div class="m-seg" style="margin:8px 0"><button class="{{ m.s.rg.c1 }}" onClick="{{ m.s.rg.setSpend }}">{{ t.rgSpend }}</button><button class="{{ m.s.rg.c2 }}" onClick="{{ m.s.rg.setInvest }}">{{ t.rgInvest }}</button></div>
+        <div class="m-act"><button class="{{ m.s.del.cls }}" onClick="{{ m.s.del.on }}">{{ m.s.del.label }}</button></div>
+      </sc-if>
+
+      <!-- 中国 · 薪资 -->
+      <sc-if value="{{ m.s.cnpay }}" hint-placeholder-val="{{ false }}">
+        <label class="m-f"><span class="l">{{ t.cnWage }}</span><span class="u">¥</span><input type="number" inputMode="decimal" value="{{ cn.wage }}" onChange="{{ cn.onWage }}"></label>
+        <label class="m-f"><span class="l">{{ t.cnBonus }}</span><span class="u">¥</span><input type="number" inputMode="decimal" value="{{ cn.bonus }}" onChange="{{ cn.onBonus }}"></label>
+        <label class="m-f"><span class="l">{{ t.cnBonusTax }}</span><select value="{{ cn.bonusTax }}" onChange="{{ cn.onBonusTax }}"><option value="auto">{{ t.cnBtAuto }}</option><option value="sep">{{ t.cnBtSep }}</option><option value="in">{{ t.cnBtIn }}</option></select></label>
+        <sc-if value="{{ cn.hasBonus }}" hint-placeholder-val="{{ false }}"><div class="m-hint">{{ cn.bonusNote }}</div></sc-if>
+      </sc-if>
+
+      <!-- 中国 · 五险一金 -->
+      <sc-if value="{{ m.s.cnsi }}" hint-placeholder-val="{{ false }}">
+        <label class="m-f"><span class="l">{{ t.cnSiBase }}</span><span class="u">¥</span><input type="number" inputMode="decimal" placeholder="{{ cn.siPh }}" value="{{ cn.siBase }}" onChange="{{ cn.onSiBase }}"></label>
+        <label class="m-f"><span class="l">{{ t.cnHfBase }}</span><span class="u">¥</span><input type="number" inputMode="decimal" placeholder="{{ cn.hfPh }}" value="{{ cn.hfBase }}" onChange="{{ cn.onHfBase }}"></label>
+        <label class="m-f"><span class="l">{{ t.cnHfRate }}</span><input type="number" inputMode="decimal" placeholder="{{ cn.hfRatePh }}" value="{{ cn.hfRate }}" onChange="{{ cn.onHfRate }}"></label>
+        <div class="m-hint">{{ cn.siNote }}<br>{{ cn.hfNote }}</div>
+      </sc-if>
+
+      <!-- 中国 · 专项附加扣除 -->
+      <sc-if value="{{ m.s.cnded }}" hint-placeholder-val="{{ false }}">
+        <label class="m-f"><span class="l">{{ t.cnHouse }}</span><select value="{{ cn.house }}" onChange="{{ cn.onHouse }}"><option value="none">{{ t.cnHouseNo }}</option><option value="rent">{{ t.cnRent }}</option><option value="loan">{{ t.cnLoan }}</option></select></label>
+        <label class="m-f"><span class="l">{{ t.cnKids }}</span><input type="number" inputMode="decimal" placeholder="0" value="{{ cn.kids }}" onChange="{{ cn.onKids }}"></label>
+        <label class="m-f"><span class="l">{{ t.cnElder }}</span><span class="u">¥</span><input type="number" inputMode="decimal" placeholder="0" value="{{ cn.elder }}" onChange="{{ cn.onElder }}"></label>
+        <label class="m-f"><span class="l">{{ t.cnOther }}</span><span class="u">¥</span><input type="number" inputMode="decimal" placeholder="0" value="{{ cn.other }}" onChange="{{ cn.onOther }}"></label>
+        <div class="m-hint">{{ cn.dedNote }}</div>
+      </sc-if>
+
       <!-- 地区与身份 -->
       <sc-if value="{{ m.s.loc }}" hint-placeholder-val="{{ false }}">
+        <div class="m-seg" style="margin:6px 0"><button class="{{ ctrUsC }}" onClick="{{ setUS }}">{{ t.ctrUS }}</button><button class="{{ ctrCnC }}" onClick="{{ setCN }}">{{ t.ctrCN }}</button></div>
+        <sc-if value="{{ calcCN }}" hint-placeholder-val="{{ false }}">
+          <label class="m-f"><span class="l">{{ t.cnCity }}</span><select value="{{ cn.city }}" onChange="{{ cn.onCity }}"><sc-for list="{{ cn.cities }}" as="s" hint-placeholder-count="11"><option value="{{ s.id }}">{{ s.name }}</option></sc-for></select></label>
+          <div class="m-hint">{{ cn.locNote }}</div>
+        </sc-if>
+        <sc-if value="{{ calcUS }}" hint-placeholder-val="{{ true }}">
         <label class="m-f"><span class="l">{{ t.stateL }}</span><select value="{{ stateId }}" onChange="{{ onState }}"><sc-for list="{{ stateList }}" as="s" hint-placeholder-count="52"><option value="{{ s.id }}">{{ s.name }}</option></sc-for></select></label>
         <sc-if value="{{ stateCustom }}" hint-placeholder-val="{{ false }}">
           <label class="m-f"><span class="l">{{ t.cRateL }}</span><input type="number" inputMode="decimal" value="{{ customRate }}" onChange="{{ onCustomRate }}"></label>
@@ -3714,6 +4046,7 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
         <label class="m-f"><span class="l">{{ t.mTreaty }}</span><select value="{{ treatyId }}" onChange="{{ onTreaty }}"><sc-for list="{{ treatyList }}" as="s" hint-placeholder-count="5"><option value="{{ s.id }}">{{ s.label }}</option></sc-for></select></label>
         <sc-if value="{{ treatyCustom }}" hint-placeholder-val="{{ false }}"><label class="m-f"><span class="l">{{ t.treatyAmtL }}</span><input type="number" inputMode="decimal" value="{{ treatyAmt }}" onChange="{{ onTreatyAmt }}"></label></sc-if>
         <div class="m-hint">{{ statusShort }}</div>
+        </sc-if>
       </sc-if>
 
       <!-- 固定支出 -->
@@ -4069,9 +4402,9 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
       </div>
       <div style="display:grid;gap:18px;max-height:66vh;overflow:auto;margin-right:-6px;padding-right:6px">
 
-        <sc-if value="{{ isZh }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:22px"><div style="font-size:13px;color:var(--tx2);line-height:1.75">按到手做预算：先算清到手，再分配，再对账。数据存在哪里见下方「数据与同步」。</div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">四个页面</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">仪表盘</div><div style="color:var(--tx2)">余额，加 21 张图，勾选显示</div><div style="color:var(--tx);font-weight:600">收入与到手</div><div style="color:var(--tx2)">填实发工资；没发薪就按州、身份、报税方式、协定、401(k) 测算</div><div style="color:var(--tx);font-weight:600">支出规划</div><div style="color:var(--tx2)">固定支出、信封、项目、存钱目标、单笔入账。规划按月独立，切月自动延续上月</div><div style="color:var(--tx);font-weight:600">记账</div><div style="color:var(--tx2)">记一笔、导入 CSV、看额度用量、跨期实际与流水。点 ※ 标记非理性消费</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">几个概念</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">规划口径</div><div style="color:var(--tx2)">额度默认按测算到手算，不受发薪日早晚影响。想按本月实收算，点信封标题旁的「按测算」切换</div><div style="color:var(--tx);font-weight:600">固定支出</div><div style="color:var(--tx2)">在哪个月加，从那个月起每个月都有，不用每月再加。改金额、删除也从那个月起往后算，前面的月份不动；后面某个月单独改过的，留着那个月自己的。填了「期数」，到期自动停</div><div style="color:var(--tx);font-weight:600">信封</div><div style="color:var(--tx2)">每月可支配切出来的额度，按月重置。加、改、删和固定支出一样，从当月起往后都算。没分完的进「自由支配」，接住没归类的消费</div><div style="color:var(--tx);font-weight:600">项目</div><div style="color:var(--tx2)">跨月的集中花销，有起止日期和总预算。按累计计，不占信封额度</div><div style="color:var(--tx);font-weight:600">单笔入账</div><div style="color:var(--tx2)">Bonus、RSU 等，按叠加在薪资之上的边际税率单独计税。还没分配的部分在规划总览里单独一行「单笔池未规划」，不算进每月的自由支配</div><div style="color:var(--tx);font-weight:600">报税方式</div><div style="color:var(--tx2)">单身、已婚合报、已婚分报，联邦税、州税和高收入附加的 Medicare 都跟着换。「比单身少缴税」是同样的收入和按单身报比。合报时可以填配偶薪资，没有收入就留空；税按两人各自单身时该缴的比例分，只算自己那份。F-1、J-1 还算非居民时，配偶是公民或税务居民才能合报，合报后两人的全球收入都要报税；不能合报就选分报。税表是 2026 年的，州税不含各州自己的小额抵免</div><div style="color:var(--tx);font-weight:600">余额</div><div style="color:var(--tx2)">不连银行，由工具自己的数字推算。<br>流动 = 起始 + Σ（到手 − 记账）<br>只有记账影响余额；固定支出也要在记账里挂到对应项，规划额只做对照<br>账户 = 起始 + Σ（储蓄信封支出 + 进入账户）。401(k)、HSA、ESPP 等在「收入与到手 · 实收 · 进入账户」里记一笔就算进来；测算只是测算，不进余额。点仪表盘上的「账户」，直接跳到「账户构成」<br>投资本金 = 起始 + Σ（投资信封支出 − 取出）<br>市值手动记；记过之后新的投入、取出会自动加减到市值上。超过一个月没更新，「投资」按钮会变黄<br>取出在仪表盘「投资」里记，钱回到流动余额<br>只算到当前月份。和真实账户会有出入，看的是趋势</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">记账与收入</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">收入类型</div><div style="color:var(--tx2)">每笔实收的说明框右侧有个小 ▼，默认不分类。可选工资、奖金、报销、借款、副业；菜单顶部的输入框填名字点 ＋ 或回车，可以加自定义类别，之后每笔都能选，× 删除</div><div style="color:var(--tx);font-weight:600">借款</div><div style="color:var(--tx2)">类型选「借款」后，旁边出现小圆环：绿色是已抵扣的比例，黄色是待还。点开看每条抵扣来自哪个项目，以及待还金额</div><div style="color:var(--tx);font-weight:600">项目归入</div><div style="color:var(--tx2)">项目卡片上打开「区间内新消费默认归入」，记账栏的种类会切到这个项目，同一时间只有一个项目开着。只是预先选好，手动改别的信封以你的选择为准</div><div style="color:var(--tx);font-weight:600">可报销项目</div><div style="color:var(--tx2)">项目打开「可报销」后，卡片底部显示花费、已报、差额，并可用「+ 报销额」关联一笔报销款、「+ 抵扣」关联一笔借款，各填金额（抵扣还要填日期）</div><div style="color:var(--tx);font-weight:600">额度用量</div><div style="color:var(--tx2)">记账页顶部的本月实际支出、本月到手、本月结余，按全部流水计，不受筛选影响。「本月到手」旁可在实收和测算之间切换</div><div style="color:var(--tx);font-weight:600">跨期实际</div><div style="color:var(--tx2)">时间跨度可选本月、3 个月、6 个月、1 年，也可以自选起止月份；可看实际去向或逐月对比</div><div style="color:var(--tx);font-weight:600">对账</div><div style="color:var(--tx2)">余额卡片上的「对账」：日期默认是打开对账的当天，填核算后的真实流动余额（校正余额），点「记录对账」。校正额 = 校正余额 − 显示余额，记下后固定不变，从对账日期起生效：流动余额 = 账面 + 历次校正额。日期在对账当天及之前的记账都算进显示余额。删除一条对账，它的校正额也一起去掉</div><div style="color:var(--tx);font-weight:600">币种</div><div style="color:var(--tx2)">每笔实收、记账、进入账户，金额前面的 $ 点一下换成 ¥，再点换回来；对账、市值、取出、起始余额也一样。右上角的「$¥」（手机在 ⋯ 里）选怎么看：分币种、只看一种、按汇率合并成一种。汇率自己填，是 1 美元等于多少人民币，没填之前先照分币种显示。分币种时，图表一次只画一种，在「显示图表」旁边切换。信封、固定支出、项目预算和税都按美元算</div><div style="color:var(--tx);font-weight:600">换汇</div><div style="color:var(--tx2)">在「对账」左边。换出、换进各填一个数，中间的 ⇄ 换方向。只在两种余额之间搬，不算收入也不算支出。填了汇款手续费，「记账」里会多一笔「汇款手续费」，种类留着自己选；删掉这次换汇，这笔手续费也一起删</div><div style="color:var(--tx);font-weight:600">显示余额</div><div style="color:var(--tx2)">对账面板里的显示余额只算到所选日期为止；流动余额大数字还包含本月里日期在之后、已提前记下的到账和记账（比如月底的工资），所以两者可能不同，面板里会列出差了哪几笔</div></div></div>
-<div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">互动动画</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">会触发</div><div style="color:var(--tx2)">收入、投资、不理性消费、信封超标、支出超过时间进度、单笔大额、结余转负、零支出日；收入按类型（工资、奖金等）配不同的画面和文案</div><div style="color:var(--tx);font-weight:600">✦ 菜单</div><div style="color:var(--tx2)">顶栏 ✦ 里设置：显示方式（全屏 / 分级 / 轻提示）、语气（阴阳怪气 / 温柔 / 捧杀 / 冷酷 / 随机）、自定义文案、预览</div><div style="color:var(--tx);font-weight:600">情绪价值</div><div style="color:var(--tx2)">默认关闭。打开后每记一笔消费都会弹动画</div><div style="color:var(--tx);font-weight:600">自定义文案</div><div style="color:var(--tx2)">按事件和语气添加，可用 {amt}、{name} 等占位符。收入类型也能单独写</div><div style="color:var(--tx);font-weight:600">操作</div><div style="color:var(--tx2)">点动画中间保持显示（重新计 6 秒），点周围或按 Esc 关闭</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">筛选与报销</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">在哪</div><div style="color:var(--tx2)">「记账 · 跨期实际」卡片右上角的「筛选」。管这张卡片的支出、实收、结余和逐月对比；额度用量、信封、动画都不受影响</div><div style="color:var(--tx);font-weight:600">支出</div><div style="color:var(--tx2)">可以不计入投资、固定支出</div><div style="color:var(--tx);font-weight:600">项目</div><div style="color:var(--tx2)">勾「项目单列」后，项目的花费不进支出，关联到项目的报销款和借款抵扣不进到账，单独算一行 C = 报销 + 抵扣 − 花费，结余不变。<br>花费按记账日期、报销和抵扣按各自日期计入区间。<br>可以只对可报销项目（显示「项目差额」）、只对非报销项目（显示「项目花费」），或者全部。<br>可报销和全部模式下可再勾「未报销的项目暂不计入结余」：未结项、还没关联任何报销或抵扣的可报销项目，花费先不算</div><div style="color:var(--tx);font-weight:600">待还借款</div><div style="color:var(--tx2)">勾上后，借款只算已抵扣的部分，剩下待还的不计入。已抵扣的部分算在抵扣发生的那个月</div><div style="color:var(--tx);font-weight:600">其他类型</div><div style="color:var(--tx2)">工资、奖金、副业、自定义类型、未分类，勾上就整笔不计入</div><div style="color:var(--tx);font-weight:600">报销流程</div><div style="color:var(--tx2)">出差建一个项目，打开「可报销」，花费照常记在项目下。报销款记一笔类型为「报销」的收入；用备用金的，记一笔「借款」。然后在项目里用「+ 报销额」「+ 抵扣」关联，填金额和日期。借款旁的小圆环显示已抵扣和待还</div><div style="color:var(--tx);font-weight:600">例子</div><div style="color:var(--tx2)">借备用金 2000，出差花 1550，抵扣 1700。<br>不筛选：支出 1550，到账 2000，结余 +450。<br>勾待还借款：到账 1700，结余 +150。<br>再勾项目单列：支出、到账都不含这次出差，单列 C = +150，结余仍 +150</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">手机版</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">记一笔</div><div style="color:var(--tx2)">打开就在这一页。金额可以直接列算式；日期默认今天，点右上角改；常用的分类排在前面，「全部」里可以搜，支持拼音；记错了点「撤销」</div><div style="color:var(--tx);font-weight:600">改一笔</div><div style="color:var(--tx2)">「记账」里点任意一行。点额度用量里的分类，能看近 6 个月和当月每一笔</div><div style="color:var(--tx);font-weight:600">规划</div><div style="color:var(--tx2)">固定支出的「期数」留空就是长期支出；信封打开「单笔」表示一个月只付一次，后面的月份照样有</div><div style="color:var(--tx);font-weight:600">折叠</div><div style="color:var(--tx2)">「记账」里的「额度用量」和「明细」，点标题展开或收起，记住上次的样子</div><div style="color:var(--tx);font-weight:600">弹层</div><div style="color:var(--tx2)">往下拖或点「完成」关闭，改动自动保存</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">数据与同步</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">账本在哪</div><div style="color:var(--tx2)">在你自己 GitHub 的私有仓库里，只有你能看。手机和电脑读写同一份，断网时先存在本机，联网后自动补上；两边改了同一项，以后改的为准。外观、语言和当前月份各设备各记各的</div><div style="color:var(--tx);font-weight:600">密钥</div><div style="color:var(--tx2)">只能打开账本这一个仓库，每台设备粘一次。丢了手机就去 GitHub 删掉它，再生成一个新的：Repository access 选 Only select repositories，再选 truenet-data，其余不用动。然后在「同步与备份」里点「更换密钥」</div><div style="color:var(--tx);font-weight:600">自动备份</div><div style="color:var(--tx2)">每周自动存一份完整数据，新的盖掉旧的，没有改动就不重复存。清空、导入、恢复之前也会存一份，同样只留最近的一份。点右上角的云朵（手机在 ⋯ 里）打开「同步与备份」，点「恢复」就整个回到那时的样子</div><div style="color:var(--tx);font-weight:600">改名</div><div style="color:var(--tx2)">在电脑上点左上角的名字就能改</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">税务口径</div><div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">联邦</div><div style="color:var(--tx3)">2026 税档（单身，OBBBA 后）· 标准扣除 $16,100 · SS 基数 $184,500</div><div style="color:var(--tx);font-weight:600">州</div><div style="color:var(--tx3)">50 州 + D.C.，累进州按主要档位简化。除 NYC 与 MD 县税外，未含市/县税与 SDI/PFL</div><div style="color:var(--tx);font-weight:600">上限</div><div style="color:var(--tx3)">401(k) $24,500 · HSA $4,400 · FSA $3,400（2026 估）</div><div style="color:var(--tx);font-weight:600">FICA</div><div style="color:var(--tx3)">HSA、FSA 走 Section 125 免 FICA；401(k) 减应税工资但仍缴 FICA；Roth 不减税。PA 单独处理</div><div style="color:var(--tx);font-weight:600">未建模</div><div style="color:var(--tx3)">ESPP 卖出的收益。match 与 ESPP 折扣算进入账户，不计应税工资</div><div style="color:var(--tx);font-weight:600">身份</div><div style="color:var(--tx3)">F-1 / J-1 ≤5 个日历年按非居民：免 FICA，一般无标准扣除。Treaty 需随报税申报（Form 8833）</div></div></div><div style="border-top:1px solid var(--line);padding-top:13px;font-size:11.5px;color:var(--tx3);line-height:1.7">一次性收入公司代扣的 22% 只是预扣，年度汇算按本页税档。本工具仅作规划参考，不构成税务建议。</div></div></sc-if><sc-if value="{{ isEn }}" hint-placeholder-val="{{ false }}"><div style="display:grid;gap:22px"><div style="font-size:13px;color:var(--tx2);line-height:1.75">Budget from what actually lands: work out take-home, allocate it, then reconcile. Where your data is kept is under “Data &amp; sync” below.</div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Four pages</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Dashboard</div><div style="color:var(--tx2)">Your balance, plus 21 charts you can toggle</div><div style="color:var(--tx);font-weight:600">Income</div><div style="color:var(--tx2)">Enter real paychecks; before payday, estimate from state, status, filing status, treaty and 401(k)</div><div style="color:var(--tx);font-weight:600">Planning</div><div style="color:var(--tx2)">Fixed costs, envelopes, projects, savings goals, one-time income. Plans are per-month and a new month inherits the last</div><div style="color:var(--tx);font-weight:600">Ledger</div><div style="color:var(--tx2)">Add entries, import a CSV, watch usage, cross-period totals and the month’s flow. Click ※ to flag impulse spending</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Concepts</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Planning basis</div><div style="color:var(--tx2)">Limits follow the estimated take-home, so payday timing does not move them. Switch to actual pay from the pill beside the envelope heading</div><div style="color:var(--tx);font-weight:600">Fixed costs</div><div style="color:var(--tx2)">Add one and it is there every month from then on. Changing or deleting it also applies from that month on: earlier months stay as they were, and a later month you edited by hand keeps its own value. With a number of payments, it stops by itself</div><div style="color:var(--tx);font-weight:600">Envelopes</div><div style="color:var(--tx2)">Slices of monthly disposable income, reset each month. Like fixed costs, adding, changing or deleting one applies from that month on. What you leave unallocated absorbs uncategorised spending</div><div style="color:var(--tx);font-weight:600">Projects</div><div style="color:var(--tx2)">Concentrated spending across months, with dates and a budget. Counted cumulatively, outside envelope limits</div><div style="color:var(--tx);font-weight:600">One-time</div><div style="color:var(--tx2)">Bonus, RSU and the like, taxed at the marginal rate stacked on salary. What you have not allocated yet has its own line in the plan overview, “One-off pool unplanned”, and is not mixed into each month’s unallocated money</div><div style="color:var(--tx);font-weight:600">Filing status</div><div style="color:var(--tx2)">Single, married filing jointly or married filing separately; federal tax, state tax and the extra Medicare on high pay all follow it. “Less tax than single” compares the same income filed as single. For a joint return, enter your spouse’s salary or leave it empty if there is none; the tax is split by what each of you would owe as single, and only your share is shown. While you are a non-resident on F-1 or J-1, you can file jointly only if your spouse is a US citizen or tax resident, and both of you are then taxed on worldwide income; otherwise file separately. Tables are for 2026; small state credits are not included</div><div style="color:var(--tx);font-weight:600">Balance</div><div style="color:var(--tx2)">No bank connection — computed from this tool’s own numbers.<br>Liquid = opening + Σ(income − entries − fixed costs)<br>Accounts = opening + Σ(saving envelopes + into accounts). 401(k), HSA, ESPP and the like count once logged under Into accounts on the income page; estimates never do. Click Accounts on the dashboard to jump to its breakdown<br>Invested principal = opening + Σ(investment envelopes − withdrawals)<br>Market value is entered by hand; later deposits and withdrawals adjust it automatically. The Investments button turns amber after a month without an update<br>Record withdrawals under Investments on the dashboard; the money returns to liquid balance<br>Counted through the current month. It will drift from your real accounts; read the trend</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Ledger &amp; income</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Income type</div><div style="color:var(--tx2)">A small ▼ inside each pay note; untyped by default. Pick Salary, Bonus, Reimburse, Loan or Side gig; type a name at the top and press + or Enter to add your own type, × to delete</div><div style="color:var(--tx);font-weight:600">Loans</div><div style="color:var(--tx2)">A Loan shows a small ring: green is the offset share, amber is still due. Click it to see each offset by project and the amount due</div><div style="color:var(--tx);font-weight:600">Auto-assign</div><div style="color:var(--tx2)">Turn on auto-assign on a project and the entry bar switches to it; only one project at a time. It only presets the choice: picking another envelope wins</div><div style="color:var(--tx);font-weight:600">Reimbursable</div><div style="color:var(--tx2)">With "Reimbursable" on, the project shows spent, back and net, and lets you link a reimbursement ("+ Reimbursement") or a loan ("+ Offset") with an amount (offsets also take a date)</div><div style="color:var(--tx);font-weight:600">Usage</div><div style="color:var(--tx2)">Spent, income and net at the top of Ledger use every record and ignore filters. Toggle income between actual and estimate</div><div style="color:var(--tx);font-weight:600">Cross-period</div><div style="color:var(--tx2)">Spans: this month, 3 mo, 6 mo, 1 yr, or a custom range; view by category or month by month</div><div style="color:var(--tx);font-weight:600">Reconcile</div><div style="color:var(--tx2)">On the balance card: the date defaults to the day you open it; enter the true liquid balance you counted and save. Correction = true balance − shown balance; it is fixed once saved and applies from that date on: liquid balance = book + all corrections. Entries dated on or before that day count toward the shown balance. Deleting a reconciliation removes its correction</div><div style="color:var(--tx);font-weight:600">Currency</div><div style="color:var(--tx2)">Click the $ in front of an amount to make that record ¥, and again to change it back: paychecks, ledger entries and into-accounts, and also reconciling, valuations, withdrawals and starting balances. The $¥ button at the top right (under ⋯ on a phone) sets the view: separate, one currency only, or everything converted into one. You enter the rate yourself, as yuan per US dollar; until you do, the view stays separate. In the separate view the charts draw one currency at a time; switch it beside Charts. Envelopes, fixed costs, project budgets and tax are in US dollars</div><div style="color:var(--tx);font-weight:600">Exchange</div><div style="color:var(--tx2)">Left of Reconcile. Enter what went out and what came in; ⇄ swaps the direction. It only moves money between the two balances, so it is neither income nor spending. A transfer fee is added to the ledger as “Transfer fee” with no category, for you to pick; deleting the exchange deletes that fee too</div><div style="color:var(--tx);font-weight:600">Shown balance</div><div style="color:var(--tx2)">In the panel it stops at the chosen date; the big liquid number also includes this month's entries and pay already logged for later dates (e.g. an end-of-month paycheck), so the two can differ — the panel lists what makes up the gap</div></div></div>
-<div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Animations</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Triggers</div><div style="color:var(--tx2)">Income, investing, impulse spend, envelope over, ahead of pace, large expense, net negative, no-spend day; income types get their own visuals and lines</div><div style="color:var(--tx);font-weight:600">✦ menu</div><div style="color:var(--tx2)">Display (full / tiered / toast), tone (four tones or random), custom lines, preview</div><div style="color:var(--tx);font-weight:600">Every expense</div><div style="color:var(--tx2)">Off by default. When on, every expense plays an animation</div><div style="color:var(--tx);font-weight:600">Custom lines</div><div style="color:var(--tx2)">Per event and tone, with placeholders like {amt} and {name}; income types included</div><div style="color:var(--tx);font-weight:600">Controls</div><div style="color:var(--tx2)">Click the center to keep it (restarts 6 s); click outside or Esc to close</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Filters &amp; reimbursement</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Where</div><div style="color:var(--tx2)">"Filter" at the top right of Ledger · Cross-period. Applies to that card’s spending, pay, net and month view; envelopes, usage and animations are unaffected</div><div style="color:var(--tx);font-weight:600">Spending</div><div style="color:var(--tx2)">Exclude investing or fixed costs</div><div style="color:var(--tx);font-weight:600">Projects</div><div style="color:var(--tx2)">"Show projects separately": project spending leaves spending, linked reimbursements and loan offsets leave pay, and a separate line C = reimbursed + offset − spent keeps net unchanged.<br>Spending counts by entry date; reimbursements and offsets by their own dates.<br>Applies to reimbursable (shown as project net), non-reimbursable (shown as project spend), or all projects.<br>With reimbursable or all, "Skip not-yet-reimbursed projects" leaves out open reimbursable projects with nothing linked yet</div><div style="color:var(--tx);font-weight:600">Loans due</div><div style="color:var(--tx2)">When checked, a loan counts only its offset part; what is still owed is left out. Offsets count in the month they happen</div><div style="color:var(--tx);font-weight:600">Other types</div><div style="color:var(--tx2)">Salary, bonus, side gig, custom types, untyped: checked means the whole record is left out</div><div style="color:var(--tx);font-weight:600">Workflow</div><div style="color:var(--tx2)">Make a project for the trip and turn on "Reimbursable"; log spending under it. Record the reimbursement as income of type Reimburse, or the advance as a Loan. In the project, use "+ Reimbursement" / "+ Offset" to link them with amount and date. The ring next to a loan shows offset vs due</div><div style="color:var(--tx);font-weight:600">Example</div><div style="color:var(--tx2)">Advance 2000, trip spend 1550, offset 1700.<br>No filter: spend 1550, pay 2000, net +450.<br>Loans due: pay 1700, net +150.<br>Plus projects separately: the trip leaves both sides, C = +150, net still +150</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Phone layout</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Add</div><div style="color:var(--tx2)">The app opens here. Type a sum straight into the amount; the date is today unless you change it at the top right; your most used categories come first and All can be searched; tap Undo if you slip</div><div style="color:var(--tx);font-weight:600">Edit</div><div style="color:var(--tx2)">Tap any row in Ledger. Tap a category under Budget use for its last six months and every entry</div><div style="color:var(--tx);font-weight:600">Planning</div><div style="color:var(--tx2)">Leave Payments blank for an ongoing fixed cost; switch on One-time for an envelope you pay in one go; later months still have it</div><div style="color:var(--tx);font-weight:600">Folding</div><div style="color:var(--tx2)">In Ledger, tap “Budget use” or “Entries” to open or close it. It stays the way you left it</div><div style="color:var(--tx);font-weight:600">Sheets</div><div style="color:var(--tx2)">Drag down or tap Done to close; changes save by themselves</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Data &amp; sync</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Your ledger</div><div style="color:var(--tx2)">Lives in a private repository in your own GitHub account that only you can see. Your phone and computer read and write the same copy. Offline changes are kept on the device and sent when you are back online; if both sides change the same item, the later change wins. Appearance, language and the open month stay per device</div><div style="color:var(--tx);font-weight:600">Key</div><div style="color:var(--tx2)">Opens that one repository and nothing else; paste it once per device. If you lose a device, delete the key on GitHub and make a new one: under Repository access choose Only select repositories, then truenet-data, and leave the rest. Then tap Change key under Sync &amp; backup</div><div style="color:var(--tx);font-weight:600">Backup</div><div style="color:var(--tx2)">A full copy is saved every week, replacing the last one, and skipped if nothing changed. One is also saved before a reset, an import or a restore, and only the latest of those is kept. Open Sync &amp; backup from the cloud icon at the top right (under ⋯ on a phone) and tap Restore to go back to exactly how things were</div><div style="color:var(--tx);font-weight:600">Rename</div><div style="color:var(--tx2)">On a computer, click the name at the top left to change it</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Tax basis</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Federal</div><div style="color:var(--tx3)">2026 brackets (single, post-OBBBA) · standard deduction $16,100 · SS wage base $184,500</div><div style="color:var(--tx);font-weight:600">State</div><div style="color:var(--tx3)">All 50 + D.C.; progressive states simplified to main brackets. City and county taxes and SDI/PFL excluded, apart from NYC and the MD county tax</div><div style="color:var(--tx);font-weight:600">Limits</div><div style="color:var(--tx3)">401(k) $24,500 · HSA $4,400 · FSA $3,400 (2026 estimates)</div><div style="color:var(--tx);font-weight:600">FICA</div><div style="color:var(--tx3)">HSA and FSA run through Section 125 and avoid it; 401(k) cuts taxable wages but still pays it; Roth cuts nothing. PA handled separately</div><div style="color:var(--tx);font-weight:600">Not modelled</div><div style="color:var(--tx3)">Gains at ESPP sale. Employer match and the ESPP discount count as into-accounts, not taxable wages</div><div style="color:var(--tx);font-weight:600">Status</div><div style="color:var(--tx3)">F-1 / J-1 within five calendar years are non-resident: no FICA, generally no standard deduction. Treaty benefits must be claimed on your return (Form 8833)</div></div></div><div style="border-top:1px solid var(--line);padding-top:13px;font-size:11.5px;color:var(--tx3);line-height:1.7">The 22% withheld on one-time income is only withholding; the annual return settles at the brackets here. This tool is for planning only and is not tax advice.</div></div></sc-if>
+        <sc-if value="{{ isZh }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:22px"><div style="font-size:13px;color:var(--tx2);line-height:1.75">按到手做预算：先算清到手，再分配，再对账。数据存在哪里见下方「数据与同步」。</div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">四个页面</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">仪表盘</div><div style="color:var(--tx2)">余额，加 21 张图，勾选显示</div><div style="color:var(--tx);font-weight:600">收入与到手</div><div style="color:var(--tx2)">填实发工资；没发薪就按州、身份、报税方式、协定、401(k) 测算</div><div style="color:var(--tx);font-weight:600">支出规划</div><div style="color:var(--tx2)">固定支出、信封、项目、存钱目标、单笔入账。规划按月独立，切月自动延续上月</div><div style="color:var(--tx);font-weight:600">记账</div><div style="color:var(--tx2)">记一笔、导入 CSV、看额度用量、跨期实际与流水。点 ※ 标记非理性消费</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">几个概念</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">规划口径</div><div style="color:var(--tx2)">额度默认按测算到手算，不受发薪日早晚影响。想按本月实收算，点信封标题旁的「按测算」切换</div><div style="color:var(--tx);font-weight:600">固定支出</div><div style="color:var(--tx2)">在哪个月加，从那个月起每个月都有，不用每月再加。改金额、删除也从那个月起往后算，前面的月份不动；后面某个月单独改过的，留着那个月自己的。填了「期数」，到期自动停</div><div style="color:var(--tx);font-weight:600">信封</div><div style="color:var(--tx2)">每月可支配切出来的额度，按月重置。加、改、删和固定支出一样，从当月起往后都算。没分完的进「自由支配」，接住没归类的消费</div><div style="color:var(--tx);font-weight:600">项目</div><div style="color:var(--tx2)">跨月的集中花销，有起止日期和总预算。按累计计，不占信封额度</div><div style="color:var(--tx);font-weight:600">单笔入账</div><div style="color:var(--tx2)">Bonus、RSU 等，按叠加在薪资之上的边际税率单独计税。还没分配的部分在规划总览里单独一行「单笔池未规划」，不算进每月的自由支配</div><div style="color:var(--tx);font-weight:600">报税方式</div><div style="color:var(--tx2)">单身、已婚合报、已婚分报，联邦税、州税和高收入附加的 Medicare 都跟着换。「比单身少缴税」是同样的收入和按单身报比。合报时可以填配偶薪资，没有收入就留空；税按两人各自单身时该缴的比例分，只算自己那份。F-1、J-1 还算非居民时，配偶是公民或税务居民才能合报，合报后两人的全球收入都要报税；不能合报就选分报。税表是 2026 年的，州税不含各州自己的小额抵免</div><div style="color:var(--tx);font-weight:600">存档</div><div style="color:var(--tx2)">到手测算可以另存几份，各填各的收入、地区和扣除，放在一起比。「当前」是规划在用的那一份；点哪一份就看哪一份、改哪一份，改存档不会动「当前」和规划。存档跟着云同步走，备份里也有</div><div style="color:var(--tx);font-weight:600">资产净值</div><div style="color:var(--tx2)">一年下来多出的身家：全年到手现金 + 进入账户（401(k)、雇主 match、HSA、ESPP；中国是公积金的个人和单位两份）。这时还没扣掉要花的钱，花多少在「粗算」里填</div><div style="color:var(--tx);font-weight:600">粗算</div><div style="color:var(--tx2)">在测算页上粗略算一年：填几项支出和投资，按月或按年都行。剩下现金 = 全年到手现金 − 花掉 − 投资；一年后多出 = 剩下现金 + 投资 + 进入账户。填了年数和投资年化就再往后推：投资每年年底投一次、按年化复利，现金和进入账户不算收益，收入和开销按不变算。「从规划带入」把当月的固定支出、支出信封、投资信封各合成一项。每份存档各有各的粗算；要按月细排，用「支出规划」</div><div style="color:var(--tx);font-weight:600">中国测算</div><div style="color:var(--tx2)">在「地区与身份」里选中国，按中国居民的工资薪金算，金额都是人民币。五险一金按所在城市的缴费基数扣，基数不填就按月薪、套上下限；个税按累计预扣，所以年初到手多、年底到手少。年终奖可以单独计税或并入综合所得，默认选税少的。「当前」只按美国算，在「当前」上选中国会另存成一份存档；中国测算只是测算，不进规划</div><div style="color:var(--tx);font-weight:600">余额</div><div style="color:var(--tx2)">不连银行，由工具自己的数字推算。<br>流动 = 起始 + Σ（到手 − 记账）<br>只有记账影响余额；固定支出也要在记账里挂到对应项，规划额只做对照<br>账户 = 起始 + Σ（储蓄信封支出 + 进入账户）。401(k)、HSA、ESPP 等在「收入与到手 · 实收 · 进入账户」里记一笔就算进来；测算只是测算，不进余额。点仪表盘上的「账户」，直接跳到「账户构成」<br>投资本金 = 起始 + Σ（投资信封支出 − 取出）<br>市值手动记；记过之后新的投入、取出会自动加减到市值上。超过一个月没更新，「投资」按钮会变黄<br>取出在仪表盘「投资」里记，钱回到流动余额<br>只算到当前月份。和真实账户会有出入，看的是趋势</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">记账与收入</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">收入类型</div><div style="color:var(--tx2)">每笔实收的说明框右侧有个小 ▼，默认不分类。可选工资、奖金、报销、借款、副业；菜单顶部的输入框填名字点 ＋ 或回车，可以加自定义类别，之后每笔都能选，× 删除</div><div style="color:var(--tx);font-weight:600">借款</div><div style="color:var(--tx2)">类型选「借款」后，旁边出现小圆环：绿色是已抵扣的比例，黄色是待还。点开看每条抵扣来自哪个项目，以及待还金额</div><div style="color:var(--tx);font-weight:600">项目归入</div><div style="color:var(--tx2)">项目卡片上打开「区间内新消费默认归入」，记账栏的种类会切到这个项目，同一时间只有一个项目开着。只是预先选好，手动改别的信封以你的选择为准</div><div style="color:var(--tx);font-weight:600">可报销项目</div><div style="color:var(--tx2)">项目打开「可报销」后，卡片底部显示花费、已报、差额，并可用「+ 报销额」关联一笔报销款、「+ 抵扣」关联一笔借款，各填金额（抵扣还要填日期）</div><div style="color:var(--tx);font-weight:600">额度用量</div><div style="color:var(--tx2)">记账页顶部的本月实际支出、本月到手、本月结余，按全部流水计，不受筛选影响。「本月到手」旁可在实收和测算之间切换</div><div style="color:var(--tx);font-weight:600">跨期实际</div><div style="color:var(--tx2)">时间跨度可选本月、3 个月、6 个月、1 年，也可以自选起止月份；可看实际去向或逐月对比</div><div style="color:var(--tx);font-weight:600">对账</div><div style="color:var(--tx2)">余额卡片上的「对账」：日期默认是打开对账的当天，填核算后的真实流动余额（校正余额），点「记录对账」。校正额 = 校正余额 − 显示余额，记下后固定不变，从对账日期起生效：流动余额 = 账面 + 历次校正额。日期在对账当天及之前的记账都算进显示余额。删除一条对账，它的校正额也一起去掉</div><div style="color:var(--tx);font-weight:600">币种</div><div style="color:var(--tx2)">每笔实收、记账、进入账户，金额前面的 $ 点一下换成 ¥，再点换回来；对账、市值、取出、起始余额也一样。右上角的「$¥」（手机在 ⋯ 里）选怎么看：分币种、只看一种、按汇率合并成一种。汇率自己填，是 1 美元等于多少人民币，没填之前先照分币种显示。分币种时，图表一次只画一种，在「显示图表」旁边切换。信封、固定支出、项目预算和税都按美元算</div><div style="color:var(--tx);font-weight:600">换汇</div><div style="color:var(--tx2)">在「对账」左边。换出、换进各填一个数，中间的 ⇄ 换方向。只在两种余额之间搬，不算收入也不算支出。填了汇款手续费，「记账」里会多一笔「汇款手续费」，种类留着自己选；删掉这次换汇，这笔手续费也一起删</div><div style="color:var(--tx);font-weight:600">显示余额</div><div style="color:var(--tx2)">对账面板里的显示余额只算到所选日期为止；流动余额大数字还包含本月里日期在之后、已提前记下的到账和记账（比如月底的工资），所以两者可能不同，面板里会列出差了哪几笔</div></div></div>
+<div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">互动动画</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">会触发</div><div style="color:var(--tx2)">收入、投资、不理性消费、信封超标、支出超过时间进度、单笔大额、结余转负、零支出日；收入按类型（工资、奖金等）配不同的画面和文案</div><div style="color:var(--tx);font-weight:600">✦ 菜单</div><div style="color:var(--tx2)">顶栏 ✦ 里设置：显示方式（全屏 / 分级 / 轻提示）、语气（阴阳怪气 / 温柔 / 捧杀 / 冷酷 / 随机）、自定义文案、预览</div><div style="color:var(--tx);font-weight:600">情绪价值</div><div style="color:var(--tx2)">默认关闭。打开后每记一笔消费都会弹动画</div><div style="color:var(--tx);font-weight:600">自定义文案</div><div style="color:var(--tx2)">按事件和语气添加，可用 {amt}、{name} 等占位符。收入类型也能单独写</div><div style="color:var(--tx);font-weight:600">操作</div><div style="color:var(--tx2)">点动画中间保持显示（重新计 6 秒），点周围或按 Esc 关闭</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">筛选与报销</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">在哪</div><div style="color:var(--tx2)">「记账 · 跨期实际」卡片右上角的「筛选」。管这张卡片的支出、实收、结余和逐月对比；额度用量、信封、动画都不受影响</div><div style="color:var(--tx);font-weight:600">支出</div><div style="color:var(--tx2)">可以不计入投资、固定支出</div><div style="color:var(--tx);font-weight:600">项目</div><div style="color:var(--tx2)">勾「项目单列」后，项目的花费不进支出，关联到项目的报销款和借款抵扣不进到账，单独算一行 C = 报销 + 抵扣 − 花费，结余不变。<br>花费按记账日期、报销和抵扣按各自日期计入区间。<br>可以只对可报销项目（显示「项目差额」）、只对非报销项目（显示「项目花费」），或者全部。<br>可报销和全部模式下可再勾「未报销的项目暂不计入结余」：未结项、还没关联任何报销或抵扣的可报销项目，花费先不算</div><div style="color:var(--tx);font-weight:600">待还借款</div><div style="color:var(--tx2)">勾上后，借款只算已抵扣的部分，剩下待还的不计入。已抵扣的部分算在抵扣发生的那个月</div><div style="color:var(--tx);font-weight:600">其他类型</div><div style="color:var(--tx2)">工资、奖金、副业、自定义类型、未分类，勾上就整笔不计入</div><div style="color:var(--tx);font-weight:600">报销流程</div><div style="color:var(--tx2)">出差建一个项目，打开「可报销」，花费照常记在项目下。报销款记一笔类型为「报销」的收入；用备用金的，记一笔「借款」。然后在项目里用「+ 报销额」「+ 抵扣」关联，填金额和日期。借款旁的小圆环显示已抵扣和待还</div><div style="color:var(--tx);font-weight:600">例子</div><div style="color:var(--tx2)">借备用金 2000，出差花 1550，抵扣 1700。<br>不筛选：支出 1550，到账 2000，结余 +450。<br>勾待还借款：到账 1700，结余 +150。<br>再勾项目单列：支出、到账都不含这次出差，单列 C = +150，结余仍 +150</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">手机版</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">记一笔</div><div style="color:var(--tx2)">打开就在这一页。金额可以直接列算式；日期默认今天，点右上角改；常用的分类排在前面，「全部」里可以搜，支持拼音；记错了点「撤销」</div><div style="color:var(--tx);font-weight:600">改一笔</div><div style="color:var(--tx2)">「记账」里点任意一行。点额度用量里的分类，能看近 6 个月和当月每一笔</div><div style="color:var(--tx);font-weight:600">规划</div><div style="color:var(--tx2)">固定支出的「期数」留空就是长期支出；信封打开「单笔」表示一个月只付一次，后面的月份照样有</div><div style="color:var(--tx);font-weight:600">折叠</div><div style="color:var(--tx2)">「记账」里的「额度用量」和「明细」，点标题展开或收起，记住上次的样子</div><div style="color:var(--tx);font-weight:600">弹层</div><div style="color:var(--tx2)">往下拖或点「完成」关闭，改动自动保存</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">数据与同步</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">账本在哪</div><div style="color:var(--tx2)">在你自己 GitHub 的私有仓库里，只有你能看。手机和电脑读写同一份，断网时先存在本机，联网后自动补上；两边改了同一项，以后改的为准。外观、语言和当前月份各设备各记各的</div><div style="color:var(--tx);font-weight:600">密钥</div><div style="color:var(--tx2)">只能打开账本这一个仓库，每台设备粘一次。丢了手机就去 GitHub 删掉它，再生成一个新的：Repository access 选 Only select repositories，再选 truenet-data，其余不用动。然后在「同步与备份」里点「更换密钥」</div><div style="color:var(--tx);font-weight:600">自动备份</div><div style="color:var(--tx2)">每周自动存一份完整数据，新的盖掉旧的，没有改动就不重复存。清空、导入、恢复之前也会存一份，同样只留最近的一份。点右上角的云朵（手机在 ⋯ 里）打开「同步与备份」，点「恢复」就整个回到那时的样子</div><div style="color:var(--tx);font-weight:600">改名</div><div style="color:var(--tx2)">在电脑上点左上角的名字就能改</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">税务口径</div><div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">联邦</div><div style="color:var(--tx3)">2026 税档（单身，OBBBA 后）· 标准扣除 $16,100 · SS 基数 $184,500</div><div style="color:var(--tx);font-weight:600">州</div><div style="color:var(--tx3)">50 州 + D.C.，累进州按主要档位简化。除 NYC 与 MD 县税外，未含市/县税与 SDI/PFL</div><div style="color:var(--tx);font-weight:600">上限</div><div style="color:var(--tx3)">401(k) $24,500 · HSA $4,400 · FSA $3,400（2026 估）</div><div style="color:var(--tx);font-weight:600">FICA</div><div style="color:var(--tx3)">HSA、FSA 走 Section 125 免 FICA；401(k) 减应税工资但仍缴 FICA；Roth 不减税。PA 单独处理</div><div style="color:var(--tx);font-weight:600">未建模</div><div style="color:var(--tx3)">ESPP 卖出的收益。match 与 ESPP 折扣算进入账户，不计应税工资</div><div style="color:var(--tx);font-weight:600">身份</div><div style="color:var(--tx3)">F-1 / J-1 ≤5 个日历年按非居民：免 FICA，一般无标准扣除。Treaty 需随报税申报（Form 8833）</div><div style="color:var(--tx);font-weight:600">中国</div><div style="color:var(--tx3)">2026 年度缴费基数：北京、上海、深圳、广州、杭州、南京、苏州、成都、武汉、西安；其他城市的基数照填的算。个人缴养老 8%、医疗 2%、失业 0.2%–0.5%，公积金单位同额。个税用综合所得年度税率表，每月减除 5,000 元；专项附加扣除：子女每人每月 2,000、赡养老人最多 3,000、租房 800–1,500、房贷利息 1,000，其余填「其他扣除」。年终奖单独计税执行到 2027 年底。每一项四舍五入到分，各地取整的规矩不一样，和工资条会差几块钱</div></div></div><div style="border-top:1px solid var(--line);padding-top:13px;font-size:11.5px;color:var(--tx3);line-height:1.7">一次性收入公司代扣的 22% 只是预扣，年度汇算按本页税档。本工具仅作规划参考，不构成税务建议。</div></div></sc-if><sc-if value="{{ isEn }}" hint-placeholder-val="{{ false }}"><div style="display:grid;gap:22px"><div style="font-size:13px;color:var(--tx2);line-height:1.75">Budget from what actually lands: work out take-home, allocate it, then reconcile. Where your data is kept is under “Data &amp; sync” below.</div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Four pages</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Dashboard</div><div style="color:var(--tx2)">Your balance, plus 21 charts you can toggle</div><div style="color:var(--tx);font-weight:600">Income</div><div style="color:var(--tx2)">Enter real paychecks; before payday, estimate from state, status, filing status, treaty and 401(k)</div><div style="color:var(--tx);font-weight:600">Planning</div><div style="color:var(--tx2)">Fixed costs, envelopes, projects, savings goals, one-time income. Plans are per-month and a new month inherits the last</div><div style="color:var(--tx);font-weight:600">Ledger</div><div style="color:var(--tx2)">Add entries, import a CSV, watch usage, cross-period totals and the month’s flow. Click ※ to flag impulse spending</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Concepts</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Planning basis</div><div style="color:var(--tx2)">Limits follow the estimated take-home, so payday timing does not move them. Switch to actual pay from the pill beside the envelope heading</div><div style="color:var(--tx);font-weight:600">Fixed costs</div><div style="color:var(--tx2)">Add one and it is there every month from then on. Changing or deleting it also applies from that month on: earlier months stay as they were, and a later month you edited by hand keeps its own value. With a number of payments, it stops by itself</div><div style="color:var(--tx);font-weight:600">Envelopes</div><div style="color:var(--tx2)">Slices of monthly disposable income, reset each month. Like fixed costs, adding, changing or deleting one applies from that month on. What you leave unallocated absorbs uncategorised spending</div><div style="color:var(--tx);font-weight:600">Projects</div><div style="color:var(--tx2)">Concentrated spending across months, with dates and a budget. Counted cumulatively, outside envelope limits</div><div style="color:var(--tx);font-weight:600">One-time</div><div style="color:var(--tx2)">Bonus, RSU and the like, taxed at the marginal rate stacked on salary. What you have not allocated yet has its own line in the plan overview, “One-off pool unplanned”, and is not mixed into each month’s unallocated money</div><div style="color:var(--tx);font-weight:600">Filing status</div><div style="color:var(--tx2)">Single, married filing jointly or married filing separately; federal tax, state tax and the extra Medicare on high pay all follow it. “Less tax than single” compares the same income filed as single. For a joint return, enter your spouse’s salary or leave it empty if there is none; the tax is split by what each of you would owe as single, and only your share is shown. While you are a non-resident on F-1 or J-1, you can file jointly only if your spouse is a US citizen or tax resident, and both of you are then taxed on worldwide income; otherwise file separately. Tables are for 2026; small state credits are not included</div><div style="color:var(--tx);font-weight:600">Scenarios</div><div style="color:var(--tx2)">Save copies of the estimator, each with its own income, location and deductions, and compare them side by side. “Current” is the one the plan uses; click a row to view and edit that one. Editing a scenario never touches Current or the plan. Scenarios sync and are included in backups</div><div style="color:var(--tx);font-weight:600">Net worth</div><div style="color:var(--tx2)">What a year adds to what you own: net cash for the year plus what goes into accounts (401(k), employer match, HSA, ESPP; in China, both halves of the housing fund). Spending is not taken out yet — enter that under Rough plan</div><div style="color:var(--tx);font-weight:600">Rough plan</div><div style="color:var(--tx2)">A quick look at a year, on the estimator page: add a few spending and investing lines, per month or per year. Cash left = net cash for the year − spent − invested; up after a year = cash left + invested + into accounts. Enter a number of years and a return to look further ahead: investments go in once at the end of each year and compound, cash and accounts earn nothing, income and spending stay the same. “Fill from the plan” turns this month’s fixed costs, spending envelopes and investing envelopes into one line each. Every scenario has its own rough plan; for month-by-month detail use Planning</div><div style="color:var(--tx);font-weight:600">China</div><div style="color:var(--tx2)">Choose China under Location &amp; status to estimate pay as a resident of China, all in yuan. Social insurance and the housing fund are taken on your city’s contribution base; leave the base empty to use your monthly pay within the city’s floor and cap. Income tax is withheld cumulatively, so take-home is higher early in the year and lower late. The annual bonus can be taxed separately or with annual income; by default the lower one is used. Current is always a US estimate, so choosing China there saves a new scenario; a China estimate never feeds the plan</div><div style="color:var(--tx);font-weight:600">Balance</div><div style="color:var(--tx2)">No bank connection — computed from this tool’s own numbers.<br>Liquid = opening + Σ(income − entries − fixed costs)<br>Accounts = opening + Σ(saving envelopes + into accounts). 401(k), HSA, ESPP and the like count once logged under Into accounts on the income page; estimates never do. Click Accounts on the dashboard to jump to its breakdown<br>Invested principal = opening + Σ(investment envelopes − withdrawals)<br>Market value is entered by hand; later deposits and withdrawals adjust it automatically. The Investments button turns amber after a month without an update<br>Record withdrawals under Investments on the dashboard; the money returns to liquid balance<br>Counted through the current month. It will drift from your real accounts; read the trend</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Ledger &amp; income</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Income type</div><div style="color:var(--tx2)">A small ▼ inside each pay note; untyped by default. Pick Salary, Bonus, Reimburse, Loan or Side gig; type a name at the top and press + or Enter to add your own type, × to delete</div><div style="color:var(--tx);font-weight:600">Loans</div><div style="color:var(--tx2)">A Loan shows a small ring: green is the offset share, amber is still due. Click it to see each offset by project and the amount due</div><div style="color:var(--tx);font-weight:600">Auto-assign</div><div style="color:var(--tx2)">Turn on auto-assign on a project and the entry bar switches to it; only one project at a time. It only presets the choice: picking another envelope wins</div><div style="color:var(--tx);font-weight:600">Reimbursable</div><div style="color:var(--tx2)">With "Reimbursable" on, the project shows spent, back and net, and lets you link a reimbursement ("+ Reimbursement") or a loan ("+ Offset") with an amount (offsets also take a date)</div><div style="color:var(--tx);font-weight:600">Usage</div><div style="color:var(--tx2)">Spent, income and net at the top of Ledger use every record and ignore filters. Toggle income between actual and estimate</div><div style="color:var(--tx);font-weight:600">Cross-period</div><div style="color:var(--tx2)">Spans: this month, 3 mo, 6 mo, 1 yr, or a custom range; view by category or month by month</div><div style="color:var(--tx);font-weight:600">Reconcile</div><div style="color:var(--tx2)">On the balance card: the date defaults to the day you open it; enter the true liquid balance you counted and save. Correction = true balance − shown balance; it is fixed once saved and applies from that date on: liquid balance = book + all corrections. Entries dated on or before that day count toward the shown balance. Deleting a reconciliation removes its correction</div><div style="color:var(--tx);font-weight:600">Currency</div><div style="color:var(--tx2)">Click the $ in front of an amount to make that record ¥, and again to change it back: paychecks, ledger entries and into-accounts, and also reconciling, valuations, withdrawals and starting balances. The $¥ button at the top right (under ⋯ on a phone) sets the view: separate, one currency only, or everything converted into one. You enter the rate yourself, as yuan per US dollar; until you do, the view stays separate. In the separate view the charts draw one currency at a time; switch it beside Charts. Envelopes, fixed costs, project budgets and tax are in US dollars</div><div style="color:var(--tx);font-weight:600">Exchange</div><div style="color:var(--tx2)">Left of Reconcile. Enter what went out and what came in; ⇄ swaps the direction. It only moves money between the two balances, so it is neither income nor spending. A transfer fee is added to the ledger as “Transfer fee” with no category, for you to pick; deleting the exchange deletes that fee too</div><div style="color:var(--tx);font-weight:600">Shown balance</div><div style="color:var(--tx2)">In the panel it stops at the chosen date; the big liquid number also includes this month's entries and pay already logged for later dates (e.g. an end-of-month paycheck), so the two can differ — the panel lists what makes up the gap</div></div></div>
+<div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Animations</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Triggers</div><div style="color:var(--tx2)">Income, investing, impulse spend, envelope over, ahead of pace, large expense, net negative, no-spend day; income types get their own visuals and lines</div><div style="color:var(--tx);font-weight:600">✦ menu</div><div style="color:var(--tx2)">Display (full / tiered / toast), tone (four tones or random), custom lines, preview</div><div style="color:var(--tx);font-weight:600">Every expense</div><div style="color:var(--tx2)">Off by default. When on, every expense plays an animation</div><div style="color:var(--tx);font-weight:600">Custom lines</div><div style="color:var(--tx2)">Per event and tone, with placeholders like {amt} and {name}; income types included</div><div style="color:var(--tx);font-weight:600">Controls</div><div style="color:var(--tx2)">Click the center to keep it (restarts 6 s); click outside or Esc to close</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Filters &amp; reimbursement</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Where</div><div style="color:var(--tx2)">"Filter" at the top right of Ledger · Cross-period. Applies to that card’s spending, pay, net and month view; envelopes, usage and animations are unaffected</div><div style="color:var(--tx);font-weight:600">Spending</div><div style="color:var(--tx2)">Exclude investing or fixed costs</div><div style="color:var(--tx);font-weight:600">Projects</div><div style="color:var(--tx2)">"Show projects separately": project spending leaves spending, linked reimbursements and loan offsets leave pay, and a separate line C = reimbursed + offset − spent keeps net unchanged.<br>Spending counts by entry date; reimbursements and offsets by their own dates.<br>Applies to reimbursable (shown as project net), non-reimbursable (shown as project spend), or all projects.<br>With reimbursable or all, "Skip not-yet-reimbursed projects" leaves out open reimbursable projects with nothing linked yet</div><div style="color:var(--tx);font-weight:600">Loans due</div><div style="color:var(--tx2)">When checked, a loan counts only its offset part; what is still owed is left out. Offsets count in the month they happen</div><div style="color:var(--tx);font-weight:600">Other types</div><div style="color:var(--tx2)">Salary, bonus, side gig, custom types, untyped: checked means the whole record is left out</div><div style="color:var(--tx);font-weight:600">Workflow</div><div style="color:var(--tx2)">Make a project for the trip and turn on "Reimbursable"; log spending under it. Record the reimbursement as income of type Reimburse, or the advance as a Loan. In the project, use "+ Reimbursement" / "+ Offset" to link them with amount and date. The ring next to a loan shows offset vs due</div><div style="color:var(--tx);font-weight:600">Example</div><div style="color:var(--tx2)">Advance 2000, trip spend 1550, offset 1700.<br>No filter: spend 1550, pay 2000, net +450.<br>Loans due: pay 1700, net +150.<br>Plus projects separately: the trip leaves both sides, C = +150, net still +150</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Phone layout</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Add</div><div style="color:var(--tx2)">The app opens here. Type a sum straight into the amount; the date is today unless you change it at the top right; your most used categories come first and All can be searched; tap Undo if you slip</div><div style="color:var(--tx);font-weight:600">Edit</div><div style="color:var(--tx2)">Tap any row in Ledger. Tap a category under Budget use for its last six months and every entry</div><div style="color:var(--tx);font-weight:600">Planning</div><div style="color:var(--tx2)">Leave Payments blank for an ongoing fixed cost; switch on One-time for an envelope you pay in one go; later months still have it</div><div style="color:var(--tx);font-weight:600">Folding</div><div style="color:var(--tx2)">In Ledger, tap “Budget use” or “Entries” to open or close it. It stays the way you left it</div><div style="color:var(--tx);font-weight:600">Sheets</div><div style="color:var(--tx2)">Drag down or tap Done to close; changes save by themselves</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Data &amp; sync</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Your ledger</div><div style="color:var(--tx2)">Lives in a private repository in your own GitHub account that only you can see. Your phone and computer read and write the same copy. Offline changes are kept on the device and sent when you are back online; if both sides change the same item, the later change wins. Appearance, language and the open month stay per device</div><div style="color:var(--tx);font-weight:600">Key</div><div style="color:var(--tx2)">Opens that one repository and nothing else; paste it once per device. If you lose a device, delete the key on GitHub and make a new one: under Repository access choose Only select repositories, then truenet-data, and leave the rest. Then tap Change key under Sync &amp; backup</div><div style="color:var(--tx);font-weight:600">Backup</div><div style="color:var(--tx2)">A full copy is saved every week, replacing the last one, and skipped if nothing changed. One is also saved before a reset, an import or a restore, and only the latest of those is kept. Open Sync &amp; backup from the cloud icon at the top right (under ⋯ on a phone) and tap Restore to go back to exactly how things were</div><div style="color:var(--tx);font-weight:600">Rename</div><div style="color:var(--tx2)">On a computer, click the name at the top left to change it</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Tax basis</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Federal</div><div style="color:var(--tx3)">2026 brackets (single, post-OBBBA) · standard deduction $16,100 · SS wage base $184,500</div><div style="color:var(--tx);font-weight:600">State</div><div style="color:var(--tx3)">All 50 + D.C.; progressive states simplified to main brackets. City and county taxes and SDI/PFL excluded, apart from NYC and the MD county tax</div><div style="color:var(--tx);font-weight:600">Limits</div><div style="color:var(--tx3)">401(k) $24,500 · HSA $4,400 · FSA $3,400 (2026 estimates)</div><div style="color:var(--tx);font-weight:600">FICA</div><div style="color:var(--tx3)">HSA and FSA run through Section 125 and avoid it; 401(k) cuts taxable wages but still pays it; Roth cuts nothing. PA handled separately</div><div style="color:var(--tx);font-weight:600">Not modelled</div><div style="color:var(--tx3)">Gains at ESPP sale. Employer match and the ESPP discount count as into-accounts, not taxable wages</div><div style="color:var(--tx);font-weight:600">Status</div><div style="color:var(--tx3)">F-1 / J-1 within five calendar years are non-resident: no FICA, generally no standard deduction. Treaty benefits must be claimed on your return (Form 8833)</div><div style="color:var(--tx);font-weight:600">China</div><div style="color:var(--tx3)">2026 contribution bases for Beijing, Shanghai, Shenzhen, Guangzhou, Hangzhou, Nanjing, Suzhou, Chengdu, Wuhan and Xi’an; for any other city the base you enter is used as is. You pay 8% pension, 2% medical and 0.2–0.5% unemployment; the employer matches your housing fund. Income tax uses the annual table for comprehensive income with ¥5,000 a month off; additional deductions: ¥2,000 a month per child, up to ¥3,000 for elder care, ¥800–1,500 for rent, ¥1,000 for mortgage interest, anything else under Other. Separate taxation of the bonus runs to the end of 2027. Each item is rounded to the cent; cities round differently, so a payslip can be a few yuan off</div></div></div><div style="border-top:1px solid var(--line);padding-top:13px;font-size:11.5px;color:var(--tx3);line-height:1.7">The 22% withheld on one-time income is only withholding; the annual return settles at the brackets here. This tool is for planning only and is not tax advice.</div></div></sc-if>
       </div>
     </div>
   </div>
@@ -4378,6 +4711,14 @@ class Component extends DCLogic {
     helpTitle:["说明","Guide"],
     incPay:["实收记账","Actual pay"],
     incCalc:["到手测算","Estimator"],
+    scT:["存档","Scenarios"], scAdd:["＋ 另存一份","＋ Save a copy"], scName:["名称","Name"], scNamePh:["存档名称","Scenario name"], scWhere:["地区","Where"], scGross:["税前 / 年","Gross / yr"], scNetM:["每月到手","Net / mo"], scNetY:["全年到手","Net / yr"], scEdit:["改名 · 删除","Rename · delete"], scDelL:["删除这份存档","Delete this scenario"],
+    worth:["资产净值","Net worth"],
+    rgT:["粗算","Rough plan"], rgHint:["一年下来花多少、投多少、剩多少","Where a year of take-home goes"], rgNamePh:["花在哪","What for"], rgPerM:["每月","Per month"], rgPerY:["每年","Per year"], rgSpend:["支出","Spending"], rgInvest:["投资","Investing"], rgAddS:["＋ 支出","＋ Spending"], rgAddI:["＋ 投资","＋ Investing"], rgPlan:["从规划带入","Fill from the plan"], rgGain:["一年后多出","Up after a year"], rgYrs:["年后 · 投资年化","years on · investments grow"], rgRet:["%","% a year"], rgAmt:["金额","Amount"], rgKind:["算作","Counts as"], rgPer:["怎么填","Entered"], rgNameL:["名称","Name"], rgYrsL:["看几年后","Years ahead"], rgRetL:["投资年化 %","Investments grow % a year"],
+    ctrL:["国家","Country"], ctrUS:["美国","United States"], ctrCN:["中国","China"], cnCity:["城市","City"],
+    cnPay:["薪资","Pay"], cnPayHint:["月薪按「月」填 · 年终奖按「年」填","Monthly pay · annual bonus"], cnWage:["月薪（税前）","Monthly pay (gross)"], cnBonus:["年终奖","Annual bonus"], cnBonusTax:["年终奖计税","Bonus is taxed"], cnBtAuto:["自动选少的","Whichever is lower"], cnBtSep:["单独计税","Separately"], cnBtIn:["并入综合所得","With annual income"],
+    cnDedTitle:["五险一金与扣除","Insurance, housing fund & deductions"], cnDedHint:["按月","Monthly"], cnSiT:["五险一金","Social insurance & housing fund"], cnSiBase:["社保基数","Insurance base"], cnHfBase:["公积金基数","Housing fund base"], cnHfRate:["公积金比例 %","Housing fund %"],
+    cnDedT:["专项附加扣除","Additional deductions"], cnHouse:["住房","Housing"], cnHouseNo:["无","None"], cnRent:["租房","Renting"], cnLoan:["房贷利息","Mortgage interest"], cnKids:["子女（个）","Children"], cnElder:["赡养老人（每月）","Elder care / mo"], cnOther:["其他扣除（每月）","Other / mo"],
+    cnMonT:["各月到手","Take-home by month"], cnColMon:["月份","Month"], cnColTax:["个税","Tax"], cnColNet:["到手","Net"],
     payList:["每笔实收","Each paycheck"],
     payDate:["到账日","Date"],
     payDesc:["说明","Note"],
@@ -4690,7 +5031,7 @@ class Component extends DCLogic {
     { id:'espp', zh:'ESPP 买入', en:'ESPP purchase', g:'ESPP', c:'var(--green)' } ];
   /* 只在当前设备、当前这次打开有效的界面状态：不存盘、不导出 */
   UIK = ['cvOpen','cvP','qCur','swOpen','swDraft','swArm','io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
-    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','mToast','mLed','mPl','mOpen','mQ','mArm'];
+    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','mToast','mLed','mPl','mOpen','mQ','mArm','scArm'];
   state = Object.assign(this.load(), { mob:this.isMob() });
 
   /* ---------- state ---------- */
@@ -5060,7 +5401,7 @@ class Component extends DCLogic {
     return o;
   }
   PLANL = { fixed:1, plans:1, lumps:1 };
-  upd(list, id, key, v){ this.setState(s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return this.FWD[list] ? Object.assign(o, this.fwd(s, list, o[list])) : o; }); }
+  upd(list, id, key, v){ this[list === 'incomes' ? 'setIn' : 'setState'](s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return this.FWD[list] ? Object.assign(o, this.fwd(s, list, o[list])) : o; }); }
   mergeEnv(from, to){
     if (!from || !to || from === to) return;
     this.setState(s => {
@@ -5078,7 +5419,7 @@ class Component extends DCLogic {
         selCat:s.selCat === from ? to : s.selCat, mergeFrom:null, mergeTo:null, mergeOpen:false, carryFrom:null };
     });
   }
-  del(list, id){ this.setState(s => { const o = { [list]: s[list].filter(r => r.id !== id) }; if (this.PLANL[list]) o.carryFrom = null;
+  del(list, id){ this[list === 'incomes' ? 'setIn' : 'setState'](s => { const o = { [list]: s[list].filter(r => r.id !== id) }; if (this.PLANL[list]) o.carryFrom = null;
     if (list === 'plans'){ const r0 = s.plans.find(r => r.id === id);
       if (r0 && String(r0.name || '').trim() && s.entries.some(e => e.env === id)) o.planGone = Object.assign({}, s.planGone, { [id]:String(r0.name).trim() }); }
     if (list === 'fixed'){ const r0 = s.fixed.find(r => r.id === id);
@@ -5159,7 +5500,7 @@ class Component extends DCLogic {
       return { fixed:b.fixed, plans:b.plans, lumps:b.lumps, carryFrom:src };
     });
   }
-  setP(key, v){ this.setState(s => ({ pretax: Object.assign({}, s.pretax, { [key]: v }) })); }
+  setP(key, v){ this.setIn(s => ({ pretax: Object.assign({}, s.pretax, { [key]: v }) })); }
   incAmt(i){
     const n = v => Number(v) || 0;
     if (i.payRef){
@@ -5221,6 +5562,67 @@ class Component extends DCLogic {
     return Math.max(0, t);
   }
   daysIn(m){ const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); }
+
+  /* ---------- 测算存档 ----------
+     「当前」就是账本里的 incomes、pretax 这些，规划用的是它，只按美国算。存档在 scens，每份自带一整套测算输入（d，键见 SCK）。
+     只有在到手测算页上选中了某份存档，才用它算（scEye），改动也只写进它（setIn）；别的页面永远用「当前」 */
+  SCK = ['incomes','pretax','stateId','statusId','treatyId','treatyAmt','customRate','customSd','fileAs','spInc','hid','rough','calcAt','cn'];
+  SCM = this.SCK.reduce((o, k) => { o[k] = 1; return o; }, {});
+  scOn(S){ if (!S.scView || S.incView !== 'calc' || (S.mob ? S.mTab : S.tab || this.props.startTab || 'dash') !== 'income') return null;
+    return (S.scens || []).find(x => x && x.id === S.scView) || null; }
+  scPick(d){ const o = {}; d = d || {}; this.SCK.forEach(k => { o[k] = d[k]; });
+    if (!Array.isArray(o.incomes)) o.incomes = this._sc0 || (this._sc0 = []);
+    if (!o.pretax) o.pretax = this._sc1 || (this._sc1 = this.defaults().pretax); return o; }
+  scEye(S){ const v = this.scOn(S); return v ? Object.assign({}, S, this.scPick(v.d)) : S; }
+  /* 测算页的输入都从这里改：正在看某份存档就写进那份存档，否则和 setState 一样 */
+  setIn(u, cb){ this.setState(s => { const v = this.scOn(s), p = typeof u === 'function' ? u(v ? this.scEye(s) : s) : u; if (!v || !p) return p;
+    const d = {}, o = {}; let hit = false; for (const k in p) { if (this.SCM[k]) { d[k] = p[k]; hit = true; } else o[k] = p[k]; }
+    if (hit) o.scens = s.scens.map(x => x.id === v.id ? Object.assign({}, x, { d:Object.assign({}, x.d, d) }) : x); return o; }, cb); }
+  /* 把正在看的这一份另存成新的存档，并切过去；more 是要改掉的输入 */
+  scNew(more, name){ this.setState(s => { const e = this.scEye(s), d = {}, L = s.scens || [], used = {}; this.SCK.forEach(k => { if (e[k] !== undefined) d[k] = this.cClone(e[k]); });
+    L.forEach(x => { used[x.name] = 1; }); let nm = name, i = nm ? 2 : L.length + 1; if (!nm || used[nm]) { const b = nm || (s.lang === 'en' ? 'Scenario' : '存档'); while (used[nm = b + ' ' + i]) i++; }
+    const id = this.uid(); return { scens:L.concat({ id, name:nm, d:Object.assign(d, more) }), scView:id, scArm:null }; }); }
+  scDel(id){ this.setState(s => ({ scens:(s.scens || []).filter(x => x.id !== id), scView:s.scView === id ? null : s.scView, scArm:null })); }
+  scName(id, v){ this.setState(s => ({ scens:(s.scens || []).map(x => x.id === id ? Object.assign({}, x, { name:v }) : x) })); }
+
+  /* ---------- 中国：工资薪金的五险一金和个税 ----------
+     CNT 是综合所得的年度税率表 [应纳税所得额到多少为止, 税率, 速算扣除数]。年终奖单独计税时拿奖金 ÷ 12 找档，速算扣除数也 ÷ 12（这个办法执行到 2027 年底）。
+     CNC 是各城市 2026 年度的缴费基数 [下限, 上限]：p 养老，m 医疗，u 失业，h 公积金；ur 失业个人比例（%），mx 医疗每月另加的定额，hr 公积金比例 [最低, 最高, 默认]，rent 租房每月扣多少。
+     个人比例各地一样：养老 8%、医疗 2%。多数城市每年 7 月换新基数，换年份只改这张表，再把 test/calc.js 里手算的期望值跟着改 */
+  CNT = [[36000, .03, 0], [144000, .1, 2520], [300000, .2, 16920], [420000, .25, 31920], [660000, .3, 52920], [960000, .35, 85920], [Infinity, .45, 181920]];
+  CNC = [
+    { id:'bj', zh:'北京', en:'Beijing', p:[7270, 36348], m:[7270, 36348], u:[7270, 36348], ur:.5, mx:3, h:[2540, 36348], hr:[5, 12, 12], rent:1500 },
+    { id:'sh', zh:'上海', en:'Shanghai', p:[7546, 37731], m:[7546, 37731], u:[7546, 37731], ur:.5, mx:0, h:[2740, 37731], hr:[5, 7, 7], rent:1500 },
+    { id:'sz', zh:'深圳', en:'Shenzhen', p:[5521, 27603], m:[6727, 33633], u:[2700, 48471], ur:.2, mx:0, h:[2520, 48471], hr:[5, 12, 12], rent:1500 },
+    { id:'gz', zh:'广州', en:'Guangzhou', p:[5521, 27603], m:[6234, 31170], u:[2680, 42933], ur:.2, mx:0, h:[2680, 41697], hr:[5, 12, 12], rent:1500 },
+    { id:'hz', zh:'杭州', en:'Hangzhou', p:[5122, 25611], m:[5122, 25611], u:[5122, 25611], ur:.5, mx:0, h:[2660, 42151], hr:[5, 12, 12], rent:1500 },
+    { id:'nj', zh:'南京', en:'Nanjing', p:[5025, 25127], m:[5025, 25127], u:[5025, 25127], ur:.5, mx:10, h:[2660, 42400], hr:[5, 12, 12], rent:1500 },
+    { id:'su', zh:'苏州', en:'Suzhou', p:[5025, 25127], m:[5025, 25127], u:[5025, 25127], ur:.5, mx:5, h:[5025, 40600], hr:[5, 12, 12], rent:1100 },
+    { id:'cd', zh:'成都', en:'Chengdu', p:[4699, 23493], m:[4699, 23493], u:[4699, 23493], ur:.4, mx:0, h:[2330, 32969], hr:[5, 12, 12], rent:1500 },
+    { id:'wh', zh:'武汉', en:'Wuhan', p:[4552, 22761], m:[4552, 22761], u:[4552, 22761], ur:.3, mx:7, h:[2400, 36072.25], hr:[5, 12, 12], rent:1500 },
+    { id:'xa', zh:'西安', en:'Xi’an', p:[4737, 23685], m:[5132, 25660], u:[4737, 23685], ur:.3, mx:1.6, h:[2376, 32726], hr:[5, 12, 12], rent:1500 },
+    /* 表里没有的城市：基数照填的算，不套上下限；失业按 0.5% */
+    { id:'other', zh:'其他城市', en:'Other city', ur:.5, mx:0, hr:[5, 12, 12], rent:1100 } ];
+  cnDef(){ return { city:'bj', wage:'', bonus:'', bonusTax:'auto', siBase:'', hfBase:'', hfRate:'', house:'none', kids:'', elder:'', other:'' }; }
+  cnTax(x){ if (!(x > 0)) return 0; const r = this.CNT.find(b => x <= b[0]); return x * r[1] - r[2]; }
+  cnBonus(b){ if (!(b > 0)) return 0; const r = this.CNT.find(q => b <= q[0]); return b * r[1] - r[2] / 12; }
+  /* 一份中国测算：金额都是人民币。w 月薪，si 每月社保个人部分，hf 每月公积金个人部分（单位同额），spec 每月专项附加扣除 */
+  cnCalc(cn){
+    cn = cn || {}; const n = v => Math.max(0, this.n(v)), C = this.CNC.find(c => c.id === cn.city) || this.CNC[0], blank = v => v === '' || v == null;
+    const w = n(cn.wage), bonus = n(cn.bonus), on = w > 0, cl = (v, r) => r ? Math.min(Math.max(v, r[0]), r[1]) : v, c2 = v => Math.round(v * 100 + 1e-7) / 100;   /* 每一项都先四舍五入到分，和工资条一样 */
+    const sb = blank(cn.siBase) ? w : n(cn.siBase), hb = blank(cn.hfBase) ? w : n(cn.hfBase), bp = cl(sb, C.p), bm = cl(sb, C.m), bu = cl(sb, C.u), bh = cl(hb, C.h);
+    const hr = blank(cn.hfRate) ? C.hr[2] : Math.min(n(cn.hfRate), 12);
+    const pen = on ? c2(bp * .08) : 0, med = on ? c2(bm * .02 + C.mx) : 0, une = on ? c2(bu * C.ur / 100) : 0, si = c2(pen + med + une), hf = on ? c2(bh * hr / 100) : 0;
+    const house = cn.house === 'rent' ? C.rent : cn.house === 'loan' ? 1000 : 0, spec = house + n(cn.kids) * 2000 + Math.min(n(cn.elder), 3000) + n(cn.other);
+    const tx = w - 5000 - si - hf - spec;   /* 每个月的应纳税所得额，可以是负的：并入时年终奖先补上这个缺口 */
+    const tw = c2(this.cnTax(12 * tx)), tIn = c2(c2(this.cnTax(12 * tx + bonus)) - tw), tSep = c2(this.cnBonus(bonus));
+    const mode = !bonus ? 'in' : cn.bonusTax === 'sep' || cn.bonusTax === 'in' ? cn.bonusTax : tSep <= tIn ? 'sep' : 'in', tb = mode === 'sep' ? tSep : tIn;
+    /* 累计预扣：每个月按「年初到这个月的合计」算税，再减掉前面已经扣的，所以越到年底扣得越多 */
+    const months = []; let prev = 0; for (let k = 1; k <= 12; k++) { const t = c2(this.cnTax(k * tx)); months.push({ k, tax:c2(t - prev), net:c2(w - si - hf - (t - prev)) }); prev = t; }
+    const gross = 12 * w + bonus, netW = 12 * (w - si - hf) - tw, netY = netW + bonus - tb;
+    return { C, w, bonus, gross, bp, bm, bu, bh, hr, pen, med, une, si, hf, house, spec, tw, tb, tIn, tSep, mode, months, netW, netM:netW / 12, netY, netB:bonus - tb,
+      acct:24 * hf, pkg:gross + 12 * hf, eff:gross > 0 ? (tw + tb + 12 * si) / gross : 0 };
+  }
 
   /* ---------- money model ---------- */
   model(){
@@ -5363,7 +5765,10 @@ class Component extends DCLogic {
       legend:series.filter(s => s.name).map(s => ({ name:s.name, color:s.color })) };
   }
 
-  renderVals(){
+  /* 在到手测算页上看某份存档：这一遍把它的输入叠在账本上算，算完换回来 */
+  renderVals(){ const R = this.state, e = this.scEye(R); if (e === R) return this.renderVals0();
+    this.state = e; this._S0 = R; try { return this.renderVals0(); } finally { this.state = R; this._S0 = null; } }
+  renderVals0(){
     /* 对账、投资、起始余额这几个面板一次只看一个币种：用那个币种单独算的那份 */
     const R = this.state, c = this.cvGet(R), Ps = this.cvPanels(R, c);
     if (!c.on && !Ps.some(p => p.X === 'CNY')) return Object.assign(this.pageVals('a'), this.cvVals(R, c));
@@ -5417,6 +5822,89 @@ class Component extends DCLogic {
           /* 手续费是跟着这次换汇记的，一起删 */
           onDel:() => arm ? this.setState(s => ({ swaps:(s.swaps || []).filter(x => x.id !== w.id), entries:w.fee ? s.entries.filter(x => x.id !== w.fee) : s.entries, swArm:null })) : this.setState({ swArm:w.id }) }; }) };
   }
+  /* 到手测算页上的存档列表、资产净值、粗算、中国这几块要用的值。
+     美元的数在分币种时两遍都照美元那份账本算，两遍的字一样，合起来才不会变样；中国的数一律写成人民币 */
+  calcVals(S, M, F, L, E, T){
+    if (S.incView !== 'calc' || (S.mob ? S.mTab : S.tab || this.props.startTab || 'dash') !== 'income') return { calcUS:true, calcCN:false };
+    const n = v => this.n(v), act = this.scOn(S), real = this._S0 || this._R || S, c0 = this._cv, z = !!c0 && c0.X === 'CNY' && !c0.sum, R0 = this._R || S, cg = z ? this.cvGet(R0) : null, dead = z && cg.m !== 'split';
+    const book = z && !dead ? this.cvBook(R0, 'split', 'USD', cg.r) : S, FU = v => dead ? F(0) : z ? this.fC(v, '$') : F(v), FY = v => this.fC(v, '¥');
+    const modelOf = d => { const k0 = this.state, k1 = this._cv; this.state = Object.assign({}, book, this.scPick(d)); if (z) this._cv = { s:'$', k:1, X:'USD', sum:false };
+      try { return this.model(); } finally { this.state = k0; this._cv = k1; } };
+    /* 一份输入的结果：gross 税前，netM 每月到手，netY 全年到手现金，acct 进入账户；f 是它的金额怎么写 */
+    const sumOf = (d, m0) => { if (d.calcAt === 'cn') { const c = this.cnCalc(d.cn); return { cn:c, gross:c.gross, netM:c.netM, netY:c.netY, acct:c.acct, f:FY }; }
+      if (dead) return { dead:true, gross:0, netM:0, netY:0, acct:0, eff:0, f:FU }; const m = m0 || modelOf(d); return { gross:m.gross, netM:m.netCashM, netY:m.netCash, acct:m.intoAcct, eff:m.eff, f:FU }; };
+    /* 粗算：sp 一年花掉，iv 一年投资，left 剩下的现金，gain 一年后多出（剩下的现金 + 投资 + 进入账户），end 是 N 年后：投资每年年底投一次、按年化复利，其余不计收益 */
+    const yr = r => n(r.amt) * (r.per === 'y' ? 1 : 12);
+    const rgOf = (rg, s) => { const rows = (rg && Array.isArray(rg.rows) ? rg.rows : []).filter(Boolean); let sp = 0, iv = 0; if (!s.dead) rows.forEach(r => { if (r.kind === 'invest') iv += yr(r); else sp += yr(r); });
+      const N = Math.min(60, Math.max(0, Math.round(n(rg && rg.yrs)))), g = n(rg && rg.ret) / 100, left = s.netY - sp - iv; let fv = 0; for (let i = 0; i < N; i++) fv = fv * (1 + g) + iv;
+      return { rows, sp, iv, left, gain:left + iv + s.acct, N, end:N * (left + s.acct) + fv, has:rows.length > 0 }; };
+    /* 粗算的金额跟着这份测算的币种走，所以美国的记在 rough，中国的记在 cn.rough，来回切不会串 */
+    const rgD = d => d.calcAt === 'cn' ? (d.cn || {}).rough : d.rough;
+    const stN = id => { const s = this.STATES.find(x => x.id === id) || this.STATES[0]; return String((E && this.STATE_EN[s.id]) || s.name).replace(/\s*[（(].*$/, ''); };
+    const all = [{ id:'cur', cur:true, name:L('当前','Current'), d:real }].concat((S.scens || []).filter(x => x && x.id).map(x => ({ id:x.id, name:x.name || '', d:x.d || {} })));
+    let A = null;
+    const scRows = all.map(x => { const on = act ? act.id === x.id : !!x.cur, s = sumOf(x.d, on && !z ? M : null), g = rgOf(rgD(x.d), s), arm = S.scArm === x.id, f = s.f, ed = on && !x.cur; if (on) A = { x, s, g };
+      return { id:x.id, name:x.name, shown:x.name || L('未命名','Untitled'), tag:x.cur ? L('规划用','Feeds the plan') : '', where:s.cn ? (E ? s.cn.C.en : s.cn.C.zh) : stN(x.d.stateId),
+        fGross:f(s.gross), fNetM:f(s.netM), fNetY:f(s.netY), fWorth:f(s.netY + s.acct), fGain:g.has ? f(g.gain) : '—', on, ed, ro:!ed, canDel:!x.cur, st:on ? 'background:var(--sel)' : '', nameSt:on ? 'color:var(--tx)' : 'color:var(--tx2)',
+        sub:(s.cn ? (E ? s.cn.C.en : s.cn.C.zh) : stN(x.d.stateId)) + ' · ' + L('每月 ','') + f(s.netM) + L('','/mo'), mark:on ? '●' : '○', markSt:on ? 'color:var(--blue)' : 'color:var(--tx3)',
+        go:() => this.setState({ scView:x.cur ? null : x.id, scArm:null }), stop:e => e.stopPropagation(), onName:e => this.scName(x.id, e.target.value),
+        delL:arm ? T.mDelAsk : '×', delSt:arm ? 'color:var(--red);font-size:12px;font-weight:700' : 'color:var(--tx3);font-size:16px',
+        onDel:e => { e.stopPropagation(); clearTimeout(this._scT); if (arm) this.scDel(x.id); else { this.setState({ scArm:x.id }); this._scT = setTimeout(() => this.setState({ scArm:null }), 3500); } } }; });
+    const c = A.s.cn, f = A.s.f, g = A.g, base = A.s.netY, cur = A.x.cur, D = A.x.d;
+    const o = { calcUS:!c, calcCN:!!c, scRows, scAdd:() => this.scNew(), scCur:!!cur, scArch:!cur, scId:A.x.id, scNameV:A.x.name, onScName:e => this.scName(A.x.id, e.target.value), scDelNow:() => this.scDel(A.x.id),
+      fWorth:c ? FY(c.netY + c.acct) : F(M.netCash + M.intoAcct), worthNote:L('一年 · 到手现金 + 进入账户','One year · net cash + into accounts'), netMoNote:T.netMoNote,
+      ctrUsSt:c ? 'color:var(--tx3)' : 'background:var(--sel);color:var(--tx)', ctrCnSt:c ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)', ctrUsC:c ? '' : 'on', ctrCnC:c ? 'on' : '',
+      setUS:() => { if (act) this.setIn({ calcAt:'us' }); }, setCN:() => { if (act) this.setIn(s => ({ calcAt:'cn', cn:s.cn || this.cnDef() })); else this.scNew({ calcAt:'cn', cn:this.cnDef() }, L('中国','China')); } };
+
+    /* ---------- 粗算 ---------- */
+    const pc = v => base > 0 ? Math.round(v / base * 100) + '%' : '', tot = Math.max(base, g.sp + g.iv, 1), wd = v => 'width:' + (Math.max(0, v) / tot * 100).toFixed(2) + '%;background:';
+    const rgSet = fn => this.setIn(s => s.calcAt === 'cn' ? { cn:Object.assign(this.cnDef(), s.cn, { rough:fn((s.cn || {}).rough || {}) }) } : { rough:fn(s.rough || {}) }), RG = rgD(D) || {}, rowSet = (id, k) => e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { rows:(r.rows || []).map(x => x && x.id === id ? Object.assign({}, x, { [k]:v }) : x) })); };
+    const rgAdd = kind => then => { const id = this.uid(); rgSet(r => Object.assign({}, r, { rows:(r.rows || []).concat({ id, name:'', amt:'', per:'m', kind }) })); if (typeof then === 'function') then(id); };
+    const KC = { spend:'var(--violet)', invest:'var(--green)' }, KL = { spend:T.rgSpend, invest:T.rgInvest };
+    const plan = c || dead ? [] : [[L('固定支出','Fixed costs'), this.fixSum(book), 'spend'], [L('日常支出','Everyday spending'), (book.plans || []).reduce((a, p) => a + (p.cat === 'spend' ? n(p.amount) : 0), 0), 'spend'],
+      [L('投资','Investing'), (book.plans || []).reduce((a, p) => a + (p.cat === 'invest' ? n(p.amount) : 0), 0), 'invest']].filter(r => r[1] > .005);
+    o.rg = { sym:c ? '¥' : '$', has:g.has, none:!g.has,
+      rows:g.rows.map(r => { const kind = r.kind === 'invest' ? 'invest' : 'spend', per = r.per === 'y' ? 'y' : 'm';
+        return { id:r.id, name:r.name || '', shown:r.name || L('未命名','Untitled'), amt:r.amt == null ? '' : r.amt, per, kind, dot:'background:' + KC[kind], fYr:f(yr(r)), sub:KL[kind] + ' · ' + (per === 'y' ? T.rgPerY : T.rgPerM) + ' ' + f(n(r.amt)),
+          onName:rowSet(r.id, 'name'), onAmt:rowSet(r.id, 'amt'), onPer:rowSet(r.id, 'per'), onKind:rowSet(r.id, 'kind'), c1:kind === 'spend' ? 'on' : '', c2:kind === 'invest' ? 'on' : '', p1:per === 'm' ? 'on' : '', p2:per === 'y' ? 'on' : '',
+          setSpend:() => rowSet(r.id, 'kind')({ target:{ value:'spend' } }), setInvest:() => rowSet(r.id, 'kind')({ target:{ value:'invest' } }), setM:() => rowSet(r.id, 'per')({ target:{ value:'m' } }), setY:() => rowSet(r.id, 'per')({ target:{ value:'y' } }),
+          onDel:() => rgSet(q => Object.assign({}, q, { rows:(q.rows || []).filter(x => x && x.id !== r.id) })) }; }),
+      addSpend:rgAdd('spend'), addInvest:rgAdd('invest'), canPlan:!g.has && plan.length > 0,
+      fromPlan:() => rgSet(r => Object.assign({}, r, { rows:plan.map(p => ({ id:this.uid(), name:p[0], amt:String(Math.round(p[1] * 100) / 100), per:'m', kind:p[2] })) })),
+      bar:[{ st:wd(g.sp) + KC.spend }, { st:wd(g.iv) + KC.invest }, { st:wd(g.left) + 'var(--cyan)' }],
+      res:[{ k:L('花掉','Spent'), v:f(g.sp), m:f(g.sp / 12), p:pc(g.sp), dot:'background:' + KC.spend, vs:'' }, { k:L('投资','Invested'), v:f(g.iv), m:f(g.iv / 12), p:pc(g.iv), dot:'background:' + KC.invest, vs:'' },
+        g.left < -.005 ? { k:L('不够','Short by'), v:f(-g.left), m:f(-g.left / 12), p:'', dot:'background:var(--red)', vs:'color:var(--red)' } : { k:L('剩下现金','Cash left'), v:f(g.left), m:f(g.left / 12), p:pc(g.left), dot:'background:var(--cyan)', vs:'' }],
+      fBase:f(base), fGain:f(g.gain), gainSt:g.gain < -.005 ? 'color:var(--red)' : 'color:var(--green)', gainNote:L('剩下的现金 + 投资 + 进入账户 ','Cash left + invested + into accounts ') + f(A.s.acct),
+      yrs:RG.yrs == null ? '' : RG.yrs, ret:RG.ret == null ? '' : RG.ret, onYrs:e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { yrs:v })); }, onRet:e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { ret:v })); },
+      hasEnd:g.N > 0, fEnd:f(g.end), endL:g.N + L(' 年后累计',' years on') };
+    /* 分币种时人民币那一遍的有效税率是 0：照美元那一遍的写，合起来才不会显示成 0 */
+    if (!c) return z && !dead ? Object.assign(o, { fEff:(A.s.eff * 100).toFixed(1) + '%' }) : o;
+
+    /* ---------- 中国 ---------- */
+    const cnSet = p => this.setIn(s => ({ cn:Object.assign(this.cnDef(), s.cn, p) })), up = k => e => cnSet({ [k]:e.target.value }), raw = D.cn || {}, v = k => raw[k] == null ? '' : raw[k];
+    const city = E ? c.C.en : c.C.zh, bt = v('bonusTax') === 'sep' || v('bonusTax') === 'in' ? v('bonusTax') : 'auto', tOther = c.mode === 'sep' ? c.tIn : c.tSep, dif = tOther - c.tb;
+    const row = (k, y, col, b) => ({ k, y:FY(y), m:FY(y / 12), st:b ? 'font-weight:800' : '', vs:(b ? 'font-weight:800;' : '') + (col ? 'color:var(--' + col + ')' : '') });
+    o.cn = { city:c.C.id, cities:this.CNC.map(x => ({ id:x.id, name:E ? x.en : x.zh })), onCity:e => cnSet({ city:e.target.value, hfRate:'' }),
+      wage:v('wage'), onWage:up('wage'), bonus:v('bonus'), onBonus:up('bonus'), bonusTax:bt, onBonusTax:up('bonusTax'), hasBonus:c.bonus > 0,
+      siBase:v('siBase'), onSiBase:up('siBase'), siPh:c.w ? String(Math.round(c.bp)) : '', hfBase:v('hfBase'), onHfBase:up('hfBase'), hfPh:c.w ? String(Math.round(c.bh)) : '', hfRate:v('hfRate'), onHfRate:up('hfRate'), hfRatePh:String(c.C.hr[2]),
+      house:v('house') === 'rent' || v('house') === 'loan' ? v('house') : 'none', onHouse:up('house'), kids:v('kids'), onKids:up('kids'), elder:v('elder'), onElder:up('elder'), other:v('other'), onOther:up('other'),
+      siNote:L('养老 8% × ','Pension 8% × ') + FY(c.bp) + L(' · 医疗 2% × ',' · medical 2% × ') + FY(c.bm) + (c.C.mx ? ' + ' + FY(c.C.mx) : '') + L(' · 失业 ',' · unemployment ') + c.C.ur + '% × ' + FY(c.bu) + L('，每月共 ',' · ') + FY(c.si) + L('',' a month'),
+      hfNote:L('公积金 ','Housing fund ') + c.hr + '% × ' + FY(c.bh) + ' = ' + FY(c.hf) + L(' / 月，单位同额',' a month · employer pays the same'),
+      dedNote:L('每月扣除 ','Deducted each month: ') + FY(c.spec) + L('，另有基本减除 ¥5,000',' · plus the basic ¥5,000'),
+      bonusNote:c.bonus > 0 ? (c.mode === 'sep' ? T.cnBtSep : T.cnBtIn) + L(' · 个税 ',' · tax ') + FY(c.tb) + (Math.abs(dif) < .5 ? '' : dif > 0 ? L(' · 比另一种少缴 ',' · saves ') + FY(dif) : L(' · 比另一种多缴 ',' · costs ') + FY(-dif) + L('',' more')) : '',
+      locNote:city + L(' · 2026 年度缴费基数 · 按中国居民个人计税',' · 2026 contribution bases · taxed as a resident of China'),
+      paySub:L('月薪 ','Monthly ') + FY(c.w) + (c.bonus > 0 ? L(' · 年终奖 ',' · bonus ') + FY(c.bonus) : ''), siSub:L('社保 ','Insurance ') + FY(c.si) + L(' · 公积金 ',' · housing fund ') + FY(c.hf) + L('（每月）',' (monthly)'),
+      dedSub:FY(c.spec) + L(' / 月',' / mo'), locSub:T.ctrCN + ' · ' + city,
+      rows:[row(L('税前收入 + 单位公积金','Gross + employer housing fund'), c.pkg, 'cyan'), row(L('税前收入','Gross income'), c.gross), row(L('养老保险','Pension insurance'), 12 * c.pen), row(L('医疗保险','Medical insurance'), 12 * c.med), row(L('失业保险','Unemployment insurance'), 12 * c.une),
+        row(L('住房公积金','Housing fund'), 12 * c.hf, 'violet'), row(L('个人所得税','Income tax'), c.tw, 'red')].concat(c.bonus > 0 ? [row(L('年终奖的个税','Tax on the bonus'), c.tb, 'red')] : [], [row(T.rowNetCash, c.netY, 'green', true)]),
+      effL:L('个税 + 社保占税前','Tax + insurance / gross'),
+      months:c.months.map(q => ({ k:'m' + q.k, name:E ? this.MON[q.k - 1] : q.k + ' 月', fTax:FY(q.tax), fNet:FY(q.net), st:'' })).concat(c.bonus > 0 ? [{ k:'b', name:T.cnBonus, fTax:FY(c.tb), fNet:FY(c.netB), st:'font-weight:700' }] : []) };
+    return Object.assign(o, { fNetCashMEst:FY(c.netM), fNetCash:FY(c.netY), fIntoAcct:FY(c.acct), fEff:(c.eff * 100).toFixed(1) + '%',
+      netMoNote:c.w ? L('1 月 ','Jan ') + FY(c.months[0].net) + L(' · 12 月 ',' · Dec ') + FY(c.months[11].net) : '',
+      netYrNote:c.bonus > 0 ? L('含年终奖到手 ','incl. bonus after tax ') + FY(c.netB) : L('均摊 ','avg ') + FY(c.netY / 12) + L(' / 月',' / mo'),
+      intoAcctNote:L('公积金 · 个人 ','Housing fund · you ') + FY(12 * c.hf) + L(' ＋ 单位 ',' ＋ employer ') + FY(12 * c.hf) });
+  }
+
   pageVals(slot){
     /* 手机上按键盘、写备注时只有这几样在变，其余计算结果直接沿用，按键才跟手 */
     const S = this.state, W = this._vc = this._vc || {}, C = W[slot], L = { mAmt:1, qNote:1, mImp:1, mDate:1, mToast:1 };
@@ -7233,28 +7721,28 @@ const inSel = e => {
           hourNote:L('税前合计 ','Gross ') + F(y) + L('/年 · 发薪期间约 ','/yr · about ') + F(wk * 52 / 12) + L('/月（','/mo while working (') + F(wk) + L('/周）','/wk)')
             + (n(r.wpy) && n(r.wpy) < 52 ? L(' · 只发 ',' · only ') + n(r.wpy) + L(' 周，下方税额按全年这一个总额估算',' weeks — tax below is estimated on that annual total') : ''),
           onPayout:e => { const v = e.target.value;
-            this.setState(s => ({ incomes:s.incomes.map(x => x.id === r.id
+            this.setIn(s => ({ incomes:s.incomes.map(x => x.id === r.id
               ? Object.assign({}, x, { payout:v }, v === 'hourly' && x.hpw == null ? { hpw:40, wpy:52 } : {})
               : x) })); } });
       }),
-      addIncome:() => this.setState(s => ({ incomes:s.incomes.concat({ id:this.uid(), name:'', amount:'', payout:'monthly' }) })),
+      addIncome:() => this.setIn(s => ({ incomes:s.incomes.concat({ id:this.uid(), name:'', amount:'', payout:'monthly' }) })),
       stateList:this.STATES.map(s => ({ id:s.id, name:(E && this.STATE_EN[s.id]) ? this.STATE_EN[s.id] : s.name })),
       statusList:this.STATUSES.map(s => ({ id:s.id, label:(E && this.ST_EN[s.id]) ? this.ST_EN[s.id] : s.label })),
       fileList:[['single', L('单身','Single')], ['joint', M.stat.nra ? L('已婚合报（配偶为税务居民）','Married, joint (spouse is a US tax resident)') : L('已婚合报','Married, joint')], ['sep', L('已婚分报','Married, separate')]].map(r => ({ id:r[0], label:r[1] })),
-      fileAs:this.FS[M.fs], onFile:e => this.setState({ fileAs:e.target.value }), isJoint:M.fs === 1,
+      fileAs:this.FS[M.fs], onFile:e => this.setIn({ fileAs:e.target.value }), isJoint:M.fs === 1,
       fileGrid:M.fs === 1 ? 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px' : '',
-      spInc:(this._R || S).spInc == null ? '' : (this._R || S).spInc, onSpInc:e => this.setState({ spInc:e.target.value }),
+      spInc:(this._R || S).spInc == null ? '' : (this._R || S).spInc, onSpInc:e => this.setIn({ spInc:e.target.value }),
       marRows:!M.vs ? [] : [['me', M.vs.me, M.vs.both == null ? '' : L(' · 自己',' · you')]].concat(M.vs.both == null ? [] : [['both', M.vs.both, L(' · 两人合计',' · both of you')]]).map(([id, v, who]) => { const z = Math.abs(v) < .5;
         return { id, k:(z ? L('和单身缴税一样','Same tax as single') : v > 0 ? L('比单身少缴税','Less tax than single') : L('比单身多缴税','More tax than single')) + who, y:F(z ? 0 : Math.abs(v)), m:F(z ? 0 : Math.abs(v) / 12),
           col:z ? 'var(--tx3)' : v > 0 ? 'var(--green)' : 'var(--red)', vSt:'font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding:7px 0;border-top:1px solid var(--line2);color:' + (z ? 'var(--tx3)' : v > 0 ? 'var(--green)' : 'var(--red)') }; }),
       treatyList:this.TREATIES.map(s => ({ id:s.id, label:(E && this.TR_EN[s.id]) ? this.TR_EN[s.id] : s.label })),
       stateId:S.stateId, statusId:S.statusId, treatyId:S.treatyId,
-      onState:e => this.setState({ stateId:e.target.value }), onStatus:e => this.setState({ statusId:e.target.value }),
-      onTreaty:e => this.setState({ treatyId:e.target.value }),
+      onState:e => this.setIn({ stateId:e.target.value }), onStatus:e => this.setIn({ statusId:e.target.value }),
+      onTreaty:e => this.setIn({ treatyId:e.target.value }),
       treatyCustom:S.treatyId === 'custom', stateCustom:M.st.type === 'custom',
-      treatyAmt:S.treatyAmt, onTreatyAmt:e => this.setState({ treatyAmt:e.target.value }),
-      customRate:S.customRate, onCustomRate:e => this.setState({ customRate:e.target.value }),
-      customSd:S.customSd, onCustomSd:e => this.setState({ customSd:e.target.value }),
+      treatyAmt:S.treatyAmt, onTreatyAmt:e => this.setIn({ treatyAmt:e.target.value }),
+      customRate:S.customRate, onCustomRate:e => this.setIn({ customRate:e.target.value }),
+      customSd:S.customSd, onCustomSd:e => this.setIn({ customSd:e.target.value }),
       statusNote:M.stat.note || '',
       statusShort:(!M.stat.nra ? L('税务居民 · ','Tax resident · ') : M.fs === 1 ? L('按税务居民报 · ','Filing as a resident · ') : L('非居民 · ','Non-resident · ')) + (M.stat.fica ? L('缴 FICA','pays FICA') : L('免 FICA','FICA exempt'))
         + (M.stat.nra && M.fs !== 1 ? L(' · 一般不可用标准扣除',' · standard deduction generally unavailable') : L(' · 可用标准扣除',' · standard deduction available')),
@@ -8084,6 +8572,7 @@ const inSel = e => {
       doImport:() => this.setState({ io:'import', ioText:'', ioErr:'', ioOk:'' }),
       applyImport:() => this.applyImport(),
       closeIo:() => this.setState({ io:null, ioErr:'' }),
+      ...this.calcVals(S, M, F, L, E, T),
     };
   }
   applyImport(){
@@ -8180,7 +8669,7 @@ const inSel = e => {
     this.setState(s => ({ entries:s.entries.concat(add), csv:null }));
     const d = this.monIdx(add[add.length - 1].date) - this.monIdx(S0.month); if (d) this.goMonth(d);
   }
-  hide(k, v){ this.setState(s => ({ hid:Object.assign({}, s.hid, { [k]:v !== false }) })); }
+  hide(k, v){ this.setIn(s => ({ hid:Object.assign({}, s.hid, { [k]:v !== false }) })); }
   setWipe(k, v){ this.setState(s => ({ wipe:Object.assign({}, s.wipe, { [k]:v }, k === 'scope' || k === 'text' ? { arm:false } : {}) })); }
   doWipe(){
     this.bakAdd('wipe');
@@ -8193,7 +8682,7 @@ const inSel = e => {
     this.setState(Object.assign({}, d, { incomes:[], fixed:[], plans:[], lumps:[], projects:[], entries:[], pays:[],
       hist:{}, carryFrom:null, hid:{}, pjOpen:{}, selDay:null, selCat:null,
       qAmt:'', qNote:'', qEnv:null, qDate:null, tab:'dash', io:null, ioText:'', pjModal:null, help:false, wipe:null,
-      goals:[], openBal:{}, csv:null, mv:[], invWd:[], recons:[], swaps:[], mvOpen:false, mvDraft:null }, this.state.fileAs === undefined ? {} : { fileAs:'single', spInc:'' }));
+      goals:[], openBal:{}, csv:null, mv:[], invWd:[], recons:[], swaps:[], mvOpen:false, mvDraft:null }, this.state.fileAs === undefined ? {} : { fileAs:'single', spInc:'' }, this.state.scens === undefined ? {} : { scens:[] }, this.state.rough === undefined ? {} : { rough:{} }, { scView:null }));
   }
   setGm(k, v){ this.setState(s => ({ glModal:Object.assign({}, s.glModal, { [k]:v }) })); }
   createGoal(){
@@ -8692,7 +9181,7 @@ const inSel = e => {
      ===================================================================== */
   CMK = 'truenet_cloud_meta' + this.TAIL;
   CL = { entries:'e', pays:'p', accts:'a', projects:'j', goals:'g', mv:'m', invWd:'w', recons:'r', incomes:'i', fxCustom:'c', swaps:'x' };
-  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','fileAs','spInc','treatyId','treatyAmt','customRate','customSd','cvM','cvC','fxr','appName'];
+  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','fileAs','spInc','treatyId','treatyAmt','customRate','customSd','cvM','cvC','fxr','appName','scens','rough'];
   CP = ['fixed','plans','lumps'];
   cSet(st, more){ if (this.state.cloud !== st || more) this.setState(Object.assign({ cloud:st }, more)); }
   /* 键排好序的 JSON：存进去再读出来键的顺序会变，比对前先统一 */
@@ -8720,6 +9209,8 @@ const inSel = e => {
     let M = null; try { M = JSON.parse(localStorage.getItem(this.CMK) || 'null'); } catch (err) {}
     const S = this.state, ok = M && M.v === 1 && !S.firstRun && S.csid && M.sid === S.csid;
     this._cm = ok ? M : { v:1, uid:M && !S.firstRun ? M.uid : null, t:0, u:{}, h:{}, d:{}, g:{} };
+    /* 旧版本不认识后来新加的设置（比如 scens、rough），合并时会当成被删掉了，手里只留着一份旧的。从旧版本换上来的那一刻，这份旧的不算本机的新改动，等云端那份 */
+    if (ok) this.CS.forEach(k => { const p = 's/' + k; if (S[k] !== undefined && M.d[p] && !M.h[p]) M.h[p] = this.cHash(this.cCanon(S[k])); });
     this._cr = {}; this.cStamp(ok ? 0 : S.firstRun ? 1 : 2);
   }
   cMetaSave(){ if (!this._cm || this._cLock) return; try { localStorage.setItem(this.CMK, JSON.stringify(this._cm)); } catch (err) {} }
@@ -9103,6 +9594,11 @@ const inSel = e => {
           [[T.rowFed, V.fFed, V.fFedM], [T.rowState, V.fState, V.fStateM], [V.ficaLabel, V.fFica, V.fFicaM], [T.rowNetCash, V.fNetCash, V.fNetCashAvgM, 'font-weight:800;color:var(--green)']], V.marRows.map(r => [r.k, r.y, r.m, '', 'font-weight:700;color:' + r.col]))
           .map(r => ({ k:r[0], y:r[1], m:r[2], st:r[3] || '', vs:r[4] || r[3] || '' }))
       };
+      if (V.calcCN) { const c = V.cn; m.inc.tbl = c.rows;
+        m.inc.sets = [[T.cnPay, c.paySub, 'cnpay'], [T.cnSiT, c.siSub, 'cnsi'], [T.cnDedT, c.dedSub, 'cnded'], [T.locT, c.locSub, 'loc']].map(r => ({ name:r[0], sub:r[1], mark:'›', tap:open({ k:r[2] }) })); }
+      const rgNew = id => this.mOpenS({ k:'rg', id, fresh:true });
+      Object.assign(m.inc, { tbl:m.inc.tbl.concat({ k:V.calcCN ? V.cn.effL : T.rowEff, y:V.fEff, m:'', st:'font-weight:700', vs:'font-weight:800' }), scEdit:open({ k:'sc' }),
+        rg:(V.rg ? V.rg.rows : []).map(r => Object.assign({}, r, { tap:open({ k:'rg', id:r.id }) })), rgAddS:() => V.rg.addSpend(rgNew), rgAddI:() => V.rg.addInvest(rgNew) });
     }
 
     /* ---------- 支出规划 ---------- */
@@ -9254,6 +9750,9 @@ const inSel = e => {
     if (K === 'health') { s.title = T.healthT; const f = !!(S.pretax || {}).hsaFam; s.health = { c1:f ? '' : 'on', c2:f ? 'on' : '', hide:() => { this.hide('health'); this.mClose(); } }; return s; }
     if (K === 'espp') { s.title = T.esppT; s.espp = { hide:() => { this.hide('espp'); this.mClose(); } }; return s; }
     if (K === 'loc') { s.title = T.locT; s.loc = true; return s; }
+    if (K === 'sc') { if (!V.scArch) return null; s.title = T.scT; s.sc = true; del(() => V.scDelNow()); return s; }
+    if (K === 'rg') { const r = V.rg && V.rg.rows.find(q => q.id === id); if (!r) return null; s.title = T.rgT; s.rg = r; del(r.onDel); return s; }
+    if (K === 'cnpay' || K === 'cnsi' || K === 'cnded') { if (!V.calcCN) return null; s.title = { cnpay:T.cnPay, cnsi:T.cnSiT, cnded:T.cnDedT }[K]; s[K] = true; return s; }
 
     if (K === 'fix') { const r = V.fixed.find(q => q.id === id), r0 = S.fixed.find(q => q.id === id); if (!r0) return null; s.title = T.fixedTitle; const v = r || {}, tot = r0.basis === 'total', up = k => ev => this.upd('fixed', id, k, ev.target.value);
       s.fix = Object.assign({}, v, { name:r0.name, onName:up('name'), amtVal:tot ? this.og(r0).total : this.og(r0).amount, onAmtVal:up(tot ? 'total' : 'amount'), amtL:tot ? T.mTotAmt : T.mMonAmt, c1:tot ? '' : 'on', c2:tot ? 'on' : '', b1:() => { if (tot && v.onBasis) v.onBasis(); }, b2:() => { if (!tot && v.onBasis) v.onBasis(); },

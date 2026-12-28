@@ -10,7 +10,7 @@ const seed = () => ({ firstRun:false, month:'2026-12', plans:E, lumps:[], entrie
   /* ---- 手机 ---- */
   const B = await M.device('手机', { vp:{ width:440, height:894 }, mobile:true, key:'good', now:'2026-12-24T10:00:00-06:00' }), m = B.p; await B.open(); await wait(900); await set(m, seed()); await wait(300);
   const tab = async i => { await m.locator('.m-tab').nth(i).click(); await wait(350); }, sheet = m.locator('#m-sheet'), field = i => sheet.locator('input').nth(i), done = async () => { await sheet.locator('.ok').click(); await wait(400); };
-  await tab(3); await m.locator('.m-new').first().click(); await wait(400); await field(0).pressSequentially('网费'); await field(1).tap(); await m.keyboard.type('45.5'); await wait(200); await done();
+  await tab(3); await m.locator('.m-new').first().click(); await wait(400); await field(0).pressSequentially('网费'); await field(1).tap(); await wait(350); await m.keyboard.type('45.5'); await wait(200); await done();
   let v = await fx(m); ok('加一笔，后面的月份都有，前面的不动', v['26-12'].endsWith('网费=45.5') && v['27-01'].endsWith('网费=45.5') && v['27-02'].endsWith('网费=45.5') && !/网费/.test(v['26-11']), v);
   await m.locator('.m-new').first().click(); await wait(400); await done(); ok('没填就关掉，后面也不留空行', !/\?/.test(JSON.stringify(await fx(m))), await fx(m));
 

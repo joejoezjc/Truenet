@@ -124,6 +124,14 @@ class Component extends DCLogic {
     helpTitle:["说明","Guide"],
     incPay:["实收记账","Actual pay"],
     incCalc:["到手测算","Estimator"],
+    scT:["存档","Scenarios"], scAdd:["＋ 另存一份","＋ Save a copy"], scName:["名称","Name"], scNamePh:["存档名称","Scenario name"], scWhere:["地区","Where"], scGross:["税前 / 年","Gross / yr"], scNetM:["每月到手","Net / mo"], scNetY:["全年到手","Net / yr"], scEdit:["改名 · 删除","Rename · delete"], scDelL:["删除这份存档","Delete this scenario"],
+    worth:["资产净值","Net worth"],
+    rgT:["粗算","Rough plan"], rgHint:["一年下来花多少、投多少、剩多少","Where a year of take-home goes"], rgNamePh:["花在哪","What for"], rgPerM:["每月","Per month"], rgPerY:["每年","Per year"], rgSpend:["支出","Spending"], rgInvest:["投资","Investing"], rgAddS:["＋ 支出","＋ Spending"], rgAddI:["＋ 投资","＋ Investing"], rgPlan:["从规划带入","Fill from the plan"], rgGain:["一年后多出","Up after a year"], rgYrs:["年后 · 投资年化","years on · investments grow"], rgRet:["%","% a year"], rgAmt:["金额","Amount"], rgKind:["算作","Counts as"], rgPer:["怎么填","Entered"], rgNameL:["名称","Name"], rgYrsL:["看几年后","Years ahead"], rgRetL:["投资年化 %","Investments grow % a year"],
+    ctrL:["国家","Country"], ctrUS:["美国","United States"], ctrCN:["中国","China"], cnCity:["城市","City"],
+    cnPay:["薪资","Pay"], cnPayHint:["月薪按「月」填 · 年终奖按「年」填","Monthly pay · annual bonus"], cnWage:["月薪（税前）","Monthly pay (gross)"], cnBonus:["年终奖","Annual bonus"], cnBonusTax:["年终奖计税","Bonus is taxed"], cnBtAuto:["自动选少的","Whichever is lower"], cnBtSep:["单独计税","Separately"], cnBtIn:["并入综合所得","With annual income"],
+    cnDedTitle:["五险一金与扣除","Insurance, housing fund & deductions"], cnDedHint:["按月","Monthly"], cnSiT:["五险一金","Social insurance & housing fund"], cnSiBase:["社保基数","Insurance base"], cnHfBase:["公积金基数","Housing fund base"], cnHfRate:["公积金比例 %","Housing fund %"],
+    cnDedT:["专项附加扣除","Additional deductions"], cnHouse:["住房","Housing"], cnHouseNo:["无","None"], cnRent:["租房","Renting"], cnLoan:["房贷利息","Mortgage interest"], cnKids:["子女（个）","Children"], cnElder:["赡养老人（每月）","Elder care / mo"], cnOther:["其他扣除（每月）","Other / mo"],
+    cnMonT:["各月到手","Take-home by month"], cnColMon:["月份","Month"], cnColTax:["个税","Tax"], cnColNet:["到手","Net"],
     payList:["每笔实收","Each paycheck"],
     payDate:["到账日","Date"],
     payDesc:["说明","Note"],
@@ -436,7 +444,7 @@ class Component extends DCLogic {
     { id:'espp', zh:'ESPP 买入', en:'ESPP purchase', g:'ESPP', c:'var(--green)' } ];
   /* 只在当前设备、当前这次打开有效的界面状态：不存盘、不导出 */
   UIK = ['cvOpen','cvP','qCur','swOpen','swDraft','swArm','io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
-    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','mToast','mLed','mPl','mOpen','mQ','mArm'];
+    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','mToast','mLed','mPl','mOpen','mQ','mArm','scArm'];
   state = Object.assign(this.load(), { mob:this.isMob() });
 
   /* ---------- state ---------- */
@@ -806,7 +814,7 @@ class Component extends DCLogic {
     return o;
   }
   PLANL = { fixed:1, plans:1, lumps:1 };
-  upd(list, id, key, v){ this.setState(s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return this.FWD[list] ? Object.assign(o, this.fwd(s, list, o[list])) : o; }); }
+  upd(list, id, key, v){ this[list === 'incomes' ? 'setIn' : 'setState'](s => { const o = { [list]: s[list].map(r => r.id === id ? Object.assign({}, r, { [key]: v }) : r) }; if (this.PLANL[list]) o.carryFrom = null; return this.FWD[list] ? Object.assign(o, this.fwd(s, list, o[list])) : o; }); }
   mergeEnv(from, to){
     if (!from || !to || from === to) return;
     this.setState(s => {
@@ -824,7 +832,7 @@ class Component extends DCLogic {
         selCat:s.selCat === from ? to : s.selCat, mergeFrom:null, mergeTo:null, mergeOpen:false, carryFrom:null };
     });
   }
-  del(list, id){ this.setState(s => { const o = { [list]: s[list].filter(r => r.id !== id) }; if (this.PLANL[list]) o.carryFrom = null;
+  del(list, id){ this[list === 'incomes' ? 'setIn' : 'setState'](s => { const o = { [list]: s[list].filter(r => r.id !== id) }; if (this.PLANL[list]) o.carryFrom = null;
     if (list === 'plans'){ const r0 = s.plans.find(r => r.id === id);
       if (r0 && String(r0.name || '').trim() && s.entries.some(e => e.env === id)) o.planGone = Object.assign({}, s.planGone, { [id]:String(r0.name).trim() }); }
     if (list === 'fixed'){ const r0 = s.fixed.find(r => r.id === id);
@@ -905,7 +913,7 @@ class Component extends DCLogic {
       return { fixed:b.fixed, plans:b.plans, lumps:b.lumps, carryFrom:src };
     });
   }
-  setP(key, v){ this.setState(s => ({ pretax: Object.assign({}, s.pretax, { [key]: v }) })); }
+  setP(key, v){ this.setIn(s => ({ pretax: Object.assign({}, s.pretax, { [key]: v }) })); }
   incAmt(i){
     const n = v => Number(v) || 0;
     if (i.payRef){
@@ -967,6 +975,67 @@ class Component extends DCLogic {
     return Math.max(0, t);
   }
   daysIn(m){ const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); }
+
+  /* ---------- 测算存档 ----------
+     「当前」就是账本里的 incomes、pretax 这些，规划用的是它，只按美国算。存档在 scens，每份自带一整套测算输入（d，键见 SCK）。
+     只有在到手测算页上选中了某份存档，才用它算（scEye），改动也只写进它（setIn）；别的页面永远用「当前」 */
+  SCK = ['incomes','pretax','stateId','statusId','treatyId','treatyAmt','customRate','customSd','fileAs','spInc','hid','rough','calcAt','cn'];
+  SCM = this.SCK.reduce((o, k) => { o[k] = 1; return o; }, {});
+  scOn(S){ if (!S.scView || S.incView !== 'calc' || (S.mob ? S.mTab : S.tab || this.props.startTab || 'dash') !== 'income') return null;
+    return (S.scens || []).find(x => x && x.id === S.scView) || null; }
+  scPick(d){ const o = {}; d = d || {}; this.SCK.forEach(k => { o[k] = d[k]; });
+    if (!Array.isArray(o.incomes)) o.incomes = this._sc0 || (this._sc0 = []);
+    if (!o.pretax) o.pretax = this._sc1 || (this._sc1 = this.defaults().pretax); return o; }
+  scEye(S){ const v = this.scOn(S); return v ? Object.assign({}, S, this.scPick(v.d)) : S; }
+  /* 测算页的输入都从这里改：正在看某份存档就写进那份存档，否则和 setState 一样 */
+  setIn(u, cb){ this.setState(s => { const v = this.scOn(s), p = typeof u === 'function' ? u(v ? this.scEye(s) : s) : u; if (!v || !p) return p;
+    const d = {}, o = {}; let hit = false; for (const k in p) { if (this.SCM[k]) { d[k] = p[k]; hit = true; } else o[k] = p[k]; }
+    if (hit) o.scens = s.scens.map(x => x.id === v.id ? Object.assign({}, x, { d:Object.assign({}, x.d, d) }) : x); return o; }, cb); }
+  /* 把正在看的这一份另存成新的存档，并切过去；more 是要改掉的输入 */
+  scNew(more, name){ this.setState(s => { const e = this.scEye(s), d = {}, L = s.scens || [], used = {}; this.SCK.forEach(k => { if (e[k] !== undefined) d[k] = this.cClone(e[k]); });
+    L.forEach(x => { used[x.name] = 1; }); let nm = name, i = nm ? 2 : L.length + 1; if (!nm || used[nm]) { const b = nm || (s.lang === 'en' ? 'Scenario' : '存档'); while (used[nm = b + ' ' + i]) i++; }
+    const id = this.uid(); return { scens:L.concat({ id, name:nm, d:Object.assign(d, more) }), scView:id, scArm:null }; }); }
+  scDel(id){ this.setState(s => ({ scens:(s.scens || []).filter(x => x.id !== id), scView:s.scView === id ? null : s.scView, scArm:null })); }
+  scName(id, v){ this.setState(s => ({ scens:(s.scens || []).map(x => x.id === id ? Object.assign({}, x, { name:v }) : x) })); }
+
+  /* ---------- 中国：工资薪金的五险一金和个税 ----------
+     CNT 是综合所得的年度税率表 [应纳税所得额到多少为止, 税率, 速算扣除数]。年终奖单独计税时拿奖金 ÷ 12 找档，速算扣除数也 ÷ 12（这个办法执行到 2027 年底）。
+     CNC 是各城市 2026 年度的缴费基数 [下限, 上限]：p 养老，m 医疗，u 失业，h 公积金；ur 失业个人比例（%），mx 医疗每月另加的定额，hr 公积金比例 [最低, 最高, 默认]，rent 租房每月扣多少。
+     个人比例各地一样：养老 8%、医疗 2%。多数城市每年 7 月换新基数，换年份只改这张表，再把 test/calc.js 里手算的期望值跟着改 */
+  CNT = [[36000, .03, 0], [144000, .1, 2520], [300000, .2, 16920], [420000, .25, 31920], [660000, .3, 52920], [960000, .35, 85920], [Infinity, .45, 181920]];
+  CNC = [
+    { id:'bj', zh:'北京', en:'Beijing', p:[7270, 36348], m:[7270, 36348], u:[7270, 36348], ur:.5, mx:3, h:[2540, 36348], hr:[5, 12, 12], rent:1500 },
+    { id:'sh', zh:'上海', en:'Shanghai', p:[7546, 37731], m:[7546, 37731], u:[7546, 37731], ur:.5, mx:0, h:[2740, 37731], hr:[5, 7, 7], rent:1500 },
+    { id:'sz', zh:'深圳', en:'Shenzhen', p:[5521, 27603], m:[6727, 33633], u:[2700, 48471], ur:.2, mx:0, h:[2520, 48471], hr:[5, 12, 12], rent:1500 },
+    { id:'gz', zh:'广州', en:'Guangzhou', p:[5521, 27603], m:[6234, 31170], u:[2680, 42933], ur:.2, mx:0, h:[2680, 41697], hr:[5, 12, 12], rent:1500 },
+    { id:'hz', zh:'杭州', en:'Hangzhou', p:[5122, 25611], m:[5122, 25611], u:[5122, 25611], ur:.5, mx:0, h:[2660, 42151], hr:[5, 12, 12], rent:1500 },
+    { id:'nj', zh:'南京', en:'Nanjing', p:[5025, 25127], m:[5025, 25127], u:[5025, 25127], ur:.5, mx:10, h:[2660, 42400], hr:[5, 12, 12], rent:1500 },
+    { id:'su', zh:'苏州', en:'Suzhou', p:[5025, 25127], m:[5025, 25127], u:[5025, 25127], ur:.5, mx:5, h:[5025, 40600], hr:[5, 12, 12], rent:1100 },
+    { id:'cd', zh:'成都', en:'Chengdu', p:[4699, 23493], m:[4699, 23493], u:[4699, 23493], ur:.4, mx:0, h:[2330, 32969], hr:[5, 12, 12], rent:1500 },
+    { id:'wh', zh:'武汉', en:'Wuhan', p:[4552, 22761], m:[4552, 22761], u:[4552, 22761], ur:.3, mx:7, h:[2400, 36072.25], hr:[5, 12, 12], rent:1500 },
+    { id:'xa', zh:'西安', en:'Xi’an', p:[4737, 23685], m:[5132, 25660], u:[4737, 23685], ur:.3, mx:1.6, h:[2376, 32726], hr:[5, 12, 12], rent:1500 },
+    /* 表里没有的城市：基数照填的算，不套上下限；失业按 0.5% */
+    { id:'other', zh:'其他城市', en:'Other city', ur:.5, mx:0, hr:[5, 12, 12], rent:1100 } ];
+  cnDef(){ return { city:'bj', wage:'', bonus:'', bonusTax:'auto', siBase:'', hfBase:'', hfRate:'', house:'none', kids:'', elder:'', other:'' }; }
+  cnTax(x){ if (!(x > 0)) return 0; const r = this.CNT.find(b => x <= b[0]); return x * r[1] - r[2]; }
+  cnBonus(b){ if (!(b > 0)) return 0; const r = this.CNT.find(q => b <= q[0]); return b * r[1] - r[2] / 12; }
+  /* 一份中国测算：金额都是人民币。w 月薪，si 每月社保个人部分，hf 每月公积金个人部分（单位同额），spec 每月专项附加扣除 */
+  cnCalc(cn){
+    cn = cn || {}; const n = v => Math.max(0, this.n(v)), C = this.CNC.find(c => c.id === cn.city) || this.CNC[0], blank = v => v === '' || v == null;
+    const w = n(cn.wage), bonus = n(cn.bonus), on = w > 0, cl = (v, r) => r ? Math.min(Math.max(v, r[0]), r[1]) : v, c2 = v => Math.round(v * 100 + 1e-7) / 100;   /* 每一项都先四舍五入到分，和工资条一样 */
+    const sb = blank(cn.siBase) ? w : n(cn.siBase), hb = blank(cn.hfBase) ? w : n(cn.hfBase), bp = cl(sb, C.p), bm = cl(sb, C.m), bu = cl(sb, C.u), bh = cl(hb, C.h);
+    const hr = blank(cn.hfRate) ? C.hr[2] : Math.min(n(cn.hfRate), 12);
+    const pen = on ? c2(bp * .08) : 0, med = on ? c2(bm * .02 + C.mx) : 0, une = on ? c2(bu * C.ur / 100) : 0, si = c2(pen + med + une), hf = on ? c2(bh * hr / 100) : 0;
+    const house = cn.house === 'rent' ? C.rent : cn.house === 'loan' ? 1000 : 0, spec = house + n(cn.kids) * 2000 + Math.min(n(cn.elder), 3000) + n(cn.other);
+    const tx = w - 5000 - si - hf - spec;   /* 每个月的应纳税所得额，可以是负的：并入时年终奖先补上这个缺口 */
+    const tw = c2(this.cnTax(12 * tx)), tIn = c2(c2(this.cnTax(12 * tx + bonus)) - tw), tSep = c2(this.cnBonus(bonus));
+    const mode = !bonus ? 'in' : cn.bonusTax === 'sep' || cn.bonusTax === 'in' ? cn.bonusTax : tSep <= tIn ? 'sep' : 'in', tb = mode === 'sep' ? tSep : tIn;
+    /* 累计预扣：每个月按「年初到这个月的合计」算税，再减掉前面已经扣的，所以越到年底扣得越多 */
+    const months = []; let prev = 0; for (let k = 1; k <= 12; k++) { const t = c2(this.cnTax(k * tx)); months.push({ k, tax:c2(t - prev), net:c2(w - si - hf - (t - prev)) }); prev = t; }
+    const gross = 12 * w + bonus, netW = 12 * (w - si - hf) - tw, netY = netW + bonus - tb;
+    return { C, w, bonus, gross, bp, bm, bu, bh, hr, pen, med, une, si, hf, house, spec, tw, tb, tIn, tSep, mode, months, netW, netM:netW / 12, netY, netB:bonus - tb,
+      acct:24 * hf, pkg:gross + 12 * hf, eff:gross > 0 ? (tw + tb + 12 * si) / gross : 0 };
+  }
 
   /* ---------- money model ---------- */
   model(){
@@ -1109,7 +1178,10 @@ class Component extends DCLogic {
       legend:series.filter(s => s.name).map(s => ({ name:s.name, color:s.color })) };
   }
 
-  renderVals(){
+  /* 在到手测算页上看某份存档：这一遍把它的输入叠在账本上算，算完换回来 */
+  renderVals(){ const R = this.state, e = this.scEye(R); if (e === R) return this.renderVals0();
+    this.state = e; this._S0 = R; try { return this.renderVals0(); } finally { this.state = R; this._S0 = null; } }
+  renderVals0(){
     /* 对账、投资、起始余额这几个面板一次只看一个币种：用那个币种单独算的那份 */
     const R = this.state, c = this.cvGet(R), Ps = this.cvPanels(R, c);
     if (!c.on && !Ps.some(p => p.X === 'CNY')) return Object.assign(this.pageVals('a'), this.cvVals(R, c));
@@ -1163,6 +1235,89 @@ class Component extends DCLogic {
           /* 手续费是跟着这次换汇记的，一起删 */
           onDel:() => arm ? this.setState(s => ({ swaps:(s.swaps || []).filter(x => x.id !== w.id), entries:w.fee ? s.entries.filter(x => x.id !== w.fee) : s.entries, swArm:null })) : this.setState({ swArm:w.id }) }; }) };
   }
+  /* 到手测算页上的存档列表、资产净值、粗算、中国这几块要用的值。
+     美元的数在分币种时两遍都照美元那份账本算，两遍的字一样，合起来才不会变样；中国的数一律写成人民币 */
+  calcVals(S, M, F, L, E, T){
+    if (S.incView !== 'calc' || (S.mob ? S.mTab : S.tab || this.props.startTab || 'dash') !== 'income') return { calcUS:true, calcCN:false };
+    const n = v => this.n(v), act = this.scOn(S), real = this._S0 || this._R || S, c0 = this._cv, z = !!c0 && c0.X === 'CNY' && !c0.sum, R0 = this._R || S, cg = z ? this.cvGet(R0) : null, dead = z && cg.m !== 'split';
+    const book = z && !dead ? this.cvBook(R0, 'split', 'USD', cg.r) : S, FU = v => dead ? F(0) : z ? this.fC(v, '$') : F(v), FY = v => this.fC(v, '¥');
+    const modelOf = d => { const k0 = this.state, k1 = this._cv; this.state = Object.assign({}, book, this.scPick(d)); if (z) this._cv = { s:'$', k:1, X:'USD', sum:false };
+      try { return this.model(); } finally { this.state = k0; this._cv = k1; } };
+    /* 一份输入的结果：gross 税前，netM 每月到手，netY 全年到手现金，acct 进入账户；f 是它的金额怎么写 */
+    const sumOf = (d, m0) => { if (d.calcAt === 'cn') { const c = this.cnCalc(d.cn); return { cn:c, gross:c.gross, netM:c.netM, netY:c.netY, acct:c.acct, f:FY }; }
+      if (dead) return { dead:true, gross:0, netM:0, netY:0, acct:0, eff:0, f:FU }; const m = m0 || modelOf(d); return { gross:m.gross, netM:m.netCashM, netY:m.netCash, acct:m.intoAcct, eff:m.eff, f:FU }; };
+    /* 粗算：sp 一年花掉，iv 一年投资，left 剩下的现金，gain 一年后多出（剩下的现金 + 投资 + 进入账户），end 是 N 年后：投资每年年底投一次、按年化复利，其余不计收益 */
+    const yr = r => n(r.amt) * (r.per === 'y' ? 1 : 12);
+    const rgOf = (rg, s) => { const rows = (rg && Array.isArray(rg.rows) ? rg.rows : []).filter(Boolean); let sp = 0, iv = 0; if (!s.dead) rows.forEach(r => { if (r.kind === 'invest') iv += yr(r); else sp += yr(r); });
+      const N = Math.min(60, Math.max(0, Math.round(n(rg && rg.yrs)))), g = n(rg && rg.ret) / 100, left = s.netY - sp - iv; let fv = 0; for (let i = 0; i < N; i++) fv = fv * (1 + g) + iv;
+      return { rows, sp, iv, left, gain:left + iv + s.acct, N, end:N * (left + s.acct) + fv, has:rows.length > 0 }; };
+    /* 粗算的金额跟着这份测算的币种走，所以美国的记在 rough，中国的记在 cn.rough，来回切不会串 */
+    const rgD = d => d.calcAt === 'cn' ? (d.cn || {}).rough : d.rough;
+    const stN = id => { const s = this.STATES.find(x => x.id === id) || this.STATES[0]; return String((E && this.STATE_EN[s.id]) || s.name).replace(/\s*[（(].*$/, ''); };
+    const all = [{ id:'cur', cur:true, name:L('当前','Current'), d:real }].concat((S.scens || []).filter(x => x && x.id).map(x => ({ id:x.id, name:x.name || '', d:x.d || {} })));
+    let A = null;
+    const scRows = all.map(x => { const on = act ? act.id === x.id : !!x.cur, s = sumOf(x.d, on && !z ? M : null), g = rgOf(rgD(x.d), s), arm = S.scArm === x.id, f = s.f, ed = on && !x.cur; if (on) A = { x, s, g };
+      return { id:x.id, name:x.name, shown:x.name || L('未命名','Untitled'), tag:x.cur ? L('规划用','Feeds the plan') : '', where:s.cn ? (E ? s.cn.C.en : s.cn.C.zh) : stN(x.d.stateId),
+        fGross:f(s.gross), fNetM:f(s.netM), fNetY:f(s.netY), fWorth:f(s.netY + s.acct), fGain:g.has ? f(g.gain) : '—', on, ed, ro:!ed, canDel:!x.cur, st:on ? 'background:var(--sel)' : '', nameSt:on ? 'color:var(--tx)' : 'color:var(--tx2)',
+        sub:(s.cn ? (E ? s.cn.C.en : s.cn.C.zh) : stN(x.d.stateId)) + ' · ' + L('每月 ','') + f(s.netM) + L('','/mo'), mark:on ? '●' : '○', markSt:on ? 'color:var(--blue)' : 'color:var(--tx3)',
+        go:() => this.setState({ scView:x.cur ? null : x.id, scArm:null }), stop:e => e.stopPropagation(), onName:e => this.scName(x.id, e.target.value),
+        delL:arm ? T.mDelAsk : '×', delSt:arm ? 'color:var(--red);font-size:12px;font-weight:700' : 'color:var(--tx3);font-size:16px',
+        onDel:e => { e.stopPropagation(); clearTimeout(this._scT); if (arm) this.scDel(x.id); else { this.setState({ scArm:x.id }); this._scT = setTimeout(() => this.setState({ scArm:null }), 3500); } } }; });
+    const c = A.s.cn, f = A.s.f, g = A.g, base = A.s.netY, cur = A.x.cur, D = A.x.d;
+    const o = { calcUS:!c, calcCN:!!c, scRows, scAdd:() => this.scNew(), scCur:!!cur, scArch:!cur, scId:A.x.id, scNameV:A.x.name, onScName:e => this.scName(A.x.id, e.target.value), scDelNow:() => this.scDel(A.x.id),
+      fWorth:c ? FY(c.netY + c.acct) : F(M.netCash + M.intoAcct), worthNote:L('一年 · 到手现金 + 进入账户','One year · net cash + into accounts'), netMoNote:T.netMoNote,
+      ctrUsSt:c ? 'color:var(--tx3)' : 'background:var(--sel);color:var(--tx)', ctrCnSt:c ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)', ctrUsC:c ? '' : 'on', ctrCnC:c ? 'on' : '',
+      setUS:() => { if (act) this.setIn({ calcAt:'us' }); }, setCN:() => { if (act) this.setIn(s => ({ calcAt:'cn', cn:s.cn || this.cnDef() })); else this.scNew({ calcAt:'cn', cn:this.cnDef() }, L('中国','China')); } };
+
+    /* ---------- 粗算 ---------- */
+    const pc = v => base > 0 ? Math.round(v / base * 100) + '%' : '', tot = Math.max(base, g.sp + g.iv, 1), wd = v => 'width:' + (Math.max(0, v) / tot * 100).toFixed(2) + '%;background:';
+    const rgSet = fn => this.setIn(s => s.calcAt === 'cn' ? { cn:Object.assign(this.cnDef(), s.cn, { rough:fn((s.cn || {}).rough || {}) }) } : { rough:fn(s.rough || {}) }), RG = rgD(D) || {}, rowSet = (id, k) => e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { rows:(r.rows || []).map(x => x && x.id === id ? Object.assign({}, x, { [k]:v }) : x) })); };
+    const rgAdd = kind => then => { const id = this.uid(); rgSet(r => Object.assign({}, r, { rows:(r.rows || []).concat({ id, name:'', amt:'', per:'m', kind }) })); if (typeof then === 'function') then(id); };
+    const KC = { spend:'var(--violet)', invest:'var(--green)' }, KL = { spend:T.rgSpend, invest:T.rgInvest };
+    const plan = c || dead ? [] : [[L('固定支出','Fixed costs'), this.fixSum(book), 'spend'], [L('日常支出','Everyday spending'), (book.plans || []).reduce((a, p) => a + (p.cat === 'spend' ? n(p.amount) : 0), 0), 'spend'],
+      [L('投资','Investing'), (book.plans || []).reduce((a, p) => a + (p.cat === 'invest' ? n(p.amount) : 0), 0), 'invest']].filter(r => r[1] > .005);
+    o.rg = { sym:c ? '¥' : '$', has:g.has, none:!g.has,
+      rows:g.rows.map(r => { const kind = r.kind === 'invest' ? 'invest' : 'spend', per = r.per === 'y' ? 'y' : 'm';
+        return { id:r.id, name:r.name || '', shown:r.name || L('未命名','Untitled'), amt:r.amt == null ? '' : r.amt, per, kind, dot:'background:' + KC[kind], fYr:f(yr(r)), sub:KL[kind] + ' · ' + (per === 'y' ? T.rgPerY : T.rgPerM) + ' ' + f(n(r.amt)),
+          onName:rowSet(r.id, 'name'), onAmt:rowSet(r.id, 'amt'), onPer:rowSet(r.id, 'per'), onKind:rowSet(r.id, 'kind'), c1:kind === 'spend' ? 'on' : '', c2:kind === 'invest' ? 'on' : '', p1:per === 'm' ? 'on' : '', p2:per === 'y' ? 'on' : '',
+          setSpend:() => rowSet(r.id, 'kind')({ target:{ value:'spend' } }), setInvest:() => rowSet(r.id, 'kind')({ target:{ value:'invest' } }), setM:() => rowSet(r.id, 'per')({ target:{ value:'m' } }), setY:() => rowSet(r.id, 'per')({ target:{ value:'y' } }),
+          onDel:() => rgSet(q => Object.assign({}, q, { rows:(q.rows || []).filter(x => x && x.id !== r.id) })) }; }),
+      addSpend:rgAdd('spend'), addInvest:rgAdd('invest'), canPlan:!g.has && plan.length > 0,
+      fromPlan:() => rgSet(r => Object.assign({}, r, { rows:plan.map(p => ({ id:this.uid(), name:p[0], amt:String(Math.round(p[1] * 100) / 100), per:'m', kind:p[2] })) })),
+      bar:[{ st:wd(g.sp) + KC.spend }, { st:wd(g.iv) + KC.invest }, { st:wd(g.left) + 'var(--cyan)' }],
+      res:[{ k:L('花掉','Spent'), v:f(g.sp), m:f(g.sp / 12), p:pc(g.sp), dot:'background:' + KC.spend, vs:'' }, { k:L('投资','Invested'), v:f(g.iv), m:f(g.iv / 12), p:pc(g.iv), dot:'background:' + KC.invest, vs:'' },
+        g.left < -.005 ? { k:L('不够','Short by'), v:f(-g.left), m:f(-g.left / 12), p:'', dot:'background:var(--red)', vs:'color:var(--red)' } : { k:L('剩下现金','Cash left'), v:f(g.left), m:f(g.left / 12), p:pc(g.left), dot:'background:var(--cyan)', vs:'' }],
+      fBase:f(base), fGain:f(g.gain), gainSt:g.gain < -.005 ? 'color:var(--red)' : 'color:var(--green)', gainNote:L('剩下的现金 + 投资 + 进入账户 ','Cash left + invested + into accounts ') + f(A.s.acct),
+      yrs:RG.yrs == null ? '' : RG.yrs, ret:RG.ret == null ? '' : RG.ret, onYrs:e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { yrs:v })); }, onRet:e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { ret:v })); },
+      hasEnd:g.N > 0, fEnd:f(g.end), endL:g.N + L(' 年后累计',' years on') };
+    /* 分币种时人民币那一遍的有效税率是 0：照美元那一遍的写，合起来才不会显示成 0 */
+    if (!c) return z && !dead ? Object.assign(o, { fEff:(A.s.eff * 100).toFixed(1) + '%' }) : o;
+
+    /* ---------- 中国 ---------- */
+    const cnSet = p => this.setIn(s => ({ cn:Object.assign(this.cnDef(), s.cn, p) })), up = k => e => cnSet({ [k]:e.target.value }), raw = D.cn || {}, v = k => raw[k] == null ? '' : raw[k];
+    const city = E ? c.C.en : c.C.zh, bt = v('bonusTax') === 'sep' || v('bonusTax') === 'in' ? v('bonusTax') : 'auto', tOther = c.mode === 'sep' ? c.tIn : c.tSep, dif = tOther - c.tb;
+    const row = (k, y, col, b) => ({ k, y:FY(y), m:FY(y / 12), st:b ? 'font-weight:800' : '', vs:(b ? 'font-weight:800;' : '') + (col ? 'color:var(--' + col + ')' : '') });
+    o.cn = { city:c.C.id, cities:this.CNC.map(x => ({ id:x.id, name:E ? x.en : x.zh })), onCity:e => cnSet({ city:e.target.value, hfRate:'' }),
+      wage:v('wage'), onWage:up('wage'), bonus:v('bonus'), onBonus:up('bonus'), bonusTax:bt, onBonusTax:up('bonusTax'), hasBonus:c.bonus > 0,
+      siBase:v('siBase'), onSiBase:up('siBase'), siPh:c.w ? String(Math.round(c.bp)) : '', hfBase:v('hfBase'), onHfBase:up('hfBase'), hfPh:c.w ? String(Math.round(c.bh)) : '', hfRate:v('hfRate'), onHfRate:up('hfRate'), hfRatePh:String(c.C.hr[2]),
+      house:v('house') === 'rent' || v('house') === 'loan' ? v('house') : 'none', onHouse:up('house'), kids:v('kids'), onKids:up('kids'), elder:v('elder'), onElder:up('elder'), other:v('other'), onOther:up('other'),
+      siNote:L('养老 8% × ','Pension 8% × ') + FY(c.bp) + L(' · 医疗 2% × ',' · medical 2% × ') + FY(c.bm) + (c.C.mx ? ' + ' + FY(c.C.mx) : '') + L(' · 失业 ',' · unemployment ') + c.C.ur + '% × ' + FY(c.bu) + L('，每月共 ',' · ') + FY(c.si) + L('',' a month'),
+      hfNote:L('公积金 ','Housing fund ') + c.hr + '% × ' + FY(c.bh) + ' = ' + FY(c.hf) + L(' / 月，单位同额',' a month · employer pays the same'),
+      dedNote:L('每月扣除 ','Deducted each month: ') + FY(c.spec) + L('，另有基本减除 ¥5,000',' · plus the basic ¥5,000'),
+      bonusNote:c.bonus > 0 ? (c.mode === 'sep' ? T.cnBtSep : T.cnBtIn) + L(' · 个税 ',' · tax ') + FY(c.tb) + (Math.abs(dif) < .5 ? '' : dif > 0 ? L(' · 比另一种少缴 ',' · saves ') + FY(dif) : L(' · 比另一种多缴 ',' · costs ') + FY(-dif) + L('',' more')) : '',
+      locNote:city + L(' · 2026 年度缴费基数 · 按中国居民个人计税',' · 2026 contribution bases · taxed as a resident of China'),
+      paySub:L('月薪 ','Monthly ') + FY(c.w) + (c.bonus > 0 ? L(' · 年终奖 ',' · bonus ') + FY(c.bonus) : ''), siSub:L('社保 ','Insurance ') + FY(c.si) + L(' · 公积金 ',' · housing fund ') + FY(c.hf) + L('（每月）',' (monthly)'),
+      dedSub:FY(c.spec) + L(' / 月',' / mo'), locSub:T.ctrCN + ' · ' + city,
+      rows:[row(L('税前收入 + 单位公积金','Gross + employer housing fund'), c.pkg, 'cyan'), row(L('税前收入','Gross income'), c.gross), row(L('养老保险','Pension insurance'), 12 * c.pen), row(L('医疗保险','Medical insurance'), 12 * c.med), row(L('失业保险','Unemployment insurance'), 12 * c.une),
+        row(L('住房公积金','Housing fund'), 12 * c.hf, 'violet'), row(L('个人所得税','Income tax'), c.tw, 'red')].concat(c.bonus > 0 ? [row(L('年终奖的个税','Tax on the bonus'), c.tb, 'red')] : [], [row(T.rowNetCash, c.netY, 'green', true)]),
+      effL:L('个税 + 社保占税前','Tax + insurance / gross'),
+      months:c.months.map(q => ({ k:'m' + q.k, name:E ? this.MON[q.k - 1] : q.k + ' 月', fTax:FY(q.tax), fNet:FY(q.net), st:'' })).concat(c.bonus > 0 ? [{ k:'b', name:T.cnBonus, fTax:FY(c.tb), fNet:FY(c.netB), st:'font-weight:700' }] : []) };
+    return Object.assign(o, { fNetCashMEst:FY(c.netM), fNetCash:FY(c.netY), fIntoAcct:FY(c.acct), fEff:(c.eff * 100).toFixed(1) + '%',
+      netMoNote:c.w ? L('1 月 ','Jan ') + FY(c.months[0].net) + L(' · 12 月 ',' · Dec ') + FY(c.months[11].net) : '',
+      netYrNote:c.bonus > 0 ? L('含年终奖到手 ','incl. bonus after tax ') + FY(c.netB) : L('均摊 ','avg ') + FY(c.netY / 12) + L(' / 月',' / mo'),
+      intoAcctNote:L('公积金 · 个人 ','Housing fund · you ') + FY(12 * c.hf) + L(' ＋ 单位 ',' ＋ employer ') + FY(12 * c.hf) });
+  }
+
   pageVals(slot){
     /* 手机上按键盘、写备注时只有这几样在变，其余计算结果直接沿用，按键才跟手 */
     const S = this.state, W = this._vc = this._vc || {}, C = W[slot], L = { mAmt:1, qNote:1, mImp:1, mDate:1, mToast:1 };
@@ -2979,28 +3134,28 @@ const inSel = e => {
           hourNote:L('税前合计 ','Gross ') + F(y) + L('/年 · 发薪期间约 ','/yr · about ') + F(wk * 52 / 12) + L('/月（','/mo while working (') + F(wk) + L('/周）','/wk)')
             + (n(r.wpy) && n(r.wpy) < 52 ? L(' · 只发 ',' · only ') + n(r.wpy) + L(' 周，下方税额按全年这一个总额估算',' weeks — tax below is estimated on that annual total') : ''),
           onPayout:e => { const v = e.target.value;
-            this.setState(s => ({ incomes:s.incomes.map(x => x.id === r.id
+            this.setIn(s => ({ incomes:s.incomes.map(x => x.id === r.id
               ? Object.assign({}, x, { payout:v }, v === 'hourly' && x.hpw == null ? { hpw:40, wpy:52 } : {})
               : x) })); } });
       }),
-      addIncome:() => this.setState(s => ({ incomes:s.incomes.concat({ id:this.uid(), name:'', amount:'', payout:'monthly' }) })),
+      addIncome:() => this.setIn(s => ({ incomes:s.incomes.concat({ id:this.uid(), name:'', amount:'', payout:'monthly' }) })),
       stateList:this.STATES.map(s => ({ id:s.id, name:(E && this.STATE_EN[s.id]) ? this.STATE_EN[s.id] : s.name })),
       statusList:this.STATUSES.map(s => ({ id:s.id, label:(E && this.ST_EN[s.id]) ? this.ST_EN[s.id] : s.label })),
       fileList:[['single', L('单身','Single')], ['joint', M.stat.nra ? L('已婚合报（配偶为税务居民）','Married, joint (spouse is a US tax resident)') : L('已婚合报','Married, joint')], ['sep', L('已婚分报','Married, separate')]].map(r => ({ id:r[0], label:r[1] })),
-      fileAs:this.FS[M.fs], onFile:e => this.setState({ fileAs:e.target.value }), isJoint:M.fs === 1,
+      fileAs:this.FS[M.fs], onFile:e => this.setIn({ fileAs:e.target.value }), isJoint:M.fs === 1,
       fileGrid:M.fs === 1 ? 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px' : '',
-      spInc:(this._R || S).spInc == null ? '' : (this._R || S).spInc, onSpInc:e => this.setState({ spInc:e.target.value }),
+      spInc:(this._R || S).spInc == null ? '' : (this._R || S).spInc, onSpInc:e => this.setIn({ spInc:e.target.value }),
       marRows:!M.vs ? [] : [['me', M.vs.me, M.vs.both == null ? '' : L(' · 自己',' · you')]].concat(M.vs.both == null ? [] : [['both', M.vs.both, L(' · 两人合计',' · both of you')]]).map(([id, v, who]) => { const z = Math.abs(v) < .5;
         return { id, k:(z ? L('和单身缴税一样','Same tax as single') : v > 0 ? L('比单身少缴税','Less tax than single') : L('比单身多缴税','More tax than single')) + who, y:F(z ? 0 : Math.abs(v)), m:F(z ? 0 : Math.abs(v) / 12),
           col:z ? 'var(--tx3)' : v > 0 ? 'var(--green)' : 'var(--red)', vSt:'font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding:7px 0;border-top:1px solid var(--line2);color:' + (z ? 'var(--tx3)' : v > 0 ? 'var(--green)' : 'var(--red)') }; }),
       treatyList:this.TREATIES.map(s => ({ id:s.id, label:(E && this.TR_EN[s.id]) ? this.TR_EN[s.id] : s.label })),
       stateId:S.stateId, statusId:S.statusId, treatyId:S.treatyId,
-      onState:e => this.setState({ stateId:e.target.value }), onStatus:e => this.setState({ statusId:e.target.value }),
-      onTreaty:e => this.setState({ treatyId:e.target.value }),
+      onState:e => this.setIn({ stateId:e.target.value }), onStatus:e => this.setIn({ statusId:e.target.value }),
+      onTreaty:e => this.setIn({ treatyId:e.target.value }),
       treatyCustom:S.treatyId === 'custom', stateCustom:M.st.type === 'custom',
-      treatyAmt:S.treatyAmt, onTreatyAmt:e => this.setState({ treatyAmt:e.target.value }),
-      customRate:S.customRate, onCustomRate:e => this.setState({ customRate:e.target.value }),
-      customSd:S.customSd, onCustomSd:e => this.setState({ customSd:e.target.value }),
+      treatyAmt:S.treatyAmt, onTreatyAmt:e => this.setIn({ treatyAmt:e.target.value }),
+      customRate:S.customRate, onCustomRate:e => this.setIn({ customRate:e.target.value }),
+      customSd:S.customSd, onCustomSd:e => this.setIn({ customSd:e.target.value }),
       statusNote:M.stat.note || '',
       statusShort:(!M.stat.nra ? L('税务居民 · ','Tax resident · ') : M.fs === 1 ? L('按税务居民报 · ','Filing as a resident · ') : L('非居民 · ','Non-resident · ')) + (M.stat.fica ? L('缴 FICA','pays FICA') : L('免 FICA','FICA exempt'))
         + (M.stat.nra && M.fs !== 1 ? L(' · 一般不可用标准扣除',' · standard deduction generally unavailable') : L(' · 可用标准扣除',' · standard deduction available')),
@@ -3830,6 +3985,7 @@ const inSel = e => {
       doImport:() => this.setState({ io:'import', ioText:'', ioErr:'', ioOk:'' }),
       applyImport:() => this.applyImport(),
       closeIo:() => this.setState({ io:null, ioErr:'' }),
+      ...this.calcVals(S, M, F, L, E, T),
     };
   }
   applyImport(){
@@ -3926,7 +4082,7 @@ const inSel = e => {
     this.setState(s => ({ entries:s.entries.concat(add), csv:null }));
     const d = this.monIdx(add[add.length - 1].date) - this.monIdx(S0.month); if (d) this.goMonth(d);
   }
-  hide(k, v){ this.setState(s => ({ hid:Object.assign({}, s.hid, { [k]:v !== false }) })); }
+  hide(k, v){ this.setIn(s => ({ hid:Object.assign({}, s.hid, { [k]:v !== false }) })); }
   setWipe(k, v){ this.setState(s => ({ wipe:Object.assign({}, s.wipe, { [k]:v }, k === 'scope' || k === 'text' ? { arm:false } : {}) })); }
   doWipe(){
     this.bakAdd('wipe');
@@ -3939,7 +4095,7 @@ const inSel = e => {
     this.setState(Object.assign({}, d, { incomes:[], fixed:[], plans:[], lumps:[], projects:[], entries:[], pays:[],
       hist:{}, carryFrom:null, hid:{}, pjOpen:{}, selDay:null, selCat:null,
       qAmt:'', qNote:'', qEnv:null, qDate:null, tab:'dash', io:null, ioText:'', pjModal:null, help:false, wipe:null,
-      goals:[], openBal:{}, csv:null, mv:[], invWd:[], recons:[], swaps:[], mvOpen:false, mvDraft:null }, this.state.fileAs === undefined ? {} : { fileAs:'single', spInc:'' }));
+      goals:[], openBal:{}, csv:null, mv:[], invWd:[], recons:[], swaps:[], mvOpen:false, mvDraft:null }, this.state.fileAs === undefined ? {} : { fileAs:'single', spInc:'' }, this.state.scens === undefined ? {} : { scens:[] }, this.state.rough === undefined ? {} : { rough:{} }, { scView:null }));
   }
   setGm(k, v){ this.setState(s => ({ glModal:Object.assign({}, s.glModal, { [k]:v }) })); }
   createGoal(){
@@ -4438,7 +4594,7 @@ const inSel = e => {
      ===================================================================== */
   CMK = 'truenet_cloud_meta' + this.TAIL;
   CL = { entries:'e', pays:'p', accts:'a', projects:'j', goals:'g', mv:'m', invWd:'w', recons:'r', incomes:'i', fxCustom:'c', swaps:'x' };
-  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','fileAs','spInc','treatyId','treatyAmt','customRate','customSd','cvM','cvC','fxr','appName'];
+  CS = ['openBal','payTypes','dashOn','flt','fx','fxBig','fxEvery','fxMode','fxTone','fxZero','hid','netLoan','planBase','planBaseBy','planFix','planFixBy','planGone','fixGone','pretax','stateId','statusId','fileAs','spInc','treatyId','treatyAmt','customRate','customSd','cvM','cvC','fxr','appName','scens','rough'];
   CP = ['fixed','plans','lumps'];
   cSet(st, more){ if (this.state.cloud !== st || more) this.setState(Object.assign({ cloud:st }, more)); }
   /* 键排好序的 JSON：存进去再读出来键的顺序会变，比对前先统一 */
@@ -4466,6 +4622,8 @@ const inSel = e => {
     let M = null; try { M = JSON.parse(localStorage.getItem(this.CMK) || 'null'); } catch (err) {}
     const S = this.state, ok = M && M.v === 1 && !S.firstRun && S.csid && M.sid === S.csid;
     this._cm = ok ? M : { v:1, uid:M && !S.firstRun ? M.uid : null, t:0, u:{}, h:{}, d:{}, g:{} };
+    /* 旧版本不认识后来新加的设置（比如 scens、rough），合并时会当成被删掉了，手里只留着一份旧的。从旧版本换上来的那一刻，这份旧的不算本机的新改动，等云端那份 */
+    if (ok) this.CS.forEach(k => { const p = 's/' + k; if (S[k] !== undefined && M.d[p] && !M.h[p]) M.h[p] = this.cHash(this.cCanon(S[k])); });
     this._cr = {}; this.cStamp(ok ? 0 : S.firstRun ? 1 : 2);
   }
   cMetaSave(){ if (!this._cm || this._cLock) return; try { localStorage.setItem(this.CMK, JSON.stringify(this._cm)); } catch (err) {} }
@@ -4849,6 +5007,11 @@ const inSel = e => {
           [[T.rowFed, V.fFed, V.fFedM], [T.rowState, V.fState, V.fStateM], [V.ficaLabel, V.fFica, V.fFicaM], [T.rowNetCash, V.fNetCash, V.fNetCashAvgM, 'font-weight:800;color:var(--green)']], V.marRows.map(r => [r.k, r.y, r.m, '', 'font-weight:700;color:' + r.col]))
           .map(r => ({ k:r[0], y:r[1], m:r[2], st:r[3] || '', vs:r[4] || r[3] || '' }))
       };
+      if (V.calcCN) { const c = V.cn; m.inc.tbl = c.rows;
+        m.inc.sets = [[T.cnPay, c.paySub, 'cnpay'], [T.cnSiT, c.siSub, 'cnsi'], [T.cnDedT, c.dedSub, 'cnded'], [T.locT, c.locSub, 'loc']].map(r => ({ name:r[0], sub:r[1], mark:'›', tap:open({ k:r[2] }) })); }
+      const rgNew = id => this.mOpenS({ k:'rg', id, fresh:true });
+      Object.assign(m.inc, { tbl:m.inc.tbl.concat({ k:V.calcCN ? V.cn.effL : T.rowEff, y:V.fEff, m:'', st:'font-weight:700', vs:'font-weight:800' }), scEdit:open({ k:'sc' }),
+        rg:(V.rg ? V.rg.rows : []).map(r => Object.assign({}, r, { tap:open({ k:'rg', id:r.id }) })), rgAddS:() => V.rg.addSpend(rgNew), rgAddI:() => V.rg.addInvest(rgNew) });
     }
 
     /* ---------- 支出规划 ---------- */
@@ -5000,6 +5163,9 @@ const inSel = e => {
     if (K === 'health') { s.title = T.healthT; const f = !!(S.pretax || {}).hsaFam; s.health = { c1:f ? '' : 'on', c2:f ? 'on' : '', hide:() => { this.hide('health'); this.mClose(); } }; return s; }
     if (K === 'espp') { s.title = T.esppT; s.espp = { hide:() => { this.hide('espp'); this.mClose(); } }; return s; }
     if (K === 'loc') { s.title = T.locT; s.loc = true; return s; }
+    if (K === 'sc') { if (!V.scArch) return null; s.title = T.scT; s.sc = true; del(() => V.scDelNow()); return s; }
+    if (K === 'rg') { const r = V.rg && V.rg.rows.find(q => q.id === id); if (!r) return null; s.title = T.rgT; s.rg = r; del(r.onDel); return s; }
+    if (K === 'cnpay' || K === 'cnsi' || K === 'cnded') { if (!V.calcCN) return null; s.title = { cnpay:T.cnPay, cnsi:T.cnSiT, cnded:T.cnDedT }[K]; s[K] = true; return s; }
 
     if (K === 'fix') { const r = V.fixed.find(q => q.id === id), r0 = S.fixed.find(q => q.id === id); if (!r0) return null; s.title = T.fixedTitle; const v = r || {}, tot = r0.basis === 'total', up = k => ev => this.upd('fixed', id, k, ev.target.value);
       s.fix = Object.assign({}, v, { name:r0.name, onName:up('name'), amtVal:tot ? this.og(r0).total : this.og(r0).amount, onAmtVal:up(tot ? 'total' : 'amount'), amtL:tot ? T.mTotAmt : T.mMonAmt, c1:tot ? '' : 'on', c2:tot ? 'on' : '', b1:() => { if (tot && v.onBasis) v.onBasis(); }, b2:() => { if (!tot && v.onBasis) v.onBasis(); },
