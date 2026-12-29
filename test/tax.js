@@ -1,10 +1,10 @@
-// 到手测算里的税：单身、已婚合报、已婚分报。数字全是编的，期望值是按 2026 年税表手算的。node test/tax.js
+// 到手测算里的税：单身、已婚合报、已婚分报，2026 和 2027 年的联邦税表。数字全是编的，期望值是照税表手算的。node test/tax.js
 const M = require('./ghmock.js'), wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n, c ? '' : JSON.stringify(x)); if (!c) bad++; };
 const PT = { mode:'pct', t401:0, roth:0, hsa:0, hsaEr:0, hsaFam:false, fsa:0, fsaDep:0, prem:0, matchRate:0, matchCap:0, vest:100, espp:0, esppDisc:15 };
-/* 换一组条件，直接用页面里的算法算：w 自己的年薪，y 配偶的年薪，b 奖金 */
+/* 换一组条件，直接用页面里的算法算：w 自己的年薪，y 配偶的年薪，b 奖金，s 另外要改的（month 不写就是 2026-12） */
 const run = (p, o) => p.evaluate(([o, PT]) => { const a = window.__tnApp, S = a.state;
   a.state = Object.assign({}, S, { stateId:'TX', statusId:'cit', treatyId:'none', treatyAmt:0, customRate:5, customSd:0, fileAs:o.f || 'single', spInc:o.y == null ? '' : o.y, hid:{}, pretax:Object.assign({}, PT, o.pt), incomes:[{ id:'w', name:'w', amount:o.w, payout:'monthly' }].concat(o.b ? [{ id:'b', name:'b', amount:o.b, payout:'lump' }] : []) }, o.s);
-  try { const m = a.model(), r = v => Math.round(v * 100) / 100; return { fed:r(m.fed), st:r(m.state), fica:r(m.fica), me:m.vs && r(m.vs.me), both:m.vs && m.vs.both != null ? r(m.vs.both) : null, bonus:m.lumpTax.b && r(m.lumpTax.b.fed), net:r(m.netCashM * 12) }; } finally { a.state = S; } }, [o, PT]);
+  try { const m = a.model(), r = v => Math.round(v * 100) / 100; return { fed:r(m.fed), st:r(m.state), fica:r(m.fica), cap:[r(m.t401), r(m.hsa), r(m.fsaMed)].join(), me:m.vs && r(m.vs.me), both:m.vs && m.vs.both != null ? r(m.vs.both) : null, bonus:m.lumpTax.b && r(m.lumpTax.b.fed), net:r(m.netCashM * 12) }; } finally { a.state = S; } }, [o, PT]);
 (async () => {
   const A = await M.device('电脑', { key:'good', now:'2026-12-24T10:00:00-06:00', vp:{ width:1440, height:1200 } }), p = A.p, err = []; p.on('pageerror', e => err.push(String(e))); await A.open(); await wait(900);
   const eq = async (n, o, want) => { const v = await run(p, o), k = Object.keys(want); ok(n, k.every(x => want[x] == null ? v[x] === want[x] : Math.abs(v[x] - want[x]) < .006), k.map(x => x + ' ' + v[x] + ' 应为 ' + want[x])); };
@@ -38,6 +38,20 @@ const run = (p, o) => p.evaluate(([o, PT]) => { const a = window.__tnApp, S = a.
   await eq('夫妻各算各的更省：特拉华', { w:60000, y:60000, f:'joint', s:st('DE') }, { st:2653.13, both:0 });
   await eq('高收入收回低档的好处：纽约', { w:160000, s:st('NY') }, { st:8968 });
   await eq('自定义州税照填的算', { w:100000, f:'joint', s:st('CUSTOM', { customRate:5, customSd:10000 }) }, { st:4500 });
+
+  /* 2027 年起换 2027 年的联邦税表，2026 年的月份照旧；没有的年份用离得最近的 */
+  const Y = (m, more) => Object.assign({ month:m }, more), LIM = { mode:'amt', t401:90000, hsa:90000, fsa:90000 };
+  await eq('2027 单身 10 万', { w:100000, s:Y('2027-01') }, { fed:1280 + 4707 + 6902.5, fica:7650 }); await eq('2027 合报', { w:100000, f:'joint', s:Y('2027-06') }, { fed:2560 + 4944, me:5385.5 });
+  await eq('2027 单身进 37% 那档', { w:700000, s:Y('2027-01') }, { fed:199237.75 + 8149.25 }); await eq('2027 分报 50 万', { w:500000, f:'sep', s:Y('2027-01') }, { fed:138678, me:-2406.5 });
+  await eq('2027 合报 100 万', { w:1000000, f:'joint', s:Y('2027-01') }, { fed:213290.5 + 64065.5 }); await eq('2027 社保基数', { w:300000, s:Y('2027-01') }, { fica:11922.6 + 4350 + 900 });
+  await eq('2027 奖金的边际税率', { w:60000, b:20000, s:Y('2027-03') }, { bonus:1035 + 2502.5 }); await eq('州税还是同一张表', { w:100000, s:Y('2027-01', { stateId:'GA' }) }, { st:4241.5 });
+  await eq('2025 年用最早的那份', { w:100000, s:Y('2025-11') }, { fed:13170 }); await eq('2030 年用最新的那份', { w:100000, s:Y('2030-01') }, { fed:12889.5 });
+  const cap = async (m, f, want) => { const v = await run(p, { w:200000, pt:Object.assign({ hsaFam:f }, LIM), s:Y(m) }); ok(m + ' 的上限' + (f ? '（家庭 HSA）' : ''), v.cap === want, v.cap); };
+  await cap('2026-12', false, '24500,4400,3400'); await cap('2026-12', true, '24500,8750,3400'); await cap('2027-01', false, '25500,4500,3500'); await cap('2027-01', true, '25500,9000,3500');
+  /* 正看着 2026 年 12 月，往后推的 1 月按 2027 年的算；单笔入账按到账那个月 */
+  const xy = await p.evaluate(([PT]) => { const a = window.__tnApp, S = a.state; a.state = Object.assign({}, S, { month:'2026-12', stateId:'TX', statusId:'cit', treatyId:'none', fileAs:'single', planBase:'net', planBaseBy:{}, planFixBy:{}, hid:{}, pretax:PT, incomes:[{ id:'w', name:'w', amount:100000, payout:'monthly' }, { id:'b', name:'b', amount:30000, payout:'lump', when:'2027-03' }] });
+    try { const m = a.model(), r = v => Math.round(v * 100) / 100; return [m.netFor('2026-11') * 12, m.netFor('2026-12') * 12, m.netFor('2027-01') * 12, m.lumpAt('b', '2026-12').fed, m.lumpAt('b', '2027-03').fed].map(r); } finally { a.state = S; } }, [PT]);
+  ok('跨年的月份各用各的税表', xy.join() === '79180,79180,79460.5,6764,6685.5', xy);
 
   /* 界面：选报税方式、填配偶薪资，都是真的操作 */
   await p.evaluate(([PT]) => window.__tnApp.setState({ firstRun:false, tab:'income', incView:'calc', stateId:'GA', statusId:'h1b', treatyId:'none', pretax:PT, incomes:[{ id:'w', name:'工资', amount:100000, payout:'monthly' }], dashOn:Object.assign({}, window.__tnApp.state.dashOn, { br:true }) }), [PT]); await wait(400);
