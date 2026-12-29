@@ -31,6 +31,13 @@ input:focus,select:focus{border-color:var(--focus)}
 input[type=number]{font-variant-numeric:tabular-nums;-moz-appearance:textfield}
 input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input[type=date]{color-scheme:dark}
+/* 「算在几月」：看着是一行小字，上面盖着系统的下拉 */
+.tn-bm{position:relative;flex:none;display:flex;align-items:center;gap:5px;height:34px;padding:0 8px;border:1px solid transparent;border-radius:8px;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.tn-bm select{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
+.tn-bm option{background:var(--card);color:var(--tx)}
+.tn-bm:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+/* 这个月花掉、算在别的月份的那一行：淡一些，写着算在哪个月的那几个字和小窗不淡 */
+.tn-dim>:not([data-env-pop]),.tn-dim .tn-envb,.m-row.dim .m-dot,.m-row.dim .m-rn,.m-row.dim .m-rv{opacity:.5}
 input.qdate::-webkit-datetime-edit{flex:0 1 auto}
 input.qdate::-webkit-calendar-picker-indicator{flex:1 1 auto;min-width:16px;margin-left:6px;background-position:right center;cursor:pointer}
 textarea{background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--tx);padding:9px 10px;outline:none}
@@ -215,6 +222,10 @@ html[data-mob] .m-dates input{flex:1 1 0;min-width:0;height:42px;padding:0 10px;
 .m-f.big .l.m-cur{font-size:22px;color:var(--tx2);max-width:none}
 .m-f .u.m-cur{min-width:36px;height:34px;padding:0 6px;border-radius:9px;color:var(--tx2)}
 .m-amt-s{text-align:center;font-size:13.5px;color:var(--tx3);font-variant-numeric:tabular-nums;min-height:21px}
+.m-bmk{position:relative;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px;margin-right:8px;border:1px solid transparent;border-radius:10px;vertical-align:middle;white-space:nowrap;overflow:hidden;color:var(--tx2);font-weight:600}
+.m-bmk i{font-style:normal;font-size:10px;color:var(--tx3)}
+.m-bmk.on{border-color:var(--blue);background:var(--sel);color:var(--tx)}
+html[data-mob] .m-bmk select{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;-webkit-appearance:none;appearance:none}
 .m-chips{display:flex;flex-wrap:wrap;gap:8px}
 .m-chip{height:42px;max-width:100%;display:flex;align-items:center;gap:7px;padding:0 13px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px;color:var(--tx2);white-space:nowrap}
 .m-chip.pj{border-style:dashed;border-color:var(--lineH);background:transparent}
@@ -300,8 +311,13 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
         <sc-for list="{{ dpWk }}" as="w" hint-placeholder-count="7"><div style="font-size:11px;color:var(--tx4);text-align:center;padding:4px 0">{{ w }}</div></sc-for>
         <sc-for list="{{ dpDays }}" as="d" hint-placeholder-count="35"><button style="height:30px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:7px;font-size:12.5px;font-variant-numeric:tabular-nums;{{ d.style }}" style-hover="background:var(--sel);color:var(--tx)" onClick="{{ d.pick }}">{{ d.n }}</button></sc-for>
       </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:8px">
-        <button style="font-size:12px;color:var(--blue);padding:4px 6px" onClick="{{ dpToday }}">{{ dpTodayL }}</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+        <div style="min-width:0">
+          <sc-if value="{{ dpBmOn }}" hint-placeholder-val="{{ false }}">
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--tx2);white-space:nowrap">{{ t.bmL }}<select style="font-size:12px;padding:4px 6px;border-radius:7px" value="{{ dpBm }}" onChange="{{ onDpBm }}"><sc-for list="{{ dpBmOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.k }}" style="background:var(--bg2);color:var(--tx)">{{ o.label }}</option></sc-for></select></label>
+          </sc-if>
+        </div>
+        <button style="flex:none;font-size:12px;color:var(--blue);padding:4px 6px" onClick="{{ dpToday }}">{{ dpTodayL }}</button>
       </div>
     </div>
   </sc-if>
@@ -586,7 +602,7 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
     <div class="m-add-t">
       <div>
         <div class="{{ m.q.amtCls }}" aria-live="polite"><button class="c m-cur" aria-label="{{ t.curSw }}" onClick="{{ qCc }}">{{ qCs }}</button><span class="n">{{ m.q.show }}</span><span class="k"></span></div>
-        <div class="m-amt-s">{{ m.q.hint }}</div>
+        <div class="m-amt-s"><label class="{{ m.q.bmCls }}">{{ t.bmL }} {{ m.q.bmL }}<i>▾</i><select aria-label="{{ t.bmL }}" value="{{ m.q.bm }}" onChange="{{ m.q.onBm }}"><sc-for list="{{ m.q.bmOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.k }}">{{ o.label }}</option></sc-for></select></label>{{ m.q.hint }}</div>
       </div>
       <div class="m-chips">
         <sc-for list="{{ m.q.chips }}" as="c" hint-placeholder-count="6">
@@ -928,7 +944,7 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
           <sc-for list="{{ m.led.days }}" as="d" hint-placeholder-count="3">
             <div class="m-day"><b>{{ d.h }}</b><span>{{ d.sum }}</span></div>
             <sc-for list="{{ d.rows }}" as="e" hint-placeholder-count="3">
-              <button class="m-row" onClick="{{ e.tap }}"><span class="m-dot" style="background:{{ e.color }}"></span><div class="m-rm"><div class="m-rn">{{ e.name }}<sc-if value="{{ e.imp }}" hint-placeholder-val="{{ false }}"><span class="m-imp">※</span></sc-if></div><sc-if value="{{ e.note }}" hint-placeholder-val="{{ true }}"><div class="m-rs">{{ e.note }}</div></sc-if></div><span class="m-rv">{{ e.amt }}</span></button>
+              <button class="{{ e.cls }}" onClick="{{ e.tap }}"><span class="m-dot" style="background:{{ e.color }}"></span><div class="m-rm"><div class="m-rn">{{ e.name }}<sc-if value="{{ e.imp }}" hint-placeholder-val="{{ false }}"><span class="m-imp">※</span></sc-if></div><sc-if value="{{ e.note }}" hint-placeholder-val="{{ true }}"><div class="m-rs">{{ e.note }}</div></sc-if></div><span class="m-rv">{{ e.amt }}</span></button>
             </sc-for>
           </sc-for>
           </sc-if>
@@ -2422,7 +2438,8 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
           </sc-if>
         </div>
         <input type="date" class="qdate" onClick="{{ qDatePick }}" style="width:150px" value="{{ qDate }}" onChange="{{ onQDate }}">
-        <input style="flex: 1; width: 200px" value="{{ qNote }}" onChange="{{ onQNote }}" placeholder="{{ t.notePh }}">
+        <label class="tn-bm" style="{{ qBmStyle }}" style-hover="color:var(--tx)" title="{{ qBmTip }}">{{ t.bmL }} {{ qBmL }}<span style="font-size:9px">▾</span><select aria-label="{{ t.bmL }}" value="{{ qBm }}" onChange="{{ onQBm }}"><sc-for list="{{ qBmOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.k }}">{{ o.label }}</option></sc-for></select></label>
+        <input style="flex: 1; width: 120px" value="{{ qNote }}" onChange="{{ onQNote }}" placeholder="{{ t.notePh }}">
         <button style="background:var(--blue);color:var(--inset2);font-weight:700;border-radius:8px;padding:8px 18px;text-align:center" onClick="{{ addEntry }}">{{ t.addEntryBtn }}</button>
       </div>
       <div style="color:var(--tx3);font-size:11.5px;margin-top:7px">{{ qAddHint }}</div>
@@ -2684,11 +2701,12 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
                 <span style="font-size:11.5px;color:var(--tx3);font-variant-numeric:tabular-nums">{{ e.headSum }}</span>
               </div>
             </sc-if>
-            <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2)">
+            <div data-ent="{{ e.id }}" class="{{ e.cls }}" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2)">
               <label style="position:relative;flex:none;width:44px;height:26px;display:flex;align-items:center;border-radius:6px;cursor:pointer;font-size:12px;color:var(--tx3);font-variant-numeric:tabular-nums;padding-left:3px;margin-left:-3px" style-hover="background:var(--sel);color:var(--tx)" title="{{ t.tipChgDate }}">{{ e.day }}<button style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0" onClick="{{ e.openDate }}"></button></label>
               <div data-env-pop="1" style="position:relative;flex:none;{{ envColStyle }}">
                 <div style="position:absolute;top:-9px;bottom:-9px;right:-8px;width:9px;cursor:col-resize;z-index:2;{{ colDragStyle }}" style-hover="background:linear-gradient(var(--blue2),var(--blue2)) center/2px 100% no-repeat" onMouseDown="{{ startColDrag }}" onDoubleClick="{{ resetColW }}" title="{{ t.tipColW }}"></div>
-                <button style="{{ e.envBtnStyle }}" style-hover="background:var(--sel);color:var(--tx)" onClick="{{ e.toggleEnv }}" title="{{ e.envFull }}">{{ e.envLabel }}</button>
+                <button class="tn-envb" style="{{ e.envBtnStyle }}" style-hover="background:var(--sel);color:var(--tx)" onClick="{{ e.toggleEnv }}" title="{{ e.envFull }}">{{ e.envLabel }}</button>
+                <sc-if value="{{ e.bm }}" hint-placeholder-val="{{ false }}"><button style="display:block;max-width:100%;font-size:11px;line-height:1.35;color:var(--tx3);padding:0 4px;border-radius:5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" style-hover="background:var(--sel);color:var(--tx)" title="{{ e.bmTip }}" onClick="{{ e.openDate }}">{{ e.bm }}</button></sc-if>
                 <sc-if value="{{ e.envOpen }}" hint-placeholder-val="{{ false }}">
                   <div style="position:fixed;width:180px;z-index:60;{{ envPopStyle }}">
                     <div style="background:var(--sel3);border:1px solid var(--lineH);border-radius:9px;padding:4px;box-shadow:0 12px 26px var(--shadow);max-height:240px;overflow:auto;overscroll-behavior:contain">
@@ -3897,6 +3915,7 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
         <label class="m-f big"><button class="l m-cur" aria-label="{{ t.curSw }}" onClick="{{ m.s.ent.cc }}">{{ m.s.ent.cs }}</button><input type="number" inputMode="decimal" aria-label="{{ t.mAmt }}" value="{{ m.s.ent.amount }}" onChange="{{ m.s.ent.onAmt }}"></label>
         <button class="m-f" onClick="{{ m.s.ent.openPick }}"><span class="l">{{ t.mCat }}</span><span class="g">{{ m.s.ent.cat }}</span><span class="m-chev">›</span></button>
         <label class="m-f"><span class="l">{{ t.mDate }}</span><input type="date" value="{{ m.s.ent.date }}" onChange="{{ m.s.ent.onDate }}"></label>
+        <label class="m-f"><span class="l">{{ t.bmL }}</span><select value="{{ m.s.ent.bm }}" onChange="{{ m.s.ent.onBm }}"><sc-for list="{{ m.s.ent.bmOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.k }}">{{ o.label }}</option></sc-for></select></label>
         <label class="m-f"><span class="l">{{ t.mNote }}</span><input enterKeyHint="done" autoComplete="off" value="{{ m.s.ent.note }}" onChange="{{ m.s.ent.onNote }}"></label>
         <button class="m-f" role="switch" aria-checked="{{ m.s.ent.imp }}" onClick="{{ m.s.ent.togImp }}"><span class="l">{{ t.impFlag }}</span><span class="g"></span><span class="{{ m.s.ent.impSw }}"></span></button>
         <div class="m-act"><button class="{{ m.s.del.cls }}" onClick="{{ m.s.del.on }}">{{ m.s.del.label }}</button></div>
@@ -3916,7 +3935,7 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
         </sc-if>
         <div class="m-act"><button class="m-btn pri" onClick="{{ m.s.env.add }}">＋ {{ t.addEntryBtn }}</button><sc-if value="{{ m.s.env.edit }}" hint-placeholder-val="{{ false }}"><button class="m-btn" onClick="{{ m.s.env.edit }}">{{ t.mEditPj }}</button></sc-if></div>
         <div class="m-sub">{{ m.s.env.listL }}</div>
-        <sc-for list="{{ m.s.env.rows }}" as="e" hint-placeholder-count="4"><button class="m-row" onClick="{{ e.tap }}"><span class="m-cs" style="flex:none;width:40px">{{ e.d }}</span><div class="m-rm"><div class="m-rn" style="font-weight:500">{{ e.name }}<sc-if value="{{ e.imp }}" hint-placeholder-val="{{ false }}"><span class="m-imp">※</span></sc-if></div></div><span class="m-rv">{{ e.amt }}</span></button></sc-for>
+        <sc-for list="{{ m.s.env.rows }}" as="e" hint-placeholder-count="4"><button class="m-row" onClick="{{ e.tap }}"><span class="m-cs" style="flex:none;width:40px">{{ e.d }}</span><div class="m-rm"><div class="m-rn" style="font-weight:500">{{ e.name }}<sc-if value="{{ e.imp }}" hint-placeholder-val="{{ false }}"><span class="m-imp">※</span></sc-if></div><sc-if value="{{ e.bm }}" hint-placeholder-val="{{ false }}"><div class="m-rs">{{ e.bm }}</div></sc-if></div><span class="m-rv">{{ e.amt }}</span></button></sc-for>
         <sc-if value="{{ m.s.env.none }}" hint-placeholder-val="{{ false }}"><div class="m-empty">{{ m.s.env.none }}</div></sc-if>
       </sc-if>
 
@@ -4566,9 +4585,9 @@ html[data-mob] .m-srch input{flex:1 1 auto;min-width:0;border:0;background:trans
       </div>
       <div style="display:grid;gap:18px;max-height:66vh;overflow:auto;margin-right:-6px;padding-right:6px">
 
-        <sc-if value="{{ isZh }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:22px"><div style="font-size:13px;color:var(--tx2);line-height:1.75">按到手做预算：先算清到手，再分配，再对账。数据存在哪里见下方「数据与同步」。</div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">四个页面</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">仪表盘</div><div style="color:var(--tx2)">余额，加 21 张图，勾选显示</div><div style="color:var(--tx);font-weight:600">收入与到手</div><div style="color:var(--tx2)">填实发工资；没发薪就按州、身份、报税方式、协定、401(k) 测算</div><div style="color:var(--tx);font-weight:600">支出规划</div><div style="color:var(--tx2)">固定支出、信封、项目、存钱目标、单笔入账。规划按月独立，切月自动延续上月</div><div style="color:var(--tx);font-weight:600">记账</div><div style="color:var(--tx2)">记一笔、导入 CSV、看额度用量、跨期实际与流水。点 ※ 标记非理性消费</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">几个概念</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">规划口径</div><div style="color:var(--tx2)">额度默认按测算到手算，不受发薪日早晚影响。想按本月实收算，点信封标题旁的「按测算」切换</div><div style="color:var(--tx);font-weight:600">固定支出</div><div style="color:var(--tx2)">在哪个月加，从那个月起每个月都有，不用每月再加。改金额、删除也从那个月起往后算，前面的月份不动；后面某个月单独改过的，留着那个月自己的。填了「期数」，到期自动停</div><div style="color:var(--tx);font-weight:600">信封</div><div style="color:var(--tx2)">每月可支配切出来的额度，按月重置。加、改、删和固定支出一样，从当月起往后都算。没分完的进「自由支配」，接住没归类的消费</div><div style="color:var(--tx);font-weight:600">项目</div><div style="color:var(--tx2)">跨月的集中花销，有起止日期和总预算。按累计计，不占信封额度</div><div style="color:var(--tx);font-weight:600">单笔入账</div><div style="color:var(--tx2)">Bonus、RSU 等，按叠加在薪资之上的边际税率单独计税。还没分配的部分在规划总览里单独一行「单笔池未规划」，不算进每月的自由支配</div><div style="color:var(--tx);font-weight:600">报税方式</div><div style="color:var(--tx2)">单身、已婚合报、已婚分报，联邦税、州税和高收入附加的 Medicare 都跟着换。「比单身少缴税」是同样的收入和按单身报比。合报时可以填配偶薪资，没有收入就留空；税按两人各自单身时该缴的比例分，只算自己那份。F-1、J-1 还算非居民时，配偶是公民或税务居民才能合报，合报后两人的全球收入都要报税；不能合报就选分报。联邦税表跟着月份走：2026 年的月份用 2026 年的，2027 年起用 2027 年的。州税都按 2026 年的算，不含各州自己的小额抵免</div><div style="color:var(--tx);font-weight:600">存档</div><div style="color:var(--tx2)">到手测算可以另存几份，各填各的收入、地区和扣除。点测算页上的「存档」打开列表，点哪一份就看哪一份、改哪一份。带「规划用」的那一份是规划和仪表盘在用的，改别的存档不会动它；想换一份，点那一份的「用于规划」，原来那份会留在存档里。存档跟着云同步走，备份里也有</div><div style="color:var(--tx);font-weight:600">存档对比</div><div style="color:var(--tx2)">列表里点「对比」，几份存档互相比。选一份当基准，别的都写出比它多多少、少多少；不想看的那几份点掉就行。人民币和美元都有时填一次汇率，全部折成同一种钱，这个汇率和「币种显示」里的是同一个；没填就各写各的币种，只有币种相同的才比。「按几年平均」把这几年每年的数加起来再平均：一次性的收入和补贴只有第一年有，其余按每年都一样算；没填就照中国存档里填过的「均摊到」。美国的单笔收入默认是一次性的，每年都有的在薪资构成里改成「每年」。「开多少才打平」是别的都不变，只动工资，开到多少时选的那一项和基准一样</div><div style="color:var(--tx);font-weight:600">资产净值</div><div style="color:var(--tx2)">一年下来多出的身家：全年到手现金 + 进入账户（401(k)、雇主 match、HSA、ESPP；中国是公积金的个人和单位两份）。这时还没扣掉要花的钱，花多少在「粗算」里填</div><div style="color:var(--tx);font-weight:600">粗算</div><div style="color:var(--tx2)">在测算页上粗略算一年：填几项支出和投资，按月或按年都行。剩下现金 = 全年到手现金 − 花掉 − 投资；一年后多出 = 剩下现金 + 投资 + 进入账户。填了年数和投资年化就再往后推：投资每年年底投一次、按年化复利，现金和进入账户不算收益，收入和开销按不变算。「从规划带入」把当月的固定支出、支出信封、投资信封各合成一项。每份存档各有各的粗算；要按月细排，用「支出规划」</div><div style="color:var(--tx);font-weight:600">中国测算</div><div style="color:var(--tx2)">在「地区与身份」里选中国，按中国居民的工资薪金算，金额都是人民币。五险一金按所在城市的缴费基数扣，基数不填就按月薪加上每月发的计税补贴，再套上下限；个税按累计预扣，所以年初到手多、年底到手少。年终奖可以单独计税或并入综合所得，默认选税少的。股权激励（RSU、期权）填这一年归属或行权时算作收入的金额，单独计税；点 ¥ / $ 可以改填美元，再填汇率折成人民币。签字费、季度奖这类其他现金收入并入工资计税。补贴一项一项加，可以是每月、每年、一次性，也可以发几年：金额填每一笔多少，再填每年几笔、发几年。每项选怎么计税：发到手里的餐补、交通、通讯、住房、高温补贴并入工资，人才补贴先按 20%，差旅费津贴、误餐补助、育儿补贴免税，和你的情况不一样就自己改。给的不是钱的，比如购车补贴、员工折扣，把那一项从「现金」改成「非现金」：价值算进资产净值，不算进到手现金和粗算，税照样从现金里扣；真会用到的才填。股权和其他现金收入默认每年都有；也可以选一次性，或者填总额，选分几年。结果默认看第一年：一次性的都算在里面，发几年的算第一年那几笔。「均摊到」填了年数，就把这几年每年的到手分别算出来再平均，资产净值、全年到手、各项税和粗算都是平均每年的数；粗算往后推几年时，发完的就不再算。中国测算只是测算，不能用于规划；在规划用的那一份上选中国，会另存成一份存档</div><div style="color:var(--tx);font-weight:600">余额</div><div style="color:var(--tx2)">不连银行，由工具自己的数字推算。<br>流动 = 起始 + Σ（到手 − 记账）<br>只有记账影响余额；固定支出也要在记账里挂到对应项，规划额只做对照<br>账户 = 起始 + Σ（储蓄信封支出 + 进入账户）。401(k)、HSA、ESPP 等在「收入与到手 · 实收 · 进入账户」里记一笔就算进来；测算只是测算，不进余额。点仪表盘上的「账户」，直接跳到「账户构成」<br>投资本金 = 起始 + Σ（投资信封支出 − 取出）<br>市值手动记；记过之后新的投入、取出会自动加减到市值上。超过一个月没更新，「投资」按钮会变黄<br>取出在仪表盘「投资」里记，钱回到流动余额<br>只算到当前月份。和真实账户会有出入，看的是趋势</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">记账与收入</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">收入类型</div><div style="color:var(--tx2)">每笔实收的说明框右侧有个小 ▼，默认不分类。可选工资、奖金、报销、借款、副业；菜单顶部的输入框填名字点 ＋ 或回车，可以加自定义类别，之后每笔都能选，× 删除</div><div style="color:var(--tx);font-weight:600">借款</div><div style="color:var(--tx2)">类型选「借款」后，旁边出现小圆环：绿色是已抵扣的比例，黄色是待还。点开看每条抵扣来自哪个项目，以及待还金额</div><div style="color:var(--tx);font-weight:600">项目归入</div><div style="color:var(--tx2)">项目卡片上打开「区间内新消费默认归入」，记账栏的种类会切到这个项目，同一时间只有一个项目开着。只是预先选好，手动改别的信封以你的选择为准</div><div style="color:var(--tx);font-weight:600">可报销项目</div><div style="color:var(--tx2)">项目打开「可报销」后，卡片底部显示花费、已报、差额，并可用「+ 报销额」关联一笔报销款、「+ 抵扣」关联一笔借款，各填金额（抵扣还要填日期）</div><div style="color:var(--tx);font-weight:600">额度用量</div><div style="color:var(--tx2)">记账页顶部的本月实际支出、本月到手、本月结余，按全部流水计，不受筛选影响。「本月到手」旁可在实收和测算之间切换</div><div style="color:var(--tx);font-weight:600">跨期实际</div><div style="color:var(--tx2)">时间跨度可选本月、3 个月、6 个月、1 年，也可以自选起止月份；可看实际去向或逐月对比</div><div style="color:var(--tx);font-weight:600">对账</div><div style="color:var(--tx2)">余额卡片上的「对账」：日期默认是打开对账的当天，填核算后的真实流动余额（校正余额），点「记录对账」。校正额 = 校正余额 − 显示余额，记下后固定不变，从对账日期起生效：流动余额 = 账面 + 历次校正额。日期在对账当天及之前的记账都算进显示余额。删除一条对账，它的校正额也一起去掉</div><div style="color:var(--tx);font-weight:600">币种</div><div style="color:var(--tx2)">每笔实收、记账、进入账户，金额前面的 $ 点一下换成 ¥，再点换回来；对账、市值、取出、起始余额也一样。右上角的「$¥」（手机在 ⋯ 里）选怎么看：分币种、只看一种、按汇率合并成一种。汇率自己填，是 1 美元等于多少人民币，没填之前先照分币种显示。分币种时，图表一次只画一种，在「显示图表」旁边切换。信封、固定支出、项目预算和税都按美元算</div><div style="color:var(--tx);font-weight:600">换汇</div><div style="color:var(--tx2)">在「对账」左边。换出、换进各填一个数，中间的 ⇄ 换方向。只在两种余额之间搬，不算收入也不算支出。填了汇款手续费，「记账」里会多一笔「汇款手续费」，种类留着自己选；删掉这次换汇，这笔手续费也一起删</div><div style="color:var(--tx);font-weight:600">显示余额</div><div style="color:var(--tx2)">对账面板里的显示余额只算到所选日期为止；流动余额大数字还包含本月里日期在之后、已提前记下的到账和记账（比如月底的工资），所以两者可能不同，面板里会列出差了哪几笔</div></div></div>
-<div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">互动动画</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">会触发</div><div style="color:var(--tx2)">收入、投资、不理性消费、信封超标、支出超过时间进度、单笔大额、结余转负、零支出日；收入按类型（工资、奖金等）配不同的画面和文案</div><div style="color:var(--tx);font-weight:600">✦ 菜单</div><div style="color:var(--tx2)">顶栏 ✦ 里设置：显示方式（全屏 / 分级 / 轻提示）、语气（阴阳怪气 / 温柔 / 捧杀 / 冷酷 / 随机）、自定义文案、预览</div><div style="color:var(--tx);font-weight:600">情绪价值</div><div style="color:var(--tx2)">默认关闭。打开后每记一笔消费都会弹动画</div><div style="color:var(--tx);font-weight:600">自定义文案</div><div style="color:var(--tx2)">按事件和语气添加，可用 {amt}、{name} 等占位符。收入类型也能单独写</div><div style="color:var(--tx);font-weight:600">操作</div><div style="color:var(--tx2)">点动画中间保持显示（重新计 6 秒），点周围或按 Esc 关闭</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">筛选与报销</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">在哪</div><div style="color:var(--tx2)">「记账 · 跨期实际」卡片右上角的「筛选」。管这张卡片的支出、实收、结余和逐月对比；额度用量、信封、动画都不受影响</div><div style="color:var(--tx);font-weight:600">支出</div><div style="color:var(--tx2)">可以不计入投资、固定支出</div><div style="color:var(--tx);font-weight:600">项目</div><div style="color:var(--tx2)">勾「项目单列」后，项目的花费不进支出，关联到项目的报销款和借款抵扣不进到账，单独算一行 C = 报销 + 抵扣 − 花费，结余不变。<br>花费按记账日期、报销和抵扣按各自日期计入区间。<br>可以只对可报销项目（显示「项目差额」）、只对非报销项目（显示「项目花费」），或者全部。<br>可报销和全部模式下可再勾「未报销的项目暂不计入结余」：未结项、还没关联任何报销或抵扣的可报销项目，花费先不算</div><div style="color:var(--tx);font-weight:600">待还借款</div><div style="color:var(--tx2)">勾上后，借款只算已抵扣的部分，剩下待还的不计入。已抵扣的部分算在抵扣发生的那个月</div><div style="color:var(--tx);font-weight:600">其他类型</div><div style="color:var(--tx2)">工资、奖金、副业、自定义类型、未分类，勾上就整笔不计入</div><div style="color:var(--tx);font-weight:600">报销流程</div><div style="color:var(--tx2)">出差建一个项目，打开「可报销」，花费照常记在项目下。报销款记一笔类型为「报销」的收入；用备用金的，记一笔「借款」。然后在项目里用「+ 报销额」「+ 抵扣」关联，填金额和日期。借款旁的小圆环显示已抵扣和待还</div><div style="color:var(--tx);font-weight:600">例子</div><div style="color:var(--tx2)">借备用金 2000，出差花 1550，抵扣 1700。<br>不筛选：支出 1550，到账 2000，结余 +450。<br>勾待还借款：到账 1700，结余 +150。<br>再勾项目单列：支出、到账都不含这次出差，单列 C = +150，结余仍 +150</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">手机版</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">记一笔</div><div style="color:var(--tx2)">打开就在这一页。金额可以直接列算式；日期默认今天，点右上角改；常用的分类排在前面，「全部」里可以搜，支持拼音；记错了点「撤销」</div><div style="color:var(--tx);font-weight:600">改一笔</div><div style="color:var(--tx2)">「记账」里点任意一行。点额度用量里的分类，能看近 6 个月和当月每一笔</div><div style="color:var(--tx);font-weight:600">规划</div><div style="color:var(--tx2)">固定支出的「期数」留空就是长期支出；信封打开「单笔」表示一个月只付一次，后面的月份照样有</div><div style="color:var(--tx);font-weight:600">折叠</div><div style="color:var(--tx2)">「记账」里的「额度用量」和「明细」，点标题展开或收起，记住上次的样子</div><div style="color:var(--tx);font-weight:600">弹层</div><div style="color:var(--tx2)">往下拖或点「完成」关闭，改动自动保存</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">数据与同步</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">账本在哪</div><div style="color:var(--tx2)">在你自己 GitHub 的私有仓库里，只有你能看。手机和电脑读写同一份，断网时先存在本机，联网后自动补上；两边改了同一项，以后改的为准。外观、语言和当前月份各设备各记各的</div><div style="color:var(--tx);font-weight:600">密钥</div><div style="color:var(--tx2)">只能打开账本这一个仓库，每台设备粘一次。丢了手机就去 GitHub 删掉它，再生成一个新的：Repository access 选 Only select repositories，再选 truenet-data，其余不用动。然后在「同步与备份」里点「更换密钥」</div><div style="color:var(--tx);font-weight:600">自动备份</div><div style="color:var(--tx2)">每周自动存一份完整数据，新的盖掉旧的，没有改动就不重复存。清空、导入、恢复之前也会存一份，同样只留最近的一份。点右上角的云朵（手机在 ⋯ 里）打开「同步与备份」，点「恢复」就整个回到那时的样子</div><div style="color:var(--tx);font-weight:600">改名</div><div style="color:var(--tx2)">在电脑上点左上角的名字就能改</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">税务口径</div><div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">联邦</div><div style="color:var(--tx3)"><sc-for list="{{ taxFacts }}" as="q" hint-placeholder-count="2"><div>{{ q.a }}</div></sc-for></div><div style="color:var(--tx);font-weight:600">州</div><div style="color:var(--tx3)">50 州 + D.C.，累进州按主要档位简化。除 NYC 与 MD 县税外，未含市/县税与 SDI/PFL</div><div style="color:var(--tx);font-weight:600">上限</div><div style="color:var(--tx3)"><sc-for list="{{ taxFacts }}" as="q" hint-placeholder-count="2"><div>{{ q.b }}</div></sc-for></div><div style="color:var(--tx);font-weight:600">FICA</div><div style="color:var(--tx3)">HSA、FSA 走 Section 125 免 FICA；401(k) 减应税工资但仍缴 FICA；Roth 不减税。PA 单独处理</div><div style="color:var(--tx);font-weight:600">未建模</div><div style="color:var(--tx3)">ESPP 卖出的收益。match 与 ESPP 折扣算进入账户，不计应税工资</div><div style="color:var(--tx);font-weight:600">身份</div><div style="color:var(--tx3)">F-1 / J-1 ≤5 个日历年按非居民：免 FICA，一般无标准扣除。Treaty 需随报税申报（Form 8833）</div><div style="color:var(--tx);font-weight:600">中国</div><div style="color:var(--tx3)">2026 年度缴费基数：北京、上海、深圳、广州、杭州、南京、苏州、成都、武汉、西安；其他城市的基数照填的算。个人缴养老 8%、医疗 2%、失业 0.2%–0.5%，公积金单位同额。个税用综合所得年度税率表，每月减除 5,000 元；专项附加扣除：子女每人每月 2,000、赡养老人最多 3,000、租房 800–1,500、房贷利息 1,000，其余填「其他扣除」。年终奖单独计税、上市公司（含境外上市）的股权激励单独计税，都执行到 2027 年底；股权激励一年里的几次合起来，全额适用年度税率表，非上市公司的不适用。外币按申报的上一个月最后一天的人民币汇率中间价折算，次月申报的话就是归属那个月的月底。补贴、津贴一般都并入工资计税，公司给东西、出钱替你买的也算收入，按发票价或市场价计；不计税的有差旅费津贴、误餐补助（因公在外、回不来吃饭才算，每月发给大家的餐补不算）、独生子女补贴、托儿补助费和国家育儿补贴（每个孩子每年 3,600，到 3 周岁）。公务交通、通讯补贴，当地定了扣除标准的，标准以内不计税，拆成两项填。单位发的安家费、搬家费也并入工资，只有按国家统一规定发给干部、职工的安家费免税。市、区发的人才补贴多数按偶然所得 20% 计税，由单位发、没有指名给个人的并入工资；各地说法不一样，以当地税务局为准。每一项四舍五入到分，各地取整的规矩不一样，和工资条会差几块钱</div></div></div><div style="border-top:1px solid var(--line);padding-top:13px;font-size:11.5px;color:var(--tx3);line-height:1.7">一次性收入公司代扣的 22% 只是预扣，年度汇算按本页税档。本工具仅作规划参考，不构成税务建议。</div></div></sc-if><sc-if value="{{ isEn }}" hint-placeholder-val="{{ false }}"><div style="display:grid;gap:22px"><div style="font-size:13px;color:var(--tx2);line-height:1.75">Budget from what actually lands: work out take-home, allocate it, then reconcile. Where your data is kept is under “Data &amp; sync” below.</div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Four pages</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Dashboard</div><div style="color:var(--tx2)">Your balance, plus 21 charts you can toggle</div><div style="color:var(--tx);font-weight:600">Income</div><div style="color:var(--tx2)">Enter real paychecks; before payday, estimate from state, status, filing status, treaty and 401(k)</div><div style="color:var(--tx);font-weight:600">Planning</div><div style="color:var(--tx2)">Fixed costs, envelopes, projects, savings goals, one-time income. Plans are per-month and a new month inherits the last</div><div style="color:var(--tx);font-weight:600">Ledger</div><div style="color:var(--tx2)">Add entries, import a CSV, watch usage, cross-period totals and the month’s flow. Click ※ to flag impulse spending</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Concepts</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Planning basis</div><div style="color:var(--tx2)">Limits follow the estimated take-home, so payday timing does not move them. Switch to actual pay from the pill beside the envelope heading</div><div style="color:var(--tx);font-weight:600">Fixed costs</div><div style="color:var(--tx2)">Add one and it is there every month from then on. Changing or deleting it also applies from that month on: earlier months stay as they were, and a later month you edited by hand keeps its own value. With a number of payments, it stops by itself</div><div style="color:var(--tx);font-weight:600">Envelopes</div><div style="color:var(--tx2)">Slices of monthly disposable income, reset each month. Like fixed costs, adding, changing or deleting one applies from that month on. What you leave unallocated absorbs uncategorised spending</div><div style="color:var(--tx);font-weight:600">Projects</div><div style="color:var(--tx2)">Concentrated spending across months, with dates and a budget. Counted cumulatively, outside envelope limits</div><div style="color:var(--tx);font-weight:600">One-time</div><div style="color:var(--tx2)">Bonus, RSU and the like, taxed at the marginal rate stacked on salary. What you have not allocated yet has its own line in the plan overview, “One-off pool unplanned”, and is not mixed into each month’s unallocated money</div><div style="color:var(--tx);font-weight:600">Filing status</div><div style="color:var(--tx2)">Single, married filing jointly or married filing separately; federal tax, state tax and the extra Medicare on high pay all follow it. “Less tax than single” compares the same income filed as single. For a joint return, enter your spouse’s salary or leave it empty if there is none; the tax is split by what each of you would owe as single, and only your share is shown. While you are a non-resident on F-1 or J-1, you can file jointly only if your spouse is a US citizen or tax resident, and both of you are then taxed on worldwide income; otherwise file separately. Federal tables follow the month: months in 2026 use the 2026 tables, and 2027 onward uses 2027. State tax uses 2026 tables throughout and leaves out small state credits</div><div style="color:var(--tx);font-weight:600">Scenarios</div><div style="color:var(--tx2)">Save copies of the estimator, each with its own income, location and deductions. The Scenarios button on the estimator page opens the list; pick one to view and edit it. The one marked “Feeds the plan” is what Planning and the Dashboard use, and editing another scenario never touches it. To switch, press “Use for plan” on another one; the previous one stays in the list. Scenarios sync and are included in backups</div><div style="color:var(--tx);font-weight:600">Comparing</div><div style="color:var(--tx2)">Press Compare in the list to set scenarios against each other. Pick one as the baseline and the rest show how much more or less they come to; turn off the ones you don’t need. When both yuan and dollars are involved, enter an exchange rate once and everything is shown in one currency; it is the same rate as under Currency. Without a rate each keeps its own currency, and only those sharing a currency are compared. “Averaged over” adds up each of those years and takes the average: one-time income and allowances exist in the first year only, everything else repeats every year. Left empty, it follows the “Averaged over” set in your China scenarios. One-off income in a US scenario counts as one-time unless you switch it to per year in the pay breakdown. “Break-even pay” changes nothing but the salary, and shows what it would have to be for the chosen line to match the baseline</div><div style="color:var(--tx);font-weight:600">Net worth</div><div style="color:var(--tx2)">What a year adds to what you own: net cash for the year plus what goes into accounts (401(k), employer match, HSA, ESPP; in China, both halves of the housing fund). Spending is not taken out yet — enter that under Rough plan</div><div style="color:var(--tx);font-weight:600">Rough plan</div><div style="color:var(--tx2)">A quick look at a year, on the estimator page: add a few spending and investing lines, per month or per year. Cash left = net cash for the year − spent − invested; up after a year = cash left + invested + into accounts. Enter a number of years and a return to look further ahead: investments go in once at the end of each year and compound, cash and accounts earn nothing, income and spending stay the same. “Fill from the plan” turns this month’s fixed costs, spending envelopes and investing envelopes into one line each. Every scenario has its own rough plan; for month-by-month detail use Planning</div><div style="color:var(--tx);font-weight:600">China</div><div style="color:var(--tx2)">Choose China under Location &amp; status to estimate pay as a resident of China, all in yuan. Social insurance and the housing fund are taken on your city’s contribution base; leave the base empty to use your monthly pay plus the taxed monthly allowances, within the city’s floor and cap. Income tax is withheld cumulatively, so take-home is higher early in the year and lower late. The annual bonus can be taxed separately or with annual income; by default the lower one is used. For equity (RSUs, options), enter what counts as income when it vests or is exercised that year; it is taxed separately. Switch ¥ / $ to enter it in dollars with an exchange rate. Other cash pay such as a sign-on or quarterly bonus is taxed with your pay. Add allowances one by one: monthly, yearly, one-time or multi-year. For multi-year ones, enter the amount of each payment, how many payments a year and for how many years. Choose how each is taxed: cash for meals, commuting, phone, housing or heat goes with pay, a talent subsidy starts at a flat 20%, and travel, missed-meal and childcare allowances are tax-free; change it where your case differs. For something other than money, such as a car-purchase subsidy or a staff discount, switch that item from Cash to Non-cash: its value counts in net worth but not in net cash or the rough plan, and its tax still comes out of cash. Only enter what you would really use. Equity and other cash pay repeat every year by default; you can also mark them one-time, or enter the total and spread it over several years. Results show the first year by default, with one-time items counted in full. Fill in “Averaged over” to work out each of those years and show the yearly average for net worth, net cash, taxes and the rough plan. When the rough plan looks years ahead, items stop once they are paid out. A China estimate cannot feed the plan; choosing China on the scenario that feeds the plan saves a new scenario instead</div><div style="color:var(--tx);font-weight:600">Balance</div><div style="color:var(--tx2)">No bank connection — computed from this tool’s own numbers.<br>Liquid = opening + Σ(income − entries − fixed costs)<br>Accounts = opening + Σ(saving envelopes + into accounts). 401(k), HSA, ESPP and the like count once logged under Into accounts on the income page; estimates never do. Click Accounts on the dashboard to jump to its breakdown<br>Invested principal = opening + Σ(investment envelopes − withdrawals)<br>Market value is entered by hand; later deposits and withdrawals adjust it automatically. The Investments button turns amber after a month without an update<br>Record withdrawals under Investments on the dashboard; the money returns to liquid balance<br>Counted through the current month. It will drift from your real accounts; read the trend</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Ledger &amp; income</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Income type</div><div style="color:var(--tx2)">A small ▼ inside each pay note; untyped by default. Pick Salary, Bonus, Reimburse, Loan or Side gig; type a name at the top and press + or Enter to add your own type, × to delete</div><div style="color:var(--tx);font-weight:600">Loans</div><div style="color:var(--tx2)">A Loan shows a small ring: green is the offset share, amber is still due. Click it to see each offset by project and the amount due</div><div style="color:var(--tx);font-weight:600">Auto-assign</div><div style="color:var(--tx2)">Turn on auto-assign on a project and the entry bar switches to it; only one project at a time. It only presets the choice: picking another envelope wins</div><div style="color:var(--tx);font-weight:600">Reimbursable</div><div style="color:var(--tx2)">With "Reimbursable" on, the project shows spent, back and net, and lets you link a reimbursement ("+ Reimbursement") or a loan ("+ Offset") with an amount (offsets also take a date)</div><div style="color:var(--tx);font-weight:600">Usage</div><div style="color:var(--tx2)">Spent, income and net at the top of Ledger use every record and ignore filters. Toggle income between actual and estimate</div><div style="color:var(--tx);font-weight:600">Cross-period</div><div style="color:var(--tx2)">Spans: this month, 3 mo, 6 mo, 1 yr, or a custom range; view by category or month by month</div><div style="color:var(--tx);font-weight:600">Reconcile</div><div style="color:var(--tx2)">On the balance card: the date defaults to the day you open it; enter the true liquid balance you counted and save. Correction = true balance − shown balance; it is fixed once saved and applies from that date on: liquid balance = book + all corrections. Entries dated on or before that day count toward the shown balance. Deleting a reconciliation removes its correction</div><div style="color:var(--tx);font-weight:600">Currency</div><div style="color:var(--tx2)">Click the $ in front of an amount to make that record ¥, and again to change it back: paychecks, ledger entries and into-accounts, and also reconciling, valuations, withdrawals and starting balances. The $¥ button at the top right (under ⋯ on a phone) sets the view: separate, one currency only, or everything converted into one. You enter the rate yourself, as yuan per US dollar; until you do, the view stays separate. In the separate view the charts draw one currency at a time; switch it beside Charts. Envelopes, fixed costs, project budgets and tax are in US dollars</div><div style="color:var(--tx);font-weight:600">Exchange</div><div style="color:var(--tx2)">Left of Reconcile. Enter what went out and what came in; ⇄ swaps the direction. It only moves money between the two balances, so it is neither income nor spending. A transfer fee is added to the ledger as “Transfer fee” with no category, for you to pick; deleting the exchange deletes that fee too</div><div style="color:var(--tx);font-weight:600">Shown balance</div><div style="color:var(--tx2)">In the panel it stops at the chosen date; the big liquid number also includes this month's entries and pay already logged for later dates (e.g. an end-of-month paycheck), so the two can differ — the panel lists what makes up the gap</div></div></div>
-<div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Animations</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Triggers</div><div style="color:var(--tx2)">Income, investing, impulse spend, envelope over, ahead of pace, large expense, net negative, no-spend day; income types get their own visuals and lines</div><div style="color:var(--tx);font-weight:600">✦ menu</div><div style="color:var(--tx2)">Display (full / tiered / toast), tone (four tones or random), custom lines, preview</div><div style="color:var(--tx);font-weight:600">Every expense</div><div style="color:var(--tx2)">Off by default. When on, every expense plays an animation</div><div style="color:var(--tx);font-weight:600">Custom lines</div><div style="color:var(--tx2)">Per event and tone, with placeholders like {amt} and {name}; income types included</div><div style="color:var(--tx);font-weight:600">Controls</div><div style="color:var(--tx2)">Click the center to keep it (restarts 6 s); click outside or Esc to close</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Filters &amp; reimbursement</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Where</div><div style="color:var(--tx2)">"Filter" at the top right of Ledger · Cross-period. Applies to that card’s spending, pay, net and month view; envelopes, usage and animations are unaffected</div><div style="color:var(--tx);font-weight:600">Spending</div><div style="color:var(--tx2)">Exclude investing or fixed costs</div><div style="color:var(--tx);font-weight:600">Projects</div><div style="color:var(--tx2)">"Show projects separately": project spending leaves spending, linked reimbursements and loan offsets leave pay, and a separate line C = reimbursed + offset − spent keeps net unchanged.<br>Spending counts by entry date; reimbursements and offsets by their own dates.<br>Applies to reimbursable (shown as project net), non-reimbursable (shown as project spend), or all projects.<br>With reimbursable or all, "Skip not-yet-reimbursed projects" leaves out open reimbursable projects with nothing linked yet</div><div style="color:var(--tx);font-weight:600">Loans due</div><div style="color:var(--tx2)">When checked, a loan counts only its offset part; what is still owed is left out. Offsets count in the month they happen</div><div style="color:var(--tx);font-weight:600">Other types</div><div style="color:var(--tx2)">Salary, bonus, side gig, custom types, untyped: checked means the whole record is left out</div><div style="color:var(--tx);font-weight:600">Workflow</div><div style="color:var(--tx2)">Make a project for the trip and turn on "Reimbursable"; log spending under it. Record the reimbursement as income of type Reimburse, or the advance as a Loan. In the project, use "+ Reimbursement" / "+ Offset" to link them with amount and date. The ring next to a loan shows offset vs due</div><div style="color:var(--tx);font-weight:600">Example</div><div style="color:var(--tx2)">Advance 2000, trip spend 1550, offset 1700.<br>No filter: spend 1550, pay 2000, net +450.<br>Loans due: pay 1700, net +150.<br>Plus projects separately: the trip leaves both sides, C = +150, net still +150</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Phone layout</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Add</div><div style="color:var(--tx2)">The app opens here. Type a sum straight into the amount; the date is today unless you change it at the top right; your most used categories come first and All can be searched; tap Undo if you slip</div><div style="color:var(--tx);font-weight:600">Edit</div><div style="color:var(--tx2)">Tap any row in Ledger. Tap a category under Budget use for its last six months and every entry</div><div style="color:var(--tx);font-weight:600">Planning</div><div style="color:var(--tx2)">Leave Payments blank for an ongoing fixed cost; switch on One-time for an envelope you pay in one go; later months still have it</div><div style="color:var(--tx);font-weight:600">Folding</div><div style="color:var(--tx2)">In Ledger, tap “Budget use” or “Entries” to open or close it. It stays the way you left it</div><div style="color:var(--tx);font-weight:600">Sheets</div><div style="color:var(--tx2)">Drag down or tap Done to close; changes save by themselves</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Data &amp; sync</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Your ledger</div><div style="color:var(--tx2)">Lives in a private repository in your own GitHub account that only you can see. Your phone and computer read and write the same copy. Offline changes are kept on the device and sent when you are back online; if both sides change the same item, the later change wins. Appearance, language and the open month stay per device</div><div style="color:var(--tx);font-weight:600">Key</div><div style="color:var(--tx2)">Opens that one repository and nothing else; paste it once per device. If you lose a device, delete the key on GitHub and make a new one: under Repository access choose Only select repositories, then truenet-data, and leave the rest. Then tap Change key under Sync &amp; backup</div><div style="color:var(--tx);font-weight:600">Backup</div><div style="color:var(--tx2)">A full copy is saved every week, replacing the last one, and skipped if nothing changed. One is also saved before a reset, an import or a restore, and only the latest of those is kept. Open Sync &amp; backup from the cloud icon at the top right (under ⋯ on a phone) and tap Restore to go back to exactly how things were</div><div style="color:var(--tx);font-weight:600">Rename</div><div style="color:var(--tx2)">On a computer, click the name at the top left to change it</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Tax basis</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Federal</div><div style="color:var(--tx3)"><sc-for list="{{ taxFacts }}" as="q" hint-placeholder-count="2"><div>{{ q.a }}</div></sc-for></div><div style="color:var(--tx);font-weight:600">State</div><div style="color:var(--tx3)">All 50 + D.C.; progressive states simplified to main brackets. City and county taxes and SDI/PFL excluded, apart from NYC and the MD county tax</div><div style="color:var(--tx);font-weight:600">Limits</div><div style="color:var(--tx3)"><sc-for list="{{ taxFacts }}" as="q" hint-placeholder-count="2"><div>{{ q.b }}</div></sc-for></div><div style="color:var(--tx);font-weight:600">FICA</div><div style="color:var(--tx3)">HSA and FSA run through Section 125 and avoid it; 401(k) cuts taxable wages but still pays it; Roth cuts nothing. PA handled separately</div><div style="color:var(--tx);font-weight:600">Not modelled</div><div style="color:var(--tx3)">Gains at ESPP sale. Employer match and the ESPP discount count as into-accounts, not taxable wages</div><div style="color:var(--tx);font-weight:600">Status</div><div style="color:var(--tx3)">F-1 / J-1 within five calendar years are non-resident: no FICA, generally no standard deduction. Treaty benefits must be claimed on your return (Form 8833)</div><div style="color:var(--tx);font-weight:600">China</div><div style="color:var(--tx3)">2026 contribution bases for Beijing, Shanghai, Shenzhen, Guangzhou, Hangzhou, Nanjing, Suzhou, Chengdu, Wuhan and Xi’an; for any other city the base you enter is used as is. You pay 8% pension, 2% medical and 0.2–0.5% unemployment; the employer matches your housing fund. Income tax uses the annual table for comprehensive income with ¥5,000 a month off; additional deductions: ¥2,000 a month per child, up to ¥3,000 for elder care, ¥800–1,500 for rent, ¥1,000 for mortgage interest, anything else under Other. Separate taxation of the bonus and of listed-company equity awards (overseas listings included) both run to the end of 2027; equity income within a year is added up and taxed on the annual table, and awards from unlisted companies do not qualify. Foreign currency is converted at the yuan central parity rate on the last day of the month before filing, normally the end of the month the award vests. Allowances are generally taxed with pay, and so are benefits in kind from an employer, at the invoice price or market value. Not taxed: travel allowances, missed-meal allowances (only when work keeps you out at mealtime; a monthly meal allowance for everyone does not count), only-child allowances, nursery subsidies and the national childcare subsidy (¥3,600 a year per child until age 3). Where a city sets a standard for business transport or phone allowances, the part within it is not taxed; enter it as two items. Settling-in and moving allowances from an employer are taxed with pay; only settling-in payments made to staff under national rules are exempt. City and district talent subsidies are mostly taxed as incidental income at 20%, or with pay when the employer hands them out without naming you; practice varies, so check with the local tax office. Each item is rounded to the cent; cities round differently, so a payslip can be a few yuan off</div></div></div><div style="border-top:1px solid var(--line);padding-top:13px;font-size:11.5px;color:var(--tx3);line-height:1.7">The 22% withheld on one-time income is only withholding; the annual return settles at the brackets here. This tool is for planning only and is not tax advice.</div></div></sc-if>
+        <sc-if value="{{ isZh }}" hint-placeholder-val="{{ true }}"><div style="display:grid;gap:22px"><div style="font-size:13px;color:var(--tx2);line-height:1.75">按到手做预算：先算清到手，再分配，再对账。数据存在哪里见下方「数据与同步」。</div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">四个页面</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">仪表盘</div><div style="color:var(--tx2)">余额，加 21 张图，勾选显示</div><div style="color:var(--tx);font-weight:600">收入与到手</div><div style="color:var(--tx2)">填实发工资；没发薪就按州、身份、报税方式、协定、401(k) 测算</div><div style="color:var(--tx);font-weight:600">支出规划</div><div style="color:var(--tx2)">固定支出、信封、项目、存钱目标、单笔入账。规划按月独立，切月自动延续上月</div><div style="color:var(--tx);font-weight:600">记账</div><div style="color:var(--tx2)">记一笔、导入 CSV、看额度用量、跨期实际与流水。点 ※ 标记非理性消费</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">几个概念</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">规划口径</div><div style="color:var(--tx2)">额度默认按测算到手算，不受发薪日早晚影响。想按本月实收算，点信封标题旁的「按测算」切换</div><div style="color:var(--tx);font-weight:600">固定支出</div><div style="color:var(--tx2)">在哪个月加，从那个月起每个月都有，不用每月再加。改金额、删除也从那个月起往后算，前面的月份不动；后面某个月单独改过的，留着那个月自己的。填了「期数」，到期自动停</div><div style="color:var(--tx);font-weight:600">信封</div><div style="color:var(--tx2)">每月可支配切出来的额度，按月重置。加、改、删和固定支出一样，从当月起往后都算。没分完的进「自由支配」，接住没归类的消费</div><div style="color:var(--tx);font-weight:600">项目</div><div style="color:var(--tx2)">跨月的集中花销，有起止日期和总预算。按累计计，不占信封额度</div><div style="color:var(--tx);font-weight:600">单笔入账</div><div style="color:var(--tx2)">Bonus、RSU 等，按叠加在薪资之上的边际税率单独计税。还没分配的部分在规划总览里单独一行「单笔池未规划」，不算进每月的自由支配</div><div style="color:var(--tx);font-weight:600">报税方式</div><div style="color:var(--tx2)">单身、已婚合报、已婚分报，联邦税、州税和高收入附加的 Medicare 都跟着换。「比单身少缴税」是同样的收入和按单身报比。合报时可以填配偶薪资，没有收入就留空；税按两人各自单身时该缴的比例分，只算自己那份。F-1、J-1 还算非居民时，配偶是公民或税务居民才能合报，合报后两人的全球收入都要报税；不能合报就选分报。联邦税表跟着月份走：2026 年的月份用 2026 年的，2027 年起用 2027 年的。州税都按 2026 年的算，不含各州自己的小额抵免</div><div style="color:var(--tx);font-weight:600">存档</div><div style="color:var(--tx2)">到手测算可以另存几份，各填各的收入、地区和扣除。点测算页上的「存档」打开列表，点哪一份就看哪一份、改哪一份。带「规划用」的那一份是规划和仪表盘在用的，改别的存档不会动它；想换一份，点那一份的「用于规划」，原来那份会留在存档里。存档跟着云同步走，备份里也有</div><div style="color:var(--tx);font-weight:600">存档对比</div><div style="color:var(--tx2)">列表里点「对比」，几份存档互相比。选一份当基准，别的都写出比它多多少、少多少；不想看的那几份点掉就行。人民币和美元都有时填一次汇率，全部折成同一种钱，这个汇率和「币种显示」里的是同一个；没填就各写各的币种，只有币种相同的才比。「按几年平均」把这几年每年的数加起来再平均：一次性的收入和补贴只有第一年有，其余按每年都一样算；没填就照中国存档里填过的「均摊到」。美国的单笔收入默认是一次性的，每年都有的在薪资构成里改成「每年」。「开多少才打平」是别的都不变，只动工资，开到多少时选的那一项和基准一样</div><div style="color:var(--tx);font-weight:600">资产净值</div><div style="color:var(--tx2)">一年下来多出的身家：全年到手现金 + 进入账户（401(k)、雇主 match、HSA、ESPP；中国是公积金的个人和单位两份）。这时还没扣掉要花的钱，花多少在「粗算」里填</div><div style="color:var(--tx);font-weight:600">粗算</div><div style="color:var(--tx2)">在测算页上粗略算一年：填几项支出和投资，按月或按年都行。剩下现金 = 全年到手现金 − 花掉 − 投资；一年后多出 = 剩下现金 + 投资 + 进入账户。填了年数和投资年化就再往后推：投资每年年底投一次、按年化复利，现金和进入账户不算收益，收入和开销按不变算。「从规划带入」把当月的固定支出、支出信封、投资信封各合成一项。每份存档各有各的粗算；要按月细排，用「支出规划」</div><div style="color:var(--tx);font-weight:600">中国测算</div><div style="color:var(--tx2)">在「地区与身份」里选中国，按中国居民的工资薪金算，金额都是人民币。五险一金按所在城市的缴费基数扣，基数不填就按月薪加上每月发的计税补贴，再套上下限；个税按累计预扣，所以年初到手多、年底到手少。年终奖可以单独计税或并入综合所得，默认选税少的。股权激励（RSU、期权）填这一年归属或行权时算作收入的金额，单独计税；点 ¥ / $ 可以改填美元，再填汇率折成人民币。签字费、季度奖这类其他现金收入并入工资计税。补贴一项一项加，可以是每月、每年、一次性，也可以发几年：金额填每一笔多少，再填每年几笔、发几年。每项选怎么计税：发到手里的餐补、交通、通讯、住房、高温补贴并入工资，人才补贴先按 20%，差旅费津贴、误餐补助、育儿补贴免税，和你的情况不一样就自己改。给的不是钱的，比如购车补贴、员工折扣，把那一项从「现金」改成「非现金」：价值算进资产净值，不算进到手现金和粗算，税照样从现金里扣；真会用到的才填。股权和其他现金收入默认每年都有；也可以选一次性，或者填总额，选分几年。结果默认看第一年：一次性的都算在里面，发几年的算第一年那几笔。「均摊到」填了年数，就把这几年每年的到手分别算出来再平均，资产净值、全年到手、各项税和粗算都是平均每年的数；粗算往后推几年时，发完的就不再算。中国测算只是测算，不能用于规划；在规划用的那一份上选中国，会另存成一份存档</div><div style="color:var(--tx);font-weight:600">余额</div><div style="color:var(--tx2)">不连银行，由工具自己的数字推算。<br>流动 = 起始 + Σ（到手 − 记账）<br>只有记账影响余额；固定支出也要在记账里挂到对应项，规划额只做对照<br>账户 = 起始 + Σ（储蓄信封支出 + 进入账户）。401(k)、HSA、ESPP 等在「收入与到手 · 实收 · 进入账户」里记一笔就算进来；测算只是测算，不进余额。点仪表盘上的「账户」，直接跳到「账户构成」<br>投资本金 = 起始 + Σ（投资信封支出 − 取出）<br>市值手动记；记过之后新的投入、取出会自动加减到市值上。超过一个月没更新，「投资」按钮会变黄<br>取出在仪表盘「投资」里记，钱回到流动余额<br>只算到当前月份。和真实账户会有出入，看的是趋势</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">记账与收入</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">收入类型</div><div style="color:var(--tx2)">每笔实收的说明框右侧有个小 ▼，默认不分类。可选工资、奖金、报销、借款、副业；菜单顶部的输入框填名字点 ＋ 或回车，可以加自定义类别，之后每笔都能选，× 删除</div><div style="color:var(--tx);font-weight:600">借款</div><div style="color:var(--tx2)">类型选「借款」后，旁边出现小圆环：绿色是已抵扣的比例，黄色是待还。点开看每条抵扣来自哪个项目，以及待还金额</div><div style="color:var(--tx);font-weight:600">项目归入</div><div style="color:var(--tx2)">项目卡片上打开「区间内新消费默认归入」，记账栏的种类会切到这个项目，同一时间只有一个项目开着。只是预先选好，手动改别的信封以你的选择为准</div><div style="color:var(--tx);font-weight:600">可报销项目</div><div style="color:var(--tx2)">项目打开「可报销」后，卡片底部显示花费、已报、差额，并可用「+ 报销额」关联一笔报销款、「+ 抵扣」关联一笔借款，各填金额（抵扣还要填日期）</div><div style="color:var(--tx);font-weight:600">算在哪个月</div><div style="color:var(--tx2)">日期照实填；想让这笔占别的月份的额度，改「算在」就行。比如月底交下个月的房租，日期还是交的那天，「算在」选下个月，就记进下个月的房租。<br>记一笔时在日期旁边选（手机在金额下面）；已经记过的，电脑上点那一笔的日期，手机上点开那一笔。<br>信封、固定支出、每月的支出和结余、跨期实际、规划总览都看「算在」的月份；余额、对账、日历和热力图看花钱那天。这个月花掉、算在别的月份的，明细里照样列着，颜色淡一些，不进这个月的合计</div><div style="color:var(--tx);font-weight:600">额度用量</div><div style="color:var(--tx2)">记账页顶部的本月实际支出、本月到手、本月结余，按全部流水计，不受筛选影响。「本月到手」旁可在实收和测算之间切换</div><div style="color:var(--tx);font-weight:600">跨期实际</div><div style="color:var(--tx2)">时间跨度可选本月、3 个月、6 个月、1 年，也可以自选起止月份；可看实际去向或逐月对比</div><div style="color:var(--tx);font-weight:600">对账</div><div style="color:var(--tx2)">余额卡片上的「对账」：日期默认是打开对账的当天，填核算后的真实流动余额（校正余额），点「记录对账」。校正额 = 校正余额 − 显示余额，记下后固定不变，从对账日期起生效：流动余额 = 账面 + 历次校正额。日期在对账当天及之前的记账都算进显示余额。删除一条对账，它的校正额也一起去掉</div><div style="color:var(--tx);font-weight:600">币种</div><div style="color:var(--tx2)">每笔实收、记账、进入账户，金额前面的 $ 点一下换成 ¥，再点换回来；对账、市值、取出、起始余额也一样。右上角的「$¥」（手机在 ⋯ 里）选怎么看：分币种、只看一种、按汇率合并成一种。汇率自己填，是 1 美元等于多少人民币，没填之前先照分币种显示。分币种时，图表一次只画一种，在「显示图表」旁边切换。信封、固定支出、项目预算和税都按美元算</div><div style="color:var(--tx);font-weight:600">换汇</div><div style="color:var(--tx2)">在「对账」左边。换出、换进各填一个数，中间的 ⇄ 换方向。只在两种余额之间搬，不算收入也不算支出。填了汇款手续费，「记账」里会多一笔「汇款手续费」，种类留着自己选；删掉这次换汇，这笔手续费也一起删</div><div style="color:var(--tx);font-weight:600">显示余额</div><div style="color:var(--tx2)">对账面板里的显示余额只算到所选日期为止；流动余额大数字还包含本月里日期在之后、已提前记下的到账和记账（比如月底的工资），所以两者可能不同，面板里会列出差了哪几笔</div></div></div>
+<div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">互动动画</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">会触发</div><div style="color:var(--tx2)">收入、投资、不理性消费、信封超标、支出超过时间进度、单笔大额、结余转负、零支出日；收入按类型（工资、奖金等）配不同的画面和文案</div><div style="color:var(--tx);font-weight:600">✦ 菜单</div><div style="color:var(--tx2)">顶栏 ✦ 里设置：显示方式（全屏 / 分级 / 轻提示）、语气（阴阳怪气 / 温柔 / 捧杀 / 冷酷 / 随机）、自定义文案、预览</div><div style="color:var(--tx);font-weight:600">情绪价值</div><div style="color:var(--tx2)">默认关闭。打开后每记一笔消费都会弹动画</div><div style="color:var(--tx);font-weight:600">自定义文案</div><div style="color:var(--tx2)">按事件和语气添加，可用 {amt}、{name} 等占位符。收入类型也能单独写</div><div style="color:var(--tx);font-weight:600">操作</div><div style="color:var(--tx2)">点动画中间保持显示（重新计 6 秒），点周围或按 Esc 关闭</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">筛选与报销</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">在哪</div><div style="color:var(--tx2)">「记账 · 跨期实际」卡片右上角的「筛选」。管这张卡片的支出、实收、结余和逐月对比；额度用量、信封、动画都不受影响</div><div style="color:var(--tx);font-weight:600">支出</div><div style="color:var(--tx2)">可以不计入投资、固定支出</div><div style="color:var(--tx);font-weight:600">项目</div><div style="color:var(--tx2)">勾「项目单列」后，项目的花费不进支出，关联到项目的报销款和借款抵扣不进到账，单独算一行 C = 报销 + 抵扣 − 花费，结余不变。<br>花费按算在的月份、报销和抵扣按各自日期计入区间。<br>可以只对可报销项目（显示「项目差额」）、只对非报销项目（显示「项目花费」），或者全部。<br>可报销和全部模式下可再勾「未报销的项目暂不计入结余」：未结项、还没关联任何报销或抵扣的可报销项目，花费先不算</div><div style="color:var(--tx);font-weight:600">待还借款</div><div style="color:var(--tx2)">勾上后，借款只算已抵扣的部分，剩下待还的不计入。已抵扣的部分算在抵扣发生的那个月</div><div style="color:var(--tx);font-weight:600">其他类型</div><div style="color:var(--tx2)">工资、奖金、副业、自定义类型、未分类，勾上就整笔不计入</div><div style="color:var(--tx);font-weight:600">报销流程</div><div style="color:var(--tx2)">出差建一个项目，打开「可报销」，花费照常记在项目下。报销款记一笔类型为「报销」的收入；用备用金的，记一笔「借款」。然后在项目里用「+ 报销额」「+ 抵扣」关联，填金额和日期。借款旁的小圆环显示已抵扣和待还</div><div style="color:var(--tx);font-weight:600">例子</div><div style="color:var(--tx2)">借备用金 2000，出差花 1550，抵扣 1700。<br>不筛选：支出 1550，到账 2000，结余 +450。<br>勾待还借款：到账 1700，结余 +150。<br>再勾项目单列：支出、到账都不含这次出差，单列 C = +150，结余仍 +150</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">手机版</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">记一笔</div><div style="color:var(--tx2)">打开就在这一页。金额可以直接列算式；日期默认今天，点右上角改；常用的分类排在前面，「全部」里可以搜，支持拼音；记错了点「撤销」</div><div style="color:var(--tx);font-weight:600">改一笔</div><div style="color:var(--tx2)">「记账」里点任意一行。点额度用量里的分类，能看近 6 个月和当月每一笔</div><div style="color:var(--tx);font-weight:600">规划</div><div style="color:var(--tx2)">固定支出的「期数」留空就是长期支出；信封打开「单笔」表示一个月只付一次，后面的月份照样有</div><div style="color:var(--tx);font-weight:600">折叠</div><div style="color:var(--tx2)">「记账」里的「额度用量」和「明细」，点标题展开或收起，记住上次的样子</div><div style="color:var(--tx);font-weight:600">弹层</div><div style="color:var(--tx2)">往下拖或点「完成」关闭，改动自动保存</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">数据与同步</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">账本在哪</div><div style="color:var(--tx2)">在你自己 GitHub 的私有仓库里，只有你能看。手机和电脑读写同一份，断网时先存在本机，联网后自动补上；两边改了同一项，以后改的为准。外观、语言和当前月份各设备各记各的</div><div style="color:var(--tx);font-weight:600">密钥</div><div style="color:var(--tx2)">只能打开账本这一个仓库，每台设备粘一次。丢了手机就去 GitHub 删掉它，再生成一个新的：Repository access 选 Only select repositories，再选 truenet-data，其余不用动。然后在「同步与备份」里点「更换密钥」</div><div style="color:var(--tx);font-weight:600">自动备份</div><div style="color:var(--tx2)">每周自动存一份完整数据，新的盖掉旧的，没有改动就不重复存。清空、导入、恢复之前也会存一份，同样只留最近的一份。点右上角的云朵（手机在 ⋯ 里）打开「同步与备份」，点「恢复」就整个回到那时的样子</div><div style="color:var(--tx);font-weight:600">改名</div><div style="color:var(--tx2)">在电脑上点左上角的名字就能改</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">税务口径</div><div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">联邦</div><div style="color:var(--tx3)"><sc-for list="{{ taxFacts }}" as="q" hint-placeholder-count="2"><div>{{ q.a }}</div></sc-for></div><div style="color:var(--tx);font-weight:600">州</div><div style="color:var(--tx3)">50 州 + D.C.，累进州按主要档位简化。除 NYC 与 MD 县税外，未含市/县税与 SDI/PFL</div><div style="color:var(--tx);font-weight:600">上限</div><div style="color:var(--tx3)"><sc-for list="{{ taxFacts }}" as="q" hint-placeholder-count="2"><div>{{ q.b }}</div></sc-for></div><div style="color:var(--tx);font-weight:600">FICA</div><div style="color:var(--tx3)">HSA、FSA 走 Section 125 免 FICA；401(k) 减应税工资但仍缴 FICA；Roth 不减税。PA 单独处理</div><div style="color:var(--tx);font-weight:600">未建模</div><div style="color:var(--tx3)">ESPP 卖出的收益。match 与 ESPP 折扣算进入账户，不计应税工资</div><div style="color:var(--tx);font-weight:600">身份</div><div style="color:var(--tx3)">F-1 / J-1 ≤5 个日历年按非居民：免 FICA，一般无标准扣除。Treaty 需随报税申报（Form 8833）</div><div style="color:var(--tx);font-weight:600">中国</div><div style="color:var(--tx3)">2026 年度缴费基数：北京、上海、深圳、广州、杭州、南京、苏州、成都、武汉、西安；其他城市的基数照填的算。个人缴养老 8%、医疗 2%、失业 0.2%–0.5%，公积金单位同额。个税用综合所得年度税率表，每月减除 5,000 元；专项附加扣除：子女每人每月 2,000、赡养老人最多 3,000、租房 800–1,500、房贷利息 1,000，其余填「其他扣除」。年终奖单独计税、上市公司（含境外上市）的股权激励单独计税，都执行到 2027 年底；股权激励一年里的几次合起来，全额适用年度税率表，非上市公司的不适用。外币按申报的上一个月最后一天的人民币汇率中间价折算，次月申报的话就是归属那个月的月底。补贴、津贴一般都并入工资计税，公司给东西、出钱替你买的也算收入，按发票价或市场价计；不计税的有差旅费津贴、误餐补助（因公在外、回不来吃饭才算，每月发给大家的餐补不算）、独生子女补贴、托儿补助费和国家育儿补贴（每个孩子每年 3,600，到 3 周岁）。公务交通、通讯补贴，当地定了扣除标准的，标准以内不计税，拆成两项填。单位发的安家费、搬家费也并入工资，只有按国家统一规定发给干部、职工的安家费免税。市、区发的人才补贴多数按偶然所得 20% 计税，由单位发、没有指名给个人的并入工资；各地说法不一样，以当地税务局为准。每一项四舍五入到分，各地取整的规矩不一样，和工资条会差几块钱</div></div></div><div style="border-top:1px solid var(--line);padding-top:13px;font-size:11.5px;color:var(--tx3);line-height:1.7">一次性收入公司代扣的 22% 只是预扣，年度汇算按本页税档。本工具仅作规划参考，不构成税务建议。</div></div></sc-if><sc-if value="{{ isEn }}" hint-placeholder-val="{{ false }}"><div style="display:grid;gap:22px"><div style="font-size:13px;color:var(--tx2);line-height:1.75">Budget from what actually lands: work out take-home, allocate it, then reconcile. Where your data is kept is under “Data &amp; sync” below.</div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Four pages</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Dashboard</div><div style="color:var(--tx2)">Your balance, plus 21 charts you can toggle</div><div style="color:var(--tx);font-weight:600">Income</div><div style="color:var(--tx2)">Enter real paychecks; before payday, estimate from state, status, filing status, treaty and 401(k)</div><div style="color:var(--tx);font-weight:600">Planning</div><div style="color:var(--tx2)">Fixed costs, envelopes, projects, savings goals, one-time income. Plans are per-month and a new month inherits the last</div><div style="color:var(--tx);font-weight:600">Ledger</div><div style="color:var(--tx2)">Add entries, import a CSV, watch usage, cross-period totals and the month’s flow. Click ※ to flag impulse spending</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Concepts</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Planning basis</div><div style="color:var(--tx2)">Limits follow the estimated take-home, so payday timing does not move them. Switch to actual pay from the pill beside the envelope heading</div><div style="color:var(--tx);font-weight:600">Fixed costs</div><div style="color:var(--tx2)">Add one and it is there every month from then on. Changing or deleting it also applies from that month on: earlier months stay as they were, and a later month you edited by hand keeps its own value. With a number of payments, it stops by itself</div><div style="color:var(--tx);font-weight:600">Envelopes</div><div style="color:var(--tx2)">Slices of monthly disposable income, reset each month. Like fixed costs, adding, changing or deleting one applies from that month on. What you leave unallocated absorbs uncategorised spending</div><div style="color:var(--tx);font-weight:600">Projects</div><div style="color:var(--tx2)">Concentrated spending across months, with dates and a budget. Counted cumulatively, outside envelope limits</div><div style="color:var(--tx);font-weight:600">One-time</div><div style="color:var(--tx2)">Bonus, RSU and the like, taxed at the marginal rate stacked on salary. What you have not allocated yet has its own line in the plan overview, “One-off pool unplanned”, and is not mixed into each month’s unallocated money</div><div style="color:var(--tx);font-weight:600">Filing status</div><div style="color:var(--tx2)">Single, married filing jointly or married filing separately; federal tax, state tax and the extra Medicare on high pay all follow it. “Less tax than single” compares the same income filed as single. For a joint return, enter your spouse’s salary or leave it empty if there is none; the tax is split by what each of you would owe as single, and only your share is shown. While you are a non-resident on F-1 or J-1, you can file jointly only if your spouse is a US citizen or tax resident, and both of you are then taxed on worldwide income; otherwise file separately. Federal tables follow the month: months in 2026 use the 2026 tables, and 2027 onward uses 2027. State tax uses 2026 tables throughout and leaves out small state credits</div><div style="color:var(--tx);font-weight:600">Scenarios</div><div style="color:var(--tx2)">Save copies of the estimator, each with its own income, location and deductions. The Scenarios button on the estimator page opens the list; pick one to view and edit it. The one marked “Feeds the plan” is what Planning and the Dashboard use, and editing another scenario never touches it. To switch, press “Use for plan” on another one; the previous one stays in the list. Scenarios sync and are included in backups</div><div style="color:var(--tx);font-weight:600">Comparing</div><div style="color:var(--tx2)">Press Compare in the list to set scenarios against each other. Pick one as the baseline and the rest show how much more or less they come to; turn off the ones you don’t need. When both yuan and dollars are involved, enter an exchange rate once and everything is shown in one currency; it is the same rate as under Currency. Without a rate each keeps its own currency, and only those sharing a currency are compared. “Averaged over” adds up each of those years and takes the average: one-time income and allowances exist in the first year only, everything else repeats every year. Left empty, it follows the “Averaged over” set in your China scenarios. One-off income in a US scenario counts as one-time unless you switch it to per year in the pay breakdown. “Break-even pay” changes nothing but the salary, and shows what it would have to be for the chosen line to match the baseline</div><div style="color:var(--tx);font-weight:600">Net worth</div><div style="color:var(--tx2)">What a year adds to what you own: net cash for the year plus what goes into accounts (401(k), employer match, HSA, ESPP; in China, both halves of the housing fund). Spending is not taken out yet — enter that under Rough plan</div><div style="color:var(--tx);font-weight:600">Rough plan</div><div style="color:var(--tx2)">A quick look at a year, on the estimator page: add a few spending and investing lines, per month or per year. Cash left = net cash for the year − spent − invested; up after a year = cash left + invested + into accounts. Enter a number of years and a return to look further ahead: investments go in once at the end of each year and compound, cash and accounts earn nothing, income and spending stay the same. “Fill from the plan” turns this month’s fixed costs, spending envelopes and investing envelopes into one line each. Every scenario has its own rough plan; for month-by-month detail use Planning</div><div style="color:var(--tx);font-weight:600">China</div><div style="color:var(--tx2)">Choose China under Location &amp; status to estimate pay as a resident of China, all in yuan. Social insurance and the housing fund are taken on your city’s contribution base; leave the base empty to use your monthly pay plus the taxed monthly allowances, within the city’s floor and cap. Income tax is withheld cumulatively, so take-home is higher early in the year and lower late. The annual bonus can be taxed separately or with annual income; by default the lower one is used. For equity (RSUs, options), enter what counts as income when it vests or is exercised that year; it is taxed separately. Switch ¥ / $ to enter it in dollars with an exchange rate. Other cash pay such as a sign-on or quarterly bonus is taxed with your pay. Add allowances one by one: monthly, yearly, one-time or multi-year. For multi-year ones, enter the amount of each payment, how many payments a year and for how many years. Choose how each is taxed: cash for meals, commuting, phone, housing or heat goes with pay, a talent subsidy starts at a flat 20%, and travel, missed-meal and childcare allowances are tax-free; change it where your case differs. For something other than money, such as a car-purchase subsidy or a staff discount, switch that item from Cash to Non-cash: its value counts in net worth but not in net cash or the rough plan, and its tax still comes out of cash. Only enter what you would really use. Equity and other cash pay repeat every year by default; you can also mark them one-time, or enter the total and spread it over several years. Results show the first year by default, with one-time items counted in full. Fill in “Averaged over” to work out each of those years and show the yearly average for net worth, net cash, taxes and the rough plan. When the rough plan looks years ahead, items stop once they are paid out. A China estimate cannot feed the plan; choosing China on the scenario that feeds the plan saves a new scenario instead</div><div style="color:var(--tx);font-weight:600">Balance</div><div style="color:var(--tx2)">No bank connection — computed from this tool’s own numbers.<br>Liquid = opening + Σ(income − entries − fixed costs)<br>Accounts = opening + Σ(saving envelopes + into accounts). 401(k), HSA, ESPP and the like count once logged under Into accounts on the income page; estimates never do. Click Accounts on the dashboard to jump to its breakdown<br>Invested principal = opening + Σ(investment envelopes − withdrawals)<br>Market value is entered by hand; later deposits and withdrawals adjust it automatically. The Investments button turns amber after a month without an update<br>Record withdrawals under Investments on the dashboard; the money returns to liquid balance<br>Counted through the current month. It will drift from your real accounts; read the trend</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Ledger &amp; income</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Income type</div><div style="color:var(--tx2)">A small ▼ inside each pay note; untyped by default. Pick Salary, Bonus, Reimburse, Loan or Side gig; type a name at the top and press + or Enter to add your own type, × to delete</div><div style="color:var(--tx);font-weight:600">Loans</div><div style="color:var(--tx2)">A Loan shows a small ring: green is the offset share, amber is still due. Click it to see each offset by project and the amount due</div><div style="color:var(--tx);font-weight:600">Auto-assign</div><div style="color:var(--tx2)">Turn on auto-assign on a project and the entry bar switches to it; only one project at a time. It only presets the choice: picking another envelope wins</div><div style="color:var(--tx);font-weight:600">Reimbursable</div><div style="color:var(--tx2)">With "Reimbursable" on, the project shows spent, back and net, and lets you link a reimbursement ("+ Reimbursement") or a loan ("+ Offset") with an amount (offsets also take a date)</div><div style="color:var(--tx);font-weight:600">Counted month</div><div style="color:var(--tx2)">Keep the date as the day you paid; to use another month’s limit, change “Counts in”. Say you pay next month’s rent at the end of this month: leave the date alone, set Counts in to next month, and it goes against next month’s rent.<br>When adding, it sits next to the date (under the amount on a phone). For an entry already saved, click its date on a computer or open the entry on a phone.<br>Envelopes, fixed costs, monthly spending and net, Cross-period and the plan overview follow the counted month; balance, Reconcile, the calendar and the heatmap follow the day you paid. An entry paid this month but counted in another stays in the list, dimmed, and out of this month’s total</div><div style="color:var(--tx);font-weight:600">Usage</div><div style="color:var(--tx2)">Spent, income and net at the top of Ledger use every record and ignore filters. Toggle income between actual and estimate</div><div style="color:var(--tx);font-weight:600">Cross-period</div><div style="color:var(--tx2)">Spans: this month, 3 mo, 6 mo, 1 yr, or a custom range; view by category or month by month</div><div style="color:var(--tx);font-weight:600">Reconcile</div><div style="color:var(--tx2)">On the balance card: the date defaults to the day you open it; enter the true liquid balance you counted and save. Correction = true balance − shown balance; it is fixed once saved and applies from that date on: liquid balance = book + all corrections. Entries dated on or before that day count toward the shown balance. Deleting a reconciliation removes its correction</div><div style="color:var(--tx);font-weight:600">Currency</div><div style="color:var(--tx2)">Click the $ in front of an amount to make that record ¥, and again to change it back: paychecks, ledger entries and into-accounts, and also reconciling, valuations, withdrawals and starting balances. The $¥ button at the top right (under ⋯ on a phone) sets the view: separate, one currency only, or everything converted into one. You enter the rate yourself, as yuan per US dollar; until you do, the view stays separate. In the separate view the charts draw one currency at a time; switch it beside Charts. Envelopes, fixed costs, project budgets and tax are in US dollars</div><div style="color:var(--tx);font-weight:600">Exchange</div><div style="color:var(--tx2)">Left of Reconcile. Enter what went out and what came in; ⇄ swaps the direction. It only moves money between the two balances, so it is neither income nor spending. A transfer fee is added to the ledger as “Transfer fee” with no category, for you to pick; deleting the exchange deletes that fee too</div><div style="color:var(--tx);font-weight:600">Shown balance</div><div style="color:var(--tx2)">In the panel it stops at the chosen date; the big liquid number also includes this month's entries and pay already logged for later dates (e.g. an end-of-month paycheck), so the two can differ — the panel lists what makes up the gap</div></div></div>
+<div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Animations</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Triggers</div><div style="color:var(--tx2)">Income, investing, impulse spend, envelope over, ahead of pace, large expense, net negative, no-spend day; income types get their own visuals and lines</div><div style="color:var(--tx);font-weight:600">✦ menu</div><div style="color:var(--tx2)">Display (full / tiered / toast), tone (four tones or random), custom lines, preview</div><div style="color:var(--tx);font-weight:600">Every expense</div><div style="color:var(--tx2)">Off by default. When on, every expense plays an animation</div><div style="color:var(--tx);font-weight:600">Custom lines</div><div style="color:var(--tx2)">Per event and tone, with placeholders like {amt} and {name}; income types included</div><div style="color:var(--tx);font-weight:600">Controls</div><div style="color:var(--tx2)">Click the center to keep it (restarts 6 s); click outside or Esc to close</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Filters &amp; reimbursement</div><div style="display:grid;grid-template-columns:76px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Where</div><div style="color:var(--tx2)">"Filter" at the top right of Ledger · Cross-period. Applies to that card’s spending, pay, net and month view; envelopes, usage and animations are unaffected</div><div style="color:var(--tx);font-weight:600">Spending</div><div style="color:var(--tx2)">Exclude investing or fixed costs</div><div style="color:var(--tx);font-weight:600">Projects</div><div style="color:var(--tx2)">"Show projects separately": project spending leaves spending, linked reimbursements and loan offsets leave pay, and a separate line C = reimbursed + offset − spent keeps net unchanged.<br>Spending counts by its counted month; reimbursements and offsets by their own dates.<br>Applies to reimbursable (shown as project net), non-reimbursable (shown as project spend), or all projects.<br>With reimbursable or all, "Skip not-yet-reimbursed projects" leaves out open reimbursable projects with nothing linked yet</div><div style="color:var(--tx);font-weight:600">Loans due</div><div style="color:var(--tx2)">When checked, a loan counts only its offset part; what is still owed is left out. Offsets count in the month they happen</div><div style="color:var(--tx);font-weight:600">Other types</div><div style="color:var(--tx2)">Salary, bonus, side gig, custom types, untyped: checked means the whole record is left out</div><div style="color:var(--tx);font-weight:600">Workflow</div><div style="color:var(--tx2)">Make a project for the trip and turn on "Reimbursable"; log spending under it. Record the reimbursement as income of type Reimburse, or the advance as a Loan. In the project, use "+ Reimbursement" / "+ Offset" to link them with amount and date. The ring next to a loan shows offset vs due</div><div style="color:var(--tx);font-weight:600">Example</div><div style="color:var(--tx2)">Advance 2000, trip spend 1550, offset 1700.<br>No filter: spend 1550, pay 2000, net +450.<br>Loans due: pay 1700, net +150.<br>Plus projects separately: the trip leaves both sides, C = +150, net still +150</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Phone layout</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Add</div><div style="color:var(--tx2)">The app opens here. Type a sum straight into the amount; the date is today unless you change it at the top right; your most used categories come first and All can be searched; tap Undo if you slip</div><div style="color:var(--tx);font-weight:600">Edit</div><div style="color:var(--tx2)">Tap any row in Ledger. Tap a category under Budget use for its last six months and every entry</div><div style="color:var(--tx);font-weight:600">Planning</div><div style="color:var(--tx2)">Leave Payments blank for an ongoing fixed cost; switch on One-time for an envelope you pay in one go; later months still have it</div><div style="color:var(--tx);font-weight:600">Folding</div><div style="color:var(--tx2)">In Ledger, tap “Budget use” or “Entries” to open or close it. It stays the way you left it</div><div style="color:var(--tx);font-weight:600">Sheets</div><div style="color:var(--tx2)">Drag down or tap Done to close; changes save by themselves</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Data &amp; sync</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Your ledger</div><div style="color:var(--tx2)">Lives in a private repository in your own GitHub account that only you can see. Your phone and computer read and write the same copy. Offline changes are kept on the device and sent when you are back online; if both sides change the same item, the later change wins. Appearance, language and the open month stay per device</div><div style="color:var(--tx);font-weight:600">Key</div><div style="color:var(--tx2)">Opens that one repository and nothing else; paste it once per device. If you lose a device, delete the key on GitHub and make a new one: under Repository access choose Only select repositories, then truenet-data, and leave the rest. Then tap Change key under Sync &amp; backup</div><div style="color:var(--tx);font-weight:600">Backup</div><div style="color:var(--tx2)">A full copy is saved every week, replacing the last one, and skipped if nothing changed. One is also saved before a reset, an import or a restore, and only the latest of those is kept. Open Sync &amp; backup from the cloud icon at the top right (under ⋯ on a phone) and tap Restore to go back to exactly how things were</div><div style="color:var(--tx);font-weight:600">Rename</div><div style="color:var(--tx2)">On a computer, click the name at the top left to change it</div></div></div><div><div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--tx3);margin-bottom:9px">Tax basis</div><div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:12.5px;line-height:1.7"><div style="color:var(--tx);font-weight:600">Federal</div><div style="color:var(--tx3)"><sc-for list="{{ taxFacts }}" as="q" hint-placeholder-count="2"><div>{{ q.a }}</div></sc-for></div><div style="color:var(--tx);font-weight:600">State</div><div style="color:var(--tx3)">All 50 + D.C.; progressive states simplified to main brackets. City and county taxes and SDI/PFL excluded, apart from NYC and the MD county tax</div><div style="color:var(--tx);font-weight:600">Limits</div><div style="color:var(--tx3)"><sc-for list="{{ taxFacts }}" as="q" hint-placeholder-count="2"><div>{{ q.b }}</div></sc-for></div><div style="color:var(--tx);font-weight:600">FICA</div><div style="color:var(--tx3)">HSA and FSA run through Section 125 and avoid it; 401(k) cuts taxable wages but still pays it; Roth cuts nothing. PA handled separately</div><div style="color:var(--tx);font-weight:600">Not modelled</div><div style="color:var(--tx3)">Gains at ESPP sale. Employer match and the ESPP discount count as into-accounts, not taxable wages</div><div style="color:var(--tx);font-weight:600">Status</div><div style="color:var(--tx3)">F-1 / J-1 within five calendar years are non-resident: no FICA, generally no standard deduction. Treaty benefits must be claimed on your return (Form 8833)</div><div style="color:var(--tx);font-weight:600">China</div><div style="color:var(--tx3)">2026 contribution bases for Beijing, Shanghai, Shenzhen, Guangzhou, Hangzhou, Nanjing, Suzhou, Chengdu, Wuhan and Xi’an; for any other city the base you enter is used as is. You pay 8% pension, 2% medical and 0.2–0.5% unemployment; the employer matches your housing fund. Income tax uses the annual table for comprehensive income with ¥5,000 a month off; additional deductions: ¥2,000 a month per child, up to ¥3,000 for elder care, ¥800–1,500 for rent, ¥1,000 for mortgage interest, anything else under Other. Separate taxation of the bonus and of listed-company equity awards (overseas listings included) both run to the end of 2027; equity income within a year is added up and taxed on the annual table, and awards from unlisted companies do not qualify. Foreign currency is converted at the yuan central parity rate on the last day of the month before filing, normally the end of the month the award vests. Allowances are generally taxed with pay, and so are benefits in kind from an employer, at the invoice price or market value. Not taxed: travel allowances, missed-meal allowances (only when work keeps you out at mealtime; a monthly meal allowance for everyone does not count), only-child allowances, nursery subsidies and the national childcare subsidy (¥3,600 a year per child until age 3). Where a city sets a standard for business transport or phone allowances, the part within it is not taxed; enter it as two items. Settling-in and moving allowances from an employer are taxed with pay; only settling-in payments made to staff under national rules are exempt. City and district talent subsidies are mostly taxed as incidental income at 20%, or with pay when the employer hands them out without naming you; practice varies, so check with the local tax office. Each item is rounded to the cent; cities round differently, so a payslip can be a few yuan off</div></div></div><div style="border-top:1px solid var(--line);padding-top:13px;font-size:11.5px;color:var(--tx3);line-height:1.7">The 22% withheld on one-time income is only withholding; the annual return settles at the brackets here. This tool is for planning only and is not tax advice.</div></div></sc-if>
       </div>
     </div>
   </div>
@@ -5144,7 +5163,7 @@ class Component extends DCLogic {
     csvDesc:["粘贴银行或信用卡导出的 CSV。自动找日期列、金额列和商户名，不用手动对应列。","Paste a CSV exported from your bank or card. Date, amount and merchant columns are detected automatically."],
     csvParseBtn:["解析","Parse"], csvBack:["重新粘贴","Start over"],
     csvEnvL:["全部归入","Assign all to"], csvImportBtn:["确认导入","Import"],
-    impFlag:["非理性消费","Impulse"],
+    impFlag:["非理性消费","Impulse"], bmL:["算在","Counts in"],
     fxTitle:["互动反馈","Reactions"], fxSub:["记账时的动画与吐槽","Animations and remarks as you log"],
     fxToneL:["语气","TONE"], fxModeL:["展示方式","DISPLAY"], fxBigL:["单笔大额支出门槛","Large expense threshold"],
     fxBigPh:["留空 = 不提醒","Empty = off"],
@@ -5209,7 +5228,7 @@ class Component extends DCLogic {
     { id:'espp', zh:'ESPP 买入', en:'ESPP purchase', g:'ESPP', c:'var(--green)' } ];
   /* 只在当前设备、当前这次打开有效的界面状态：不存盘、不导出 */
   UIK = ['cvOpen','cvP','qCur','swOpen','swDraft','swArm','io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
-    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','mToast','mLed','mPl','mOpen','mQ','mArm','scArm','scOpen','scCmp','cmp'];
+    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','qBm','mToast','mLed','mPl','mOpen','mQ','mArm','scArm','scOpen','scCmp','cmp'];
   state = Object.assign(this.load(), { mob:this.isMob() });
 
   /* ---------- state ---------- */
@@ -5487,6 +5506,30 @@ class Component extends DCLogic {
   fR(r, k){ const o = this.og(r); return this.fC(this.n(o[k || 'amount']), this.cs(o)); }
   /* 排序、比大小用：都折成美元，没填汇率就按 7 估 */
   av(r){ const o = this.og(r), v = this.n(o.amount); return o.cur === 'CNY' ? v / (this.n((this._R || this.state).fxr) || 7) : v; }
+  /* ---------- 记账算在哪个月 ----------
+     date 永远是真花钱那天。算在别的月份时，那一笔另存一个 bm（'YYYY-MM'），和 date 同月就不存。
+     按月算的（信封、固定支出、月度支出和结余、跨期、逐月对比）一律用 bd(e) / bmOf(e)；余额、对账、日历、热力图、星期分布看的是钱哪天出去的，用 e.date */
+  bmOf(e){ const d = (e.date || '').slice(0, 7), b = e.bm; return b && d && b !== d && /^\d{4}-(0[1-9]|1[0-2])$/.test(b) ? b : d; }
+  bd(e){ const d = e.date || '', m = d.slice(0, 7), b = this.bmOf(e); return b === m ? d : b > m ? b + '-01' : b + '-' + String(this.daysIn(b)).padStart(2, '0'); }
+  withBm(r, b){ const o = Object.assign({}, r); delete o.bm; if (b) { o.bm = b; if (this.bmOf(o) === (o.date || '').slice(0, 7)) delete o.bm; } return o; }
+  setBm(id, b){ this.setState(s => ({ entries:s.entries.map(e => e.id === id ? this.withBm(e, b) : e) })); }
+  setDate(id, d){ this.setState(s => ({ entries:s.entries.map(e => e.id === id ? this.withBm(Object.assign({}, e, { date:d }), e.bm) : e) })); }
+  /* 能选的月份：日期的前一个月到后三个月，已经选了更远的也留着 */
+  bmOpts(date, cur){ const m = (date || '').slice(0, 7), ks = [-1, 0, 1, 2, 3].map(k => this.addMon(m, k)); if (cur && ks.indexOf(cur) < 0) ks.push(cur); return ks.sort().map(k => ({ k, label:this.bmL(k, m) })); }
+  bmL(k, m){ const y = Math.abs(this.monIdx(k) - this.monIdx(m)) > 6 ? k.slice(0, 4) : ''; return this.state.lang === 'en' ? this.MON[+k.slice(5) - 1] + (y ? ' ' + y : '') : (y ? y + ' 年 ' : '') + (+k.slice(5)) + ' 月'; }
+  bmTx(e){ const b = this.bmOf(e), m = (e.date || '').slice(0, 7); return b === m ? '' : (this.state.lang === 'en' ? 'Counts in ' : '算在 ') + this.bmL(b, m); }
+  moFull(k){ return this.state.lang === 'en' ? new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleString('en', { month:'long' }) + ' ' + k.slice(0, 4) : k.slice(0, 4) + ' 年 ' + (+k.slice(5)) + ' 月'; }
+  /* 没挑过种类时默认哪个信封 */
+  qEnvDef(S, date){ const p = (this.bookAt(S, this.qBmOf(date) === (date || '').slice(0, 7) ? S.month : this.qBmOf(date)).plans || [])[0]; return p ? p.id : 'other'; }
+  /* 记完停在哪个月：正在看的就是花钱的那个月，或者算在的那个月，就不动 */
+  goEntry(en){ const m = this.state.month, d = (en.date || '').slice(0, 7); if (m !== d && m !== this.bmOf(en)) this.goMonth(this.monIdx(d) - this.monIdx(m)); }
+  /* 记一笔时选的月份；后来日期改到了很远的地方，就当没选 */
+  qBmOf(date){ const b = this.state.qBm, m = (date || '').slice(0, 7), d = b ? this.monIdx(b) - this.monIdx(m) : 0; return b && d >= -1 && d <= 3 ? b : m; }
+  /* 从后面某个月的信封或固定支出里点「记一笔」：先选好算在那个月，日期还是今天 */
+  qBmPre(){ const d = this.monIdx(this.state.month) - this.monIdx(this.ym(new Date())); return d >= 1 && d <= 3 ? this.state.month : null; }
+  /* 某个月的信封和固定支出：去过的用它自己的，没去过的延续前面最近的一个月，和切月份时一样 */
+  bookAt(S, mk){ if (!mk || mk === S.month) return S; const H = S.hist || {}; if (H[mk] && H[mk].plans) return H[mk];
+    const ks = Object.keys(H).filter(k => k !== S.month && H[k] && H[k].plans).concat(S.month).sort(), k = ks.filter(x => x < mk).pop() || ks[0]; return k === S.month ? S : H[k]; }
   /* 在原来的账本上算（一笔借款还剩多少之类，和怎么看无关） */
   onReal(f){ const v = this.state; if (this._R) this.state = this._R; try { return f(); } finally { this.state = v; } }
   curFlip(list, id){ this.setState(s => { let c = 'USD'; const rows = (s[list] || []).map(r => { if (r.id !== id) return r; const o = Object.assign({}, r); if (o.cur === 'CNY') delete o.cur; else { o.cur = 'CNY'; c = 'CNY'; } return o; });
@@ -5666,7 +5709,7 @@ class Component extends DCLogic {
         b = this.clonePlan(hist[src] || this.snapPlan(s));
       }
       return { month:next, hist, fixed:b.fixed, plans:b.plans, lumps:b.lumps,
-               carryFrom:src, selDay:null, selCat:null, selRange:null };
+               carryFrom:src, selDay:null, selCat:null, selRange:null, qBm:null };
     });
   }
   resetPlan(){
@@ -6226,7 +6269,7 @@ class Component extends DCLogic {
 
   pageVals(slot){
     /* 手机上按键盘、写备注时只有这几样在变，其余计算结果直接沿用，按键才跟手 */
-    const S = this.state, W = this._vc = this._vc || {}, C = W[slot], L = { mAmt:1, qNote:1, mImp:1, mDate:1, mToast:1 };
+    const S = this.state, W = this._vc = this._vc || {}, C = W[slot], L = { mAmt:1, qNote:1, mImp:1, mDate:1, qBm:1, mToast:1 };
     const B = S.mob && C && Object.keys(S).length === Object.keys(C.S).length && Object.keys(S).every(k => L[k] || S[k] === C.S[k]) ? C.B : this.baseVals();
     W[slot] = S.mob ? { S, B } : null;
     const V = Object.assign({}, B, { qNote:S.qNote || '' });
@@ -6250,7 +6293,9 @@ class Component extends DCLogic {
     });
     const TABS = E ? [['dash','① Dashboard'],['income','② Income'],['plan','③ Planning'],['ledger','④ Ledger']]
       : [['dash','① 仪表盘'],['income','② 收入与到手'],['plan','③ 支出规划'],['ledger','④ 记账']];
-    const monthEntries = S.entries.filter(e => (e.date || '').slice(0, 7) === S.month);
+    /* monthEntries：算在这个月的，本月的数都用它。dayEntries：这个月花出去的，日历用。monthRows：两种都列出来，明细用 */
+    const inDay = e => (e.date || '').slice(0, 7) === S.month, monthEntries = S.entries.filter(e => this.bmOf(e) === S.month);
+    const dayEntries = S.entries.filter(inDay), monthRows = S.entries.filter(e => inDay(e) || this.bmOf(e) === S.month);
     const actualByEnv = {}, cntByEnv = {};
     monthEntries.forEach(e => { actualByEnv[e.env] = (actualByEnv[e.env] || 0) + n(e.amount); cntByEnv[e.env] = (cntByEnv[e.env] || 0) + 1; });
     const actual = monthEntries.reduce((a, e) => a + n(e.amount), 0);
@@ -6536,9 +6581,10 @@ class Component extends DCLogic {
     S.fixed.forEach(r => { envColor['fix:' + r.id] = 'var(--amber)'; });
     Object.keys(S.fixGone || {}).forEach(id => { envColor['fix:' + id] = 'var(--amber)'; });
     S.plans.forEach((r, i) => { envColor[r.id] = PAL[i % PAL.length]; });
+    Object.keys(S.hist || {}).forEach(m => ((S.hist[m] || {}).fixed || []).forEach(r => { if (r && r.id) envColor['fix:' + r.id] = 'var(--amber)'; }));
     /* 其他月份规划里出现过、当月没有的信封：沿用最近一次的名字，颜色顺延 */
-    const histPlan = {};
-    Object.keys(S.hist || {}).sort().forEach(m => (((S.hist[m] || {}).plans) || []).forEach(r => { if (r && r.id) histPlan[r.id] = r; }));
+    const histPlan = {}, histFix = {};
+    Object.keys(S.hist || {}).sort().forEach(m => { const H = S.hist[m] || {}; (H.plans || []).forEach(r => { if (r && r.id) histPlan[r.id] = r; }); (H.fixed || []).forEach(r => { if (r && r.id) histFix[r.id] = r; }); });
     let palI = S.plans.length;
     Object.keys(histPlan).forEach(id => { if (envColor[id] == null) envColor[id] = PAL[(palI++) % PAL.length]; });
     projs.forEach(p => { envColor['pj:' + p.id] = pjColor[p.id];
@@ -6571,7 +6617,7 @@ const inSel = e => {
     const envName = k => {
       if (typeof k === 'string' && k.slice(0, 4) === 'fix:'){
         const r0 = S.fixed.find(x => x.id === k.slice(4));
-        const g0 = (S.fixGone || {})[k.slice(4)];
+        const g0 = (S.fixGone || {})[k.slice(4)] || (histFix[k.slice(4)] || {}).name;
         return (r0 && r0.name) ? r0.name : g0 ? g0 : L('固定支出','Fixed cost');
       }
       const q = this.pjParse(k);
@@ -6582,7 +6628,7 @@ const inSel = e => {
       return k === 'other' ? L('未分类','Uncategorized')
         : ((S.plans.find(r => r.id === k) || {}).name || (envMeta[k] && envMeta[k].name ? envMeta[k].name + (envLive[k] ? '' : L('（已删）',' (deleted)')) : null) || (envMeta[k] ? L('未命名信封','Unnamed envelope') : L('已删除的信封','Deleted envelope'))); };
     const dayTot = new Array(days).fill(0), dayItems = {};
-    monthEntries.forEach(e => {
+    dayEntries.forEach(e => {
       const d = parseInt((e.date || '').slice(8), 10);
       if (!(d >= 1 && d <= days)) return;
       const v = n(e.amount), k = e.env || 'other';
@@ -6642,7 +6688,7 @@ const inSel = e => {
       } else {
         const km = Math.min(Math.max(n(P.trendMonths) || 6, 3), 12);
         const ms = []; for (let q = km - 1; q >= 0; q--) ms.push(this.shiftMonth(S.month, -q));
-        const vals = ms.map(m => S.entries.filter(e => (e.date || '').slice(0, 7) === m && inSel(e))
+        const vals = ms.map(m => S.entries.filter(e => this.bmOf(e) === m && inSel(e))
           .reduce((s2, e) => s2 + n(e.amount), 0));
         const mx = Math.max(1, ...vals);
         panelTitle = envName(selCat2) + L(' · 近 ',' · last ') + km + L(' 个月',' mo');
@@ -6655,12 +6701,12 @@ const inSel = e => {
       hasSel = true;
     } else if (sel) {
       const dCat = {}, dCnt = {}, dNotes = {}, dList = {};
-      monthEntries.forEach(e => {
+      dayEntries.forEach(e => {
         if (parseInt((e.date || '').slice(8), 10) !== sel) return;
         const k = e.env || 'other';
         dCat[k] = (dCat[k] || 0) + n(e.amount); dCnt[k] = (dCnt[k] || 0) + 1;
         (dList[k] = dList[k] || []).push(e);
-        if (e.note) (dNotes[k] = dNotes[k] || []).push(e.note);
+        const nt = [e.note, this.bmTx(e)].filter(Boolean).join(' · '); if (nt) (dNotes[k] = dNotes[k] || []).push(nt);
       });
       const dOpen = S.dayOpen || {};
       const ks = Object.keys(dCat).sort((x, y) => dCat[y] - dCat[x]);
@@ -6678,7 +6724,7 @@ const inSel = e => {
           rowStyle:(multi ? 'cursor:pointer;' : '') + (open ? 'border-bottom:none;' : ''), hoverStyle:multi ? HOV : '',
           onClick:multi ? () => this.setState(s => ({ dayOpen:Object.assign({}, s.dayOpen, { [k]:!(s.dayOpen || {})[k] }) })) : undefined });
         if (open) dList[k].slice().sort((A, B) => this.av(B) - this.av(A)).forEach((e, j, arr) => panelRows.push({
-          k:e.note || L('（无备注）','(no note)'), note:'', v:this.fR(e), color:col, dotStyle:'opacity:0',
+          k:[e.note, this.bmTx(e)].filter(Boolean).join(' · ') || L('（无备注）','(no note)'), note:'', v:this.fR(e), color:col, dotStyle:'opacity:0',
           kStyle:'font-size:12px;color:var(--tx3);padding-left:4px', vStyle:'font-size:12px;font-weight:600;color:var(--tx2)',
           trackStyle:'visibility:hidden', barStyle:'',
           rowStyle:'padding:3px 0;' + (j < arr.length - 1 ? 'border-bottom:none;' : ''), hoverStyle:'', onClick:undefined }));
@@ -6694,12 +6740,14 @@ const inSel = e => {
     const sq = String(S.sq || '').trim().toLowerCase(), srOn = !!sq && S.flowView !== 'chart', srAll = srOn && !!S.sqAll;
     const sqTerms = sq.split(/\s+/).filter(Boolean);
     const srMatch = e => { const amt = n(this.og(e).amount), d = e.date || '';
-      const hay = [e.note || '', envName(e.env || 'other'), d, d.slice(5).replace('-', '/'), d.slice(0, 7).replace('-', '/')].join(' ').toLowerCase();
+      const b = this.bmOf(e), hay = [e.note || '', envName(e.env || 'other'), d, d.slice(5).replace('-', '/'), d.slice(0, 7).replace('-', '/')].concat(b === d.slice(0, 7) ? [] : [b, b.replace('-', '/')]).join(' ').toLowerCase();
       return sqTerms.every(t => /^[$¥]?\d+(\.\d*)?$/.test(t)
         ? ((!/^[$¥]/.test(t) || t[0] === this.cs(e)) && (String(amt).indexOf(t.replace(/[$¥]/, '')) === 0 || amt.toFixed(2).indexOf(t.replace(/[$¥]/, '')) === 0) || hay.indexOf(t) >= 0)
         : hay.indexOf(t) >= 0); };
-    const baseEnts = (srAll ? S.entries : rngOn ? S.entries.filter(e => { const m = (e.date || '').slice(0, 7); return m >= rngFrom && m <= rngTo; }) : monthEntries)
-      .filter(e => inSel(e) && (!srOn || srMatch(e))).map((e, i) => ({ e, i })).sort((A, B) => (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(x => x.e);
+    /* 只看这个月、也没挑分类时，这个月花出去但算在别的月份的也列着（淡一些，不进这个月的合计）；跨几个月看的时候按算在哪个月分组 */
+    const monOnly = !srAll && !rngOn, mOf = e => monOnly ? '' : this.bmOf(e);
+    const baseEnts = (srAll ? S.entries : rngOn ? S.entries.filter(e => { const m = this.bmOf(e); return m >= rngFrom && m <= rngTo; }) : selCat ? monthEntries : monthRows)
+      .filter(e => inSel(e) && (!srOn || srMatch(e))).map((e, i) => ({ e, i, m:mOf(e) })).sort((A, B) => B.m.localeCompare(A.m) || (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(x => x.e);
     const selPid = selCat && selCat.indexOf('pj:') === 0 && selCat.split(':').length === 2 ? selCat.slice(3) : null;
     const subSel = selPid && S.selSub && S.selSub.p === selPid ? S.selSub.s : null;
     const sidOf = e => ((this.pjParse(e.env) || {}).sid || '');
@@ -6719,15 +6767,15 @@ const inSel = e => {
       if (cnt['']) subChips.push(mk('', L('杂费','Misc'), cnt['']));
       if (subSel == null) subChips[0].style = ON;
     }
-    const listMonSum = {}; listEnts.forEach(e => { const m = (e.date || '').slice(0, 7); listMonSum[m] = (listMonSum[m] || 0) + n(e.amount); });
-    const listMonCnt = {}; listEnts.forEach(e => { const m = (e.date || '').slice(0, 7); listMonCnt[m] = (listMonCnt[m] || 0) + 1; });
+    const listMonSum = {}; listEnts.forEach(e => { const m = this.bmOf(e); listMonSum[m] = (listMonSum[m] || 0) + n(e.amount); });
+    const listMonCnt = {}; listEnts.forEach(e => { const m = this.bmOf(e); listMonCnt[m] = (listMonCnt[m] || 0) + 1; });
     const rngMons = Object.keys(listMonSum).length;
     const rngView = rngOn ? (srOn ? 'all' : (S.selRange.view || (rngMons > 1 ? 'months' : 'all'))) : null;
     const rngSort = S.rngSort === 'amt' ? 'amt' : 'date';
     let shownEnts = listEnts;
     if (rngOn){
       if (rngView === 'months') shownEnts = [];
-      else if (rngView !== 'all') shownEnts = listEnts.filter(e => (e.date || '').slice(0, 7) === rngView);
+      else if (rngView !== 'all') shownEnts = listEnts.filter(e => this.bmOf(e) === rngView);
       if (rngView !== 'months' && rngSort === 'amt') shownEnts = shownEnts.slice().sort((A, B) => this.av(B) - this.av(A));
     }
     const setRngView = v => () => this.setState(s => ({ selRange:Object.assign({}, s.selRange, { view:v }) }));
@@ -6745,7 +6793,7 @@ const inSel = e => {
     /* trend + cumulative */
     const nm = Math.min(Math.max(n(P.trendMonths) || 6, 3), 12);
     const months = []; for (let k = nm - 1; k >= 0; k--) months.push(this.shiftMonth(S.month, -k));
-    const spendBy = m => S.entries.filter(e => (e.date || '').slice(0, 7) === m).reduce((a, e) => a + n(e.amount), 0);
+    const spendBy = m => S.entries.filter(e => this.bmOf(e) === m).reduce((a, e) => a + n(e.amount), 0);
     const outs = months.map(m => spendBy(m));
     const ins = months.map(mk => M.payByMonth[mk] || 0);
     const nets = months.map((m, i) => ins[i] - outs[i]);
@@ -6763,7 +6811,7 @@ const inSel = e => {
 
     /* month pace */
     const byDay = new Array(days).fill(0);
-    monthEntries.forEach(e => { const d = parseInt((e.date || '').slice(8), 10); if (d >= 1 && d <= days) byDay[d - 1] += n(e.amount); });
+    monthEntries.forEach(e => { const d = parseInt(this.bd(e).slice(8), 10); if (d >= 1 && d <= days) byDay[d - 1] += n(e.amount); });
     let c = 0; const cumSpend = []; for (let i = 0; i < dayNow; i++){ c += byDay[i]; cumSpend.push(c); }
     const paceLine = []; for (let i = 0; i < days; i++) paceLine.push(planTotal * (i + 1) / days);
     const dayLabels = []; for (let i = 1; i <= days; i++) dayLabels.push(String(i));
@@ -6781,7 +6829,7 @@ const inSel = e => {
       .concat(projs.map(p => ({ k:'pj:' + p.id, name:(p.name || L('项目','Project')) + L('（项目）',' (project)'), color:pjColor[p.id] })));
     const stackRaw = months.map(m => {
       const by = {}; let tot = 0;
-      S.entries.forEach(e => { if ((e.date || '').slice(0, 7) === m){ const k = canon(grp(e.env || 'other')), v = n(e.amount); by[k] = (by[k] || 0) + v; tot += v; } });
+      S.entries.forEach(e => { if (this.bmOf(e) === m){ const k = canon(grp(e.env || 'other')), v = n(e.amount); by[k] = (by[k] || 0) + v; tot += v; } });
       return { m, by, tot };
     });
     const stackMax = Math.max(1, ...stackRaw.map(d => d.tot));
@@ -7032,7 +7080,7 @@ const inSel = e => {
     const spanMonths = [], sLumpM = [];
     for (let j = 0; j < spanN; j++){
       const mk = this.addMon(spanFrom, j), inM = d => (d || '').slice(0, 7) === mk;
-      const mEnts = S.entries.filter(e => inM(e.date)), mPays = (S.pays || []).filter(q => inM(q.date));
+      const mEnts = S.entries.filter(e => this.bmOf(e) === mk), mPays = (S.pays || []).filter(q => inM(q.date));
       let st = mk < todayMk ? 'past' : mk === todayMk ? 'cur' : 'fut';
       if (st === 'past' && !mEnts.length && !mPays.length) st = 'fut';
       if (st === 'past') spPastN++; if (st === 'cur') spCurIn = true;
@@ -7040,22 +7088,25 @@ const inSel = e => {
       const put = (key, base, grp, act, fc) => { if (act < .005 && fc < .005) return;
         const o = spIt[key] || (spIt[key] = Object.assign({ act:0, fc:0 }, base)); o.act += act; o.fc += fc;
         const b = bk[grp] || bk.spend; b[0] += act; b[1] += fc; };
+      /* 之后的月份也可能有已经付掉的（提前交的房租）：和本月一样，每项取已花与规划中较大的 */
+      const aEnts = st !== 'fut' ? mEnts : mk > todayMk ? mEnts.filter(e => (e.date || '').slice(0, 7) <= todayMk) : [];
       const aBy = {}, aBase = {}, aGrp = {};
-      if (st !== 'fut') mEnts.forEach(e => { const kk = canon(e.env || 'other'), v = n(e.amount); let key, base, grp;
+      aEnts.forEach(e => { const kk = canon(e.env || 'other'), v = n(e.amount); let key, base, grp;
         if (kk.slice(0, 4) === 'fix:'){ const r = S.fixed.find(x => x.id === kk.slice(4)); key = 'fx:' + kk.slice(4); grp = 'fx';
           base = r ? spFixBase(r) : { rid:null, name:envName(kk), color:'var(--amber)', cat:L('固定','Fixed'), tgt:'fixed' }; }
         else if (this.pjParse(kk)){ key = 'pj'; grp = 'spend'; base = { rid:null, name:L('项目','Projects'), color:'var(--orange)', cat:L('项目','Project'), tgt:null }; }
         else { grp = kk === 'other' ? 'spend' : spCatOf(kk); key = 'env:' + kk; base = spEnvBase(kk, grp); }
         aBy[key] = (aBy[key] || 0) + v; aBase[key] = base; aGrp[key] = grp; });
       S.fixed.forEach(r => { const key = 'fx:' + r.id, p = this.fixAmt(r, mk), a = aBy[key] || 0;
-        if (st === 'fut') put(key, spFixBase(r), 'fx', 0, p);
-        else if (a > 0) put(key, spFixBase(r), 'fx', a, st === 'cur' ? Math.max(0, p - a) : 0);
+        if (a > 0) put(key, spFixBase(r), 'fx', a, st === 'past' ? 0 : Math.max(0, p - a));
+        else if (st === 'fut') put(key, spFixBase(r), 'fx', 0, p);
         else put(key, spFixBase(r), 'fx', st === 'past' ? p : 0, st === 'cur' ? p : 0);
         delete aBy[key]; });
       plansAt(mk).forEach(r => { const kk = canon(r.id), key = 'env:' + kk, grp = r.cat === 'invest' || r.cat === 'save' ? r.cat : 'spend', p = n(r.amount);
         const base = Object.assign(spEnvBase(kk, grp), { name:r.name || envName(kk) });
-        if (st === 'fut') put(key, base, grp, 0, p);
-        else { const a = aBy[key] || 0; put(key, base, grp, a, st === 'cur' ? Math.max(0, p - a) : 0); }
+        const a = aBy[key] || 0;
+        if (st === 'fut' && !a) put(key, base, grp, 0, p);
+        else put(key, base, grp, a, st === 'past' ? 0 : Math.max(0, p - a));
         delete aBy[key]; });
       Object.keys(aBy).forEach(key => put(key, aBase[key], aGrp[key], aBy[key], 0));
       let lnet = 0;
@@ -7144,14 +7195,14 @@ const inSel = e => {
     const axN = Math.min(600, Math.max(1, this.monIdx(axTo) - this.monIdx(axFrom) + 1));
     const axMonths = []; for (let i = 0; i < axN; i++) axMonths.push(this.addMon(axFrom, i));
     const inAx = d => { if (!d) return false; const x = d.length === 7 ? d + '-01' : d.slice(0, 10); return x >= axFromD && x <= axToD; };
-    const axEnts = S.entries.filter(e => inAx(e.date));
+    const axEnts = S.entries.filter(e => inAx(this.bd(e)));
     const axSpend = axEnts.reduce((a, e) => a + n(e.amount), 0), axSpendF = sumOut(axEnts), axCntF = axEnts.filter(e => !this.outEx(e, FO)).length;
     const axIn = sumIn((S.pays || []).filter(p => inAx(p.date)), d => inAx(d));
     const axExOut = {}; axEnts.forEach(e => { const r = this.outEx(e, FO); if (r && r !== 'pj') axExOut[r] = (axExOut[r] || 0) + n(e.amount); });
     const axExIn = {}; (S.pays || []).filter(p => inAx(p.date)).forEach(q => { const k = q.type || 'none', x = n(q.amount) - this.incBase(q, FI) - (k === 'loan' && FI[k] ? this.offRecs(q.id).reduce((a, r) => a + r.amt, 0) : 0); if (x > 0) axExIn[k] = (axExIn[k] || 0) + x; });
     const axAvgK = ['spend', 'in'].includes(S.axAvgK) ? S.axAvgK : 'left';
     const axMonSer = axMonths.map(m => { const inM = d => (d || '').slice(0, 7) === m;
-      const sp = sumOut(axEnts.filter(e => inM(e.date))), pi = sumIn((S.pays || []).filter(p => inM(p.date)), inM);
+      const sp = sumOut(axEnts.filter(e => this.bmOf(e) === m)), pi = sumIn((S.pays || []).filter(p => inM(p.date)), inM);
       return { m, spend:sp, 'in':pi, left:pi - sp + this.pjNet(FO, inM) }; });
     const axAvgSer = axMonSer.map(r => ({ m:r.m, v:r[axAvgK] }));
     const axAvgVal = axAvgSer.reduce((a, b) => a + b.v, 0) / Math.max(1, axN);
@@ -7176,7 +7227,7 @@ const inSel = e => {
       const lim = {}, used = {};
       const plansFor = m => m === S.month ? S.plans : (((S.hist || {})[m] || {}).plans || S.plans);
       axEnts.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(e => {
-        const k = canon(e.env || 'other'), m = (e.date || '').slice(0, 7), v = n(e.amount);
+        const k = canon(e.env || 'other'), m = this.bmOf(e), v = n(e.amount);
         if (k === 'other'){ axPlanOf[e.id] = [['none', v]]; return; }
         if (k.slice(0, 3) === 'pj:' || k.slice(0, 4) === 'fix:'){ axPlanOf[e.id] = [['in', v]]; return; }
         const lk = m + '|' + k;
@@ -7188,7 +7239,7 @@ const inSel = e => {
     }
     const axKw = e => { const s = String(e.note || '').trim().replace(/\s+/g, ' '); return s ? s.toLowerCase() : ''; };
     const axByM = {}, axAdd = (e, k, v) => { axBy[k] = (axBy[k] || 0) + v; axCntBy[k] = (axCntBy[k] || 0) + 1;
-      const m = (e.date || '').slice(0, 7), o = axByM[m] || (axByM[m] = {}); o[k] = (o[k] || 0) + v; };
+      const m = this.bmOf(e), o = axByM[m] || (axByM[m] = {}); o[k] = (o[k] || 0) + v; };
     axEnts.forEach(e => { let k = canon(e.env || 'other');
       if (axTypeF && axTypeOf(k) !== axTypeF) return;
       if (axGroup === 'plan'){ (axPlanOf[e.id] || []).forEach(([p, v]) => { if (!v) return; axAdd(e, 'g:p' + p, v); }); return; }
@@ -7208,8 +7259,8 @@ const inSel = e => {
     const axMSeg = m => { const o = axByM[m] || {}; return axRows.map(r => ({ r, v:r.restKeys ? r.restKeys.reduce((a, k) => a + (o[k] || 0), 0) : (o[r.k] || 0) })).filter(s => s.v > 0); };
     const axMax = Math.max(1, axRows.length ? axRows[0].v : 1);
     const axSeries = axMonths.map(m => ({ m,
-      sp:S.entries.filter(e => (e.date || '').slice(0, 7) === m).reduce((a, e) => a + n(e.amount), 0),
-      net:sumIn((S.pays || []).filter(p => (p.date || '').slice(0, 7) === m), d => (d || '').slice(0, 7) === m) - sumOut(S.entries.filter(e => (e.date || '').slice(0, 7) === m)) + pjC(d => (d || '').slice(0, 7) === m),
+      sp:S.entries.filter(e => this.bmOf(e) === m).reduce((a, e) => a + n(e.amount), 0),
+      net:sumIn((S.pays || []).filter(p => (p.date || '').slice(0, 7) === m), d => (d || '').slice(0, 7) === m) - sumOut(S.entries.filter(e => this.bmOf(e) === m)) + pjC(d => (d || '').slice(0, 7) === m),
       pin:(S.pays || []).filter(p => (p.date || '').slice(0, 7) === m).reduce((a, p) => a + n(p.amount), 0) }));
     const axMMax = Math.max(1, ...axSeries.map(r => Math.max(r.sp, r.pin)));
     const axViewCur = S.axView === 'mon' ? 'mon' : S.axView === 'inc' ? 'inc' : 'cat', axIsInc = axViewCur === 'inc';
@@ -7400,32 +7451,42 @@ const inSel = e => {
         emptyL:L('这段时间还没有记账','No entries in this window') })); }
 
     const qDateCur = S.qDate || (isCur ? this.isoLocal(today) : S.month + '-01');
+    const qBmCur = this.qBmOf(qDateCur), qShift = qBmCur !== qDateCur.slice(0, 7);
     const autoPj = projs.find(p => p.auto && !p.closed && pjIn(p, qDateCur)) || null;
-    const qEnvCur = S.qEnv || (autoPj ? this.pjKey(autoPj.id) : (S.plans[0] ? S.plans[0].id : 'other'));
+    const qEnvCur = S.qEnv || (autoPj ? this.pjKey(autoPj.id) : this.qEnvDef(S, qDateCur));
     const OPTB = 'display:block;width:100%;text-align:left;border-radius:6px;';
-    const rawOpts = [{ h:L('月度信封','Monthly envelopes') }].concat(
-      S.plans.map(r => ({ id:r.id, label:r.name || L('信封','Envelope') })),
-      [{ id:'other', label:L('未分类','Uncategorized') }]);
     const projsOpen = projs.filter(p => !p.closed);
     const flatPj = projsOpen.filter(p => !(p.subs || []).length);
-    if (flatPj.length) {
-      rawOpts.push({ h:L('项目','Projects') });
-      flatPj.forEach(p => rawOpts.push({ id:this.pjKey(p.id), label:p.name || L('项目','Project') }));
-    }
-    projsOpen.filter(p => (p.subs || []).length).forEach(p => {
-      rawOpts.push({ h:L('项目 · ','Project · ') + (p.name || L('项目','Project')) });
-      (p.subs || []).forEach(sb => rawOpts.push({ id:this.pjKey(p.id, sb.id), label:sb.name || L('子项','Sub-item') }));
-    });
-    if (S.fixed.length){
-      rawOpts.push({ h:L('固定支出','Fixed costs') });
-      S.fixed.filter(r => this.fixAmt(r, S.month) > 0 || (fixLogged[r.id] || 0) > 0 || S.qEnv === 'fix:' + r.id).forEach(r => rawOpts.push({ id:'fix:' + r.id, label:r.name || L('固定项','Fixed item') }));
-    }
+    /* 能选的种类，一个月一份（raw 是那个月自己的，all 再加上别的月份的信封）。一般用正在看的这个月；算在别的月份的那一笔用那个月的 */
+    const optMemo = {}, optsAt = mk => { if (optMemo[mk]) return optMemo[mk];
+      const bk = this.bookAt(S, mk), fx = bk.fixed || [], raw = [{ h:L('月度信封','Monthly envelopes') }].concat(
+        bk.plans.map(r => ({ id:r.id, label:r.name || L('信封','Envelope') })),
+        [{ id:'other', label:L('未分类','Uncategorized') }]);
+      if (flatPj.length) {
+        raw.push({ h:L('项目','Projects') });
+        flatPj.forEach(p => raw.push({ id:this.pjKey(p.id), label:p.name || L('项目','Project') }));
+      }
+      projsOpen.filter(p => (p.subs || []).length).forEach(p => {
+        raw.push({ h:L('项目 · ','Project · ') + (p.name || L('项目','Project')) });
+        (p.subs || []).forEach(sb => raw.push({ id:this.pjKey(p.id, sb.id), label:sb.name || L('子项','Sub-item') }));
+      });
+      const used = id => mk === S.month ? (fixLogged[id] || 0) > 0 : S.entries.some(e => e.env === 'fix:' + id && this.bmOf(e) === mk);
+      if (fx.length){
+        raw.push({ h:L('固定支出','Fixed costs') });
+        fx.filter(r => this.fixAmt(r, mk) > 0 || used(r.id) || S.qEnv === 'fix:' + r.id).forEach(r => raw.push({ id:'fix:' + r.id, label:r.name || L('固定项','Fixed item') }));
+      }
+      const own = {}, seen = {}; bk.plans.forEach(r => { own[canon(r.id)] = 1; });
+      const more = Object.keys(envMeta).filter(id => envLive[id] && !own[canon(id)] && envMeta[id].name)
+        .map(id => canon(id)).filter(k => seen[k] ? false : (seen[k] = 1))
+        .map(k => ({ id:k, label:envMeta[k].name, m:envMeta[k].m })).sort((a, b) => (b.m || '').localeCompare(a.m || ''));
+      return optMemo[mk] = { raw, all:more.length ? raw.concat([{ h:L('其他月份的信封','Envelopes from other months') }], more) : raw }; };
+    const rawOpts = optsAt(S.month).raw, rawOptsAll = optsAt(S.month).all, qOpts = qShift ? optsAt(qBmCur).raw : rawOpts;
     const qEq = (S.qEnvQ || '').trim().toLowerCase().replace(/\s+/g, '');
     const qHit = lb => this.pyHit(lb, qEq);
-    const qFilt = !qEq ? rawOpts : rawOpts.filter((o, i) => {
+    const qFilt = !qEq ? qOpts : qOpts.filter((o, i) => {
       if (!o.h) return qHit(o.label);
-      for (let j = i + 1; j < rawOpts.length && !rawOpts[j].h; j++)
-        if (qHit(rawOpts[j].label)) return true;
+      for (let j = i + 1; j < qOpts.length && !qOpts[j].h; j++)
+        if (qHit(qOpts[j].label)) return true;
       return false;
     });
     this._qEnvFirst = (qFilt.find(o => !o.h) || {}).id;
@@ -7433,12 +7494,8 @@ const inSel = e => {
       ? { label:o.h, oStyle:OPTB + 'font-size:10px;letter-spacing:.14em;color:var(--tx3);padding:9px 9px 3px;pointer-events:none' }
       : { label:o.label, oStyle:OPTB + 'font-size:12.5px;padding:7px 9px;color:' + (o.id === qEnvCur ? 'var(--tx);background:var(--sel)' : 'var(--tx2)'),
           pick:() => this.setState({ qEnv:o.id, qEnvOpen:false, qEnvQ:'' }) });
-    const histSeen = {};
-    const histOpts = Object.keys(envMeta).filter(id => envLive[id] && !nowIds[canon(id)] && envMeta[id].name)
-      .map(id => canon(id)).filter(k => histSeen[k] ? false : (histSeen[k] = 1))
-      .map(k => ({ id:k, label:envMeta[k].name, m:envMeta[k].m })).sort((a, b) => (b.m || '').localeCompare(a.m || ''));
-    const rawOptsAll = histOpts.length ? rawOpts.concat([{ h:L('其他月份的信封','Envelopes from other months') }], histOpts) : rawOpts;
-    const rowEnvOpts = e => rawOptsAll.map(o => o.h
+    const optsOf = e => this.bmOf(e) === (e.date || '').slice(0, 7) ? rawOptsAll : optsAt(this.bmOf(e)).all;
+    const rowEnvOpts = e => optsOf(e).map(o => o.h
       ? { label:o.h, oStyle:OPTB + 'font-size:10px;letter-spacing:.14em;color:var(--tx3);padding:8px 9px 3px;pointer-events:none' }
       : { label:o.label, oStyle:OPTB + 'font-size:12px;padding:6px 9px;color:' + (o.id === (e.env || 'other') ? 'var(--tx);background:var(--sel)' : 'var(--tx2)'),
           pick:() => this.setState(s => ({ envEdit:null,
@@ -7527,12 +7584,12 @@ const inSel = e => {
     const balFltCnt = (FO.fix ? 1 : 0) + (FO.pj ? 1 : 0) + Object.keys(FI).filter(k => FI[k]).length;
     const inBal = d => !!d && (!obDay || d >= obDay) && d.slice(0, 7) <= nowM;
     const balPs = (S.pays || []).filter(q => inBal(q.date)), balEs = S.entries.filter(e => inBal(e.date));
-    const balFltAdj = balFltCnt ? (sumIn(balPs, inBal) - balEs.reduce((a, e) => a + (this.outEx(e, Object.assign({}, FO, { inv:false })) ? 0 : n(e.amount)), 0) + pjC(inBal)) - (balPs.reduce((a, q) => a + n(q.amount), 0) - balEs.reduce((a, e) => a + n(e.amount), 0)) : 0;
+    const balFltAdj = balFltCnt ? (sumIn(balPs, inBal) - balEs.reduce((a, e) => a + (this.outEx(e, Object.assign({}, FO, { inv:false })) ? 0 : n(e.amount)), 0) + this.pjNet(FO, inBal, true)) - (balPs.reduce((a, q) => a + n(q.amount), 0) - balEs.reduce((a, e) => a + n(e.amount), 0)) : 0;
     const balLiqF = balNow.liquid + balFltAdj;
     const balAdjOf = (FOx, FIx) => { const sv = this._FI; this._FI = FIx;
       const inc = balPs.reduce((a, q) => a + this.incCounted(q, FIx, FOx), 0) + this.offInc(FIx, FOx, inBal);
       const out = balEs.reduce((a, e) => a + (this.outEx(e, Object.assign({}, FOx, { inv:false })) ? 0 : n(e.amount)), 0);
-      const r = inc - out + this.pjNet(FOx, inBal) - (balPs.reduce((a, q) => a + n(q.amount), 0) - balEs.reduce((a, e) => a + n(e.amount), 0));
+      const r = inc - out + this.pjNet(FOx, inBal, true) - (balPs.reduce((a, q) => a + n(q.amount), 0) - balEs.reduce((a, e) => a + n(e.amount), 0));
       this._FI = sv; return r; };
     const balFltRows = []; if (balFltCnt) {
       const steps = this.payTypeList().concat([['none', L('未分类','Untyped')]]).filter(([k]) => FI[k])
@@ -7661,8 +7718,8 @@ const inSel = e => {
 
     /* ---------- impulse spending ---------- */
     const impMonths = []; for (let k = 5; k >= 0; k--) impMonths.push(this.shiftMonth(S.month, -k));
-    const impBy = impMonths.map(m => S.entries.filter(e => e.imp && (e.date || '').slice(0, 7) === m).reduce((a, e) => a + n(e.amount), 0));
-    const impAllBy = impMonths.map(m => S.entries.filter(e => (e.date || '').slice(0, 7) === m).reduce((a, e) => a + n(e.amount), 0));
+    const impBy = impMonths.map(m => S.entries.filter(e => e.imp && this.bmOf(e) === m).reduce((a, e) => a + n(e.amount), 0));
+    const impAllBy = impMonths.map(m => S.entries.filter(e => this.bmOf(e) === m).reduce((a, e) => a + n(e.amount), 0));
     const impMax = Math.max.apply(null, impAllBy.concat([1]));
     const impCols = impMonths.map((m, i) => ({ label:m.slice(5) + (E ? '' : '月'),
       fAmt:impBy[i] > 0 ? F(impBy[i]) : '',
@@ -7682,7 +7739,7 @@ const inSel = e => {
       nameKey:e => { if ((e.nativeEvent || {}).isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); this.nameSet(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.nameSet(false); } },
       cloudOn:!!window.__tnWeb, cloudOff:!window.__tnWeb, cloudLive:!window.__tnCopy, hasKey:!!window.TruenetKey, cloudShort, cloudBad, cloudNow:() => this.cloudNow(),
       cloudAtL:S.cloudAt && !cpD ? T.cLast + ' ' + new Date(S.cloudAt).toTimeString().slice(0, 5) : '', syncTitleL:window.__tnWeb ? T.cloudL : T.syncTitle, vbL:mb ? '0 0 360 200' : '0 0 480 200', vbX:mb ? '354' : '474',
-      $x:{ F, L, E, envName, envColor, canon, rawOpts, rawOptsAll, monthEntries, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged,
+      $x:{ F, L, E, envName, envColor, canon, rawOpts, rawOptsAll, optsAt, optsOf, monthEntries, dayEntries, monthRows, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged,
         bud:{ net:M.netM, fixed:M.fixedM, spend:spendM, save:saveM, invest:investM, rem } },
       fBalLiquid:F(balNow.liquid), balFltOn:balFltCnt > 0, balFltL:L('按当前筛选','With filter'),
       /* ---------- 对账面板 ---------- */
@@ -7946,7 +8003,8 @@ const inSel = e => {
         const vw = S.dpView || (cur || '').slice(0, 7), [y, m] = vw.split('-').map(Number);
         const first = new Date(y, m - 1, 1).getDay(), dim = new Date(y, m, 0).getDate(), today = this.isoLocal();
         const pick = d => () => { if (isQ) { this.setState({ dpOpen:null, qDate:d }); return; }
-          this.setState({ dpOpen:null }); if (d !== ent.date) this.upd('entries', ent.id, 'date', d); };
+          this.setState({ dpOpen:null }); if (d !== ent.date) this.setDate(ent.id, d); };
+        const bk = ent ? this.bmOf(ent) : '';
         const days = [];
         for (let i = 0; i < first; i++) days.push({ n:'', style:'pointer-events:none', pick:null });
         for (let d = 1; d <= dim; d++) { const iso = vw + '-' + String(d).padStart(2, '0'), sel = iso === cur;
@@ -7956,6 +8014,7 @@ const inSel = e => {
           dpTitle:L(y + ' 年 ' + m + ' 月', new Date(y, m - 1, 1).toLocaleString('en', { month:'long' }) + ' ' + y),
           dpWk:L(['日','一','二','三','四','五','六'], ['S','M','T','W','T','F','S']), dpDays:days,
           dpTodayL:L('今天','Today'), dpToday:pick(today),
+          dpBmOn:!!ent, dpBm:bk, dpBmOpts:ent ? this.bmOpts(ent.date, bk) : [], onDpBm:ev => { this.setState({ dpOpen:null }); this.setBm(ent.id, ev.target.value); },
           dpPosStyle:'left:' + Math.max(8, Math.min(o.left, window.innerWidth - 262)) + 'px;' + (o.up ? 'bottom:' + Math.round(window.innerHeight - o.top) + 'px' : 'top:' + o.top + 'px') }; })(),
       fxLabel:S.fx === false ? L('互动反馈：已关闭','Reactions: off') : L('互动反馈：已开启','Reactions: on'),
       fxBtnStyle:S.fx === false ? 'color:var(--tx3);opacity:.55' : 'color:var(--amber)',
@@ -8499,6 +8558,8 @@ const inSel = e => {
       qAmt:S.qAmt || '', onQAmt:e => this.setState({ qAmt:e.target.value }),
       qEnv:S.qEnv || (S.plans[0] ? S.plans[0].id : 'other'), onQEnv:e => this.setState({ qEnv:e.target.value }),
       qDate:S.qDate || (isCur ? this.isoLocal(today) : S.month + '-01'), onQDate:e => this.setState({ qDate:e.target.value }),
+      qBm:qBmCur, qBmL:this.bmL(qBmCur, qDateCur), qBmTip:T.bmL + ' ' + this.moFull(qBmCur), qBmOpts:this.bmOpts(qDateCur), onQBm:e => this.setState({ qBm:e.target.value }),
+      qBmStyle:qShift ? 'border-color:var(--focus);background:rgba(90,162,255,.14);color:var(--tx)' : 'border-color:transparent;color:var(--tx3)',
       qNote:S.qNote || '', onQNote:e => this.setState({ qNote:e.target.value }),
       qRowTouch:() => { this._qRowAt = Date.now(); },
       calcOpen:!!S.calcOpen, calcExpr:S.calcExpr || '',
@@ -8554,9 +8615,9 @@ const inSel = e => {
       rngSortAmtStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (rngSort === 'amt' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
       rngSortDate:() => this.setState({ rngSort:'date' }), rngSortAmt:() => this.setState({ rngSort:'amt' }),
       entries:shownEnts.map((e, j) => ({ id:e.id,
-        showHead:((rngOn && rngView === 'all' && rngSort === 'date') || (srOn && !rngOn)) && rngMons > 1 && (j === 0 || (shownEnts[j - 1].date || '').slice(0, 7) !== (e.date || '').slice(0, 7)),
-        headLabel:(e.date || '').slice(0, 7).replace('-', ' / '),
-        headSum:(listMonCnt[(e.date || '').slice(0, 7)] || 0) + L(' 笔 · ',' · ') + F(listMonSum[(e.date || '').slice(0, 7)] || 0),
+        showHead:((rngOn && rngView === 'all' && rngSort === 'date') || (srAll && !rngOn)) && rngMons > 1 && (j === 0 || this.bmOf(shownEnts[j - 1]) !== this.bmOf(e)),
+        headLabel:this.bmOf(e).replace('-', ' / '),
+        headSum:(listMonCnt[this.bmOf(e)] || 0) + L(' 笔 · ',' · ') + F(listMonSum[this.bmOf(e)] || 0),
         day:(e.date || '').slice(5).replace('-', '/'), envFull:envName(e.env || 'other'), envLabel:(() => { const nm = envName(e.env || 'other'), q = this.pjParse(e.env || '');
           if (q && selCat === 'pj:' + q.pid){ const P0 = projs.find(x => x.id === q.pid) || {}, sb = q.sid ? (P0.subs || []).find(x => x.id === q.sid) : null;
             return sb ? (sb.name || L('子项','Sub-item')) : L('杂费','Misc'); }
@@ -8571,6 +8632,7 @@ const inSel = e => {
         date:e.date || '',
         openDate:ev => { ev.preventDefault(); const b = ev.currentTarget.getBoundingClientRect(), up = window.innerHeight - b.bottom < 320 && b.top > window.innerHeight - b.bottom;
           this.setState({ dpOpen:{ id:e.id, left:Math.round(b.left), top:Math.round(up ? b.top - 4 : b.bottom + 4), up }, dpView:(e.date || this.isoLocal()).slice(0, 7) }); },
+        bm:this.bmTx(e), bmTip:this.bmTx(e) ? T.bmL + ' ' + this.moFull(this.bmOf(e)) : '', cls:monOnly && this.bmOf(e) !== S.month ? 'tn-dim' : '',
         note:e.note || '', onNote:ev => this.upd('entries', e.id, 'note', ev.target.value),
         amount:this.og(e).amount, cs:this.cs(e), cc:() => this.curFlip('entries', e.id), onAmt:ev => this.upd('entries', e.id, 'amount', ev.target.value),
         impStyle:e.imp ? 'color:var(--amber);font-weight:700' : 'color:var(--line3)',
@@ -8734,7 +8796,7 @@ const inSel = e => {
         ? L('按测算 · 本月实收 ','Estimate · actual ') + F(M.payM)
         : M.payM > 0 ? L('本月实收合计 · 测算 ','Actual pay · estimate ') + F(M.netCashM) : L('本月还没有实收 · 测算 ','No pay yet · estimate ') + F(M.netCashM),
       ...(() => { const inc = incF;
-        const inv = S.entries.filter(e => (e.date || '').slice(0, 7) === S.month && catById[e.env] === 'invest').reduce((a, e) => a + n(e.amount), 0);
+        const inv = monthEntries.filter(e => catById[e.env] === 'invest').reduce((a, e) => a + n(e.amount), 0);
         const ex = inc - (outMonth - inv), sp = S.statPop;
         const tg = k => () => { this.statPopWire(); this.setState(s => ({ statPop:s.statPop === k ? null : k })); };
         const sg = v => (v < 0 ? '−' : '+') + F(Math.abs(v)), col = v => 'color:' + (v < 0 ? 'var(--red)' : 'var(--green)');
@@ -9140,12 +9202,12 @@ const inSel = e => {
     const today = new Date();
     const date = S.qDate || (this.ym(today) === S.month ? this.isoLocal(today) : S.month + '-01');
     const ap = this.autoProj(date);
-    const env = S.qEnv || (ap ? this.pjKey(ap.id) : (S.plans[0] ? S.plans[0].id : 'other'));
-    const c = S.qCur || this.curNew(S, 'entries'), en = this.withCur({ id:this.uid(), date, amount:amt, env, note:S.qNote || '' }, c);
+    const env = S.qEnv || (ap ? this.pjKey(ap.id) : this.qEnvDef(S, date));
+    const c = S.qCur || this.curNew(S, 'entries'), en = this.withBm(this.withCur({ id:this.uid(), date, amount:amt, env, note:S.qNote || '' }, c), this.qBmOf(date));
     this.fxCheckSpend(en);
     this.setState(s => Object.assign({ entries:s.entries.concat(en),
-      qAmt:'', qNote:'' }, this.cvSee(s, c)));
-    const d = this.monIdx(date) - this.monIdx(S.month); if (d) this.goMonth(d);
+      qAmt:'', qNote:'', qBm:null }, this.cvSee(s, c)));
+    this.goEntry(en);
   }
   FX_FULL = { inc3:1, inc2:1, big:1, balNeg:1, envOver:1, invest:1 };
   FX_TH = {
@@ -9227,13 +9289,14 @@ const inSel = e => {
   updLink(pid, key, oid, k, v){ this.setState(s => ({ projects:(s.projects || []).map(p => p.id !== pid ? p : Object.assign({}, p, { [key]:k === null
     ? (p[key] || []).filter(o => o.id !== oid) : (p[key] || []).map(o => o.id === oid ? Object.assign({}, o, { [k]:v }) : o) })) })); }
   updOff(pid, oid, k, v){ this.updLink(pid, 'offs', oid, k, v); }
-  pjNet(FO, inR){ return this.pjSum(FO, inR).C; }
-  pjSum(FO, inR){ const S = this.state, pays = S.pays || [], r = { A:0, B:0, C:0, P:0 }; if (!FO || !FO.pj) return r;
+  /* cash：余额那边用，按真花钱那天算 */
+  pjNet(FO, inR, cash){ return this.pjSum(FO, inR, cash).C; }
+  pjSum(FO, inR, cash){ const S = this.state, pays = S.pays || [], r = { A:0, B:0, C:0, P:0 }; if (!FO || !FO.pj) return r;
     (S.projects || []).forEach(p => { if (!this.pjEx(p, FO)) return;
       const links = (p.reims || []).filter(o => o.payId && this.n(o.amt) > 0).map(o => [(pays.find(q => q.id === o.payId) || {}).date || '', this.n(o.amt)])
         .concat((p.offs || []).filter(o => o.loanId && this.n(o.amt) > 0).map(o => [this.offDate(o), this.n(o.amt)]));
       const B = links.filter(x => x[0] && inR(x[0])).reduce((a, x) => a + x[1], 0);
-      const A = S.entries.filter(e => { const q = this.pjParse(e.env || ''); return q && q.pid === p.id && inR(e.date); }).reduce((a, e) => a + this.n(e.amount), 0);
+      const A = S.entries.filter(e => { const q = this.pjParse(e.env || ''); return q && q.pid === p.id && inR(cash ? e.date : this.bd(e)); }).reduce((a, e) => a + this.n(e.amount), 0);
       r.A += A; r.B += B;
       if (FO.pjPend && this.pjPending(p, links)) { r.P += A; return; }
       r.C += B - A; });
@@ -9271,8 +9334,8 @@ const inSel = e => {
     this.fxFire(u >= 5000 ? 'inc3' : u >= 1000 ? 'inc2' : 'inc1', d);
   }
   fxImp(e){
-    const S = this.state, m = (e.date || '').slice(0, 7);
-    const c = S.entries.filter(x => x.imp && (x.date || '').slice(0, 7) === m).length + 1;
+    const S = this.state, m = this.bmOf(e);
+    const c = S.entries.filter(x => x.imp && this.bmOf(x) === m).length + 1;
     this.fxFire('imp', { n:String(c), chip:S.lang === 'en' ? '#' + c + ' this month' : '本月第 ' + c + ' 笔' });
   }
   histPlan(id){ const H = this.state.hist || {}, ms = Object.keys(H).sort().reverse();
@@ -9291,10 +9354,10 @@ const inSel = e => {
     const planOf = id => S.plans.find(r => r.id === id), plan = planOf(en.env) || this.histPlan(en.env);
     if (plan && plan.cat === 'invest') return this.fxFire('invest', { amt:A, chip:'+' + A + (E ? ' invested' : ' · 投资') });
     if (plan && plan.cat === 'save') return;
-    const m = (en.date || '').slice(0, 7), ev = [];
+    const m = this.bmOf(en), ev = [];
     const big = n(S.fxBig); if (big > 0 && amt >= big) ev.push([3, 'big', { amt:A, chip:'−' + A }]);
     if (m === c.month){
-      const me = S.entries.filter(e => (e.date || '').slice(0, 7) === m), sum = a => a.reduce((t, e) => t + this.av(e), 0);
+      const me = S.entries.filter(e => this.bmOf(e) === m), sum = a => a.reduce((t, e) => t + this.av(e), 0);
       const t0 = sum(me), t1 = t0 + amt;
       if (c.inc > 0 && c.inc - t0 >= 0 && c.inc - t1 < 0) ev.push([5, 'balNeg', { bal:F(t1 - c.inc), chip:(E ? 'Net ' : '结余 ') + '−' + F(t1 - c.inc) }]);
       if (plan && n(plan.amount) > 0){
@@ -9575,7 +9638,7 @@ const inSel = e => {
     const C = window.claude, Q = window.__tnCopy; if (!Q && (!C || !C.use)) return this.cSet('none');
     if (C && C.use) {
       /* 页面更新到新版本时会重新载入，正在输入的那几样带过去 */
-      if (C.hot) { try { const K = ['mTab','mAmt','mDate','mImp']; C.hot.snapshot(() => K.reduce((o, k) => { if (this.state[k] != null) o[k] = this.state[k]; return o; }, {})); if (C.hot.ready) C.hot.ready(d => { if (d && this.state.mob) this.setState(K.reduce((o, k) => { if (d[k] != null) o[k] = d[k]; return o; }, {})); }); } catch (err) {} }
+      if (C.hot) { try { const K = ['mTab','mAmt','mDate','qBm','mImp']; C.hot.snapshot(() => K.reduce((o, k) => { if (this.state[k] != null) o[k] = this.state[k]; return o; }, {})); if (C.hot.ready) C.hot.ready(d => { if (d && this.state.mob) this.setState(K.reduce((o, k) => { if (d[k] != null) o[k] = d[k]; return o; }, {})); }); } catch (err) {} }
       C.use('downloads').then(d => { this._dl = d; if (d) this.setState({ canDl:true }); }).catch(() => {});
     }
     /* 副本不连云端：账本就用拷进来的那份；从文件打开的停在拷贝那天的月份 */
@@ -9818,7 +9881,7 @@ const inSel = e => {
   }
   mEnvCur(date){
     const S = this.state, ap = this.autoProj(date), q = S.qEnv, pj = this.pjParse(q || '');
-    const ok = q && (q === 'other' || (pj ? (S.projects || []).some(p => p.id === pj.pid && !p.closed) : q.indexOf('fix:') === 0 ? S.fixed.some(r => 'fix:' + r.id === q) : !!(S.plans.find(r => r.id === q) || this.histPlan(q))));
+    const ok = q && (q === 'other' || (pj ? (S.projects || []).some(p => p.id === pj.pid && !p.closed) : q.indexOf('fix:') === 0 ? S.fixed.concat(this.bookAt(S, this.qBmOf(date)).fixed || []).some(r => 'fix:' + r.id === q) : !!(S.plans.find(r => r.id === q) || this.histPlan(q))));
     return ok ? q : ap ? this.pjKey(ap.id) : this.mTop();
   }
   /* 近 60 天记得最多的本月信封 */
@@ -9827,13 +9890,11 @@ const inSel = e => {
   mChipShow(){ setTimeout(() => { const c = document.querySelector('.m-chips .on'); if (c) c.scrollIntoView({ inline:'center', block:'nearest' }); }, 60); }
   mAdd(){
     const S = this.state, v = this.calcEval(String(S.mAmt || '').replace(/[+−×÷.]+$/, '')); if (!v) return;
-    const date = S.mDate || this.isoLocal(), c = S.qCur || this.curNew(S, 'entries'), en = this.withCur({ id:this.uid(), date, amount:v, env:this.mEnvCur(date), note:String(S.qNote || '').trim() }, c);
+    const date = S.mDate || this.isoLocal(), c = S.qCur || this.curNew(S, 'entries'), en = this.withBm(this.withCur({ id:this.uid(), date, amount:v, env:this.mEnvCur(date), note:String(S.qNote || '').trim() }, c), this.qBmOf(date));
     if (S.mImp) en.imp = true;
     if (S.mImp) this.fxImp(en); else this.fxCheckSpend(en);
     clearTimeout(this._mtT); this._mtT = setTimeout(() => this.setState({ mToast:null }), 7000);
-    this.setState(s => Object.assign({ entries:s.entries.concat(en), mAmt:'', qNote:'', mImp:false, mDate:null, mToast:{ id:en.id } }, this.cvSee(s, c)), () => {
-      const d = this.monIdx(date.slice(0, 7)) - this.monIdx(this.state.month); if (d) this.goMonth(d);
-      this.mChipShow(); });
+    this.setState(s => Object.assign({ entries:s.entries.concat(en), mAmt:'', qNote:'', mImp:false, mDate:null, qBm:null, mToast:{ id:en.id } }, this.cvSee(s, c)), () => { this.goEntry(en); this.mChipShow(); });
   }
 
   mobVals(V){
@@ -9863,22 +9924,24 @@ const inSel = e => {
     if (tab === 'add') {
       const date = S.mDate || today, env = this.mEnvCur(date), x = S.mAmt || '', ex = x.replace(/[+−×÷.]+$/, ''), val = this.calcEval(ex), hasOp = /.[+−×÷]/.test(ex);
       const pj = this.pjParse(env), P0 = pj && PJ.find(p => p.id === pj.pid), sb = P0 && pj.sid ? (P0.subs || []).find(b => b.id === pj.sid) : null;
-      const inM = date.slice(0, 7), used = pj ? 0 : S.entries.reduce((a, e) => a + ((e.date || '').slice(0, 7) === inM && canon(e.env || 'other') === canon(env) ? n(e.amount) : 0), 0);
-      const left = v => v < -0.005 ? L('超 ','over ') + F(-v) : L('剩 ','left ') + F(v);
+      const inM = this.qBmOf(date), shift = inM !== date.slice(0, 7), bk = shift ? this.bookAt(S, inM) : S;   /* 算在哪个月，剩多少就看哪个月的 */
+      const used = pj ? 0 : S.entries.reduce((a, e) => a + (this.bmOf(e) === inM && canon(e.env || 'other') === canon(env) ? n(e.amount) : 0), 0);
+      const nb = x => x.replace(/ /g, '\u00a0'), left = v => nb(v < -0.005 ? L('超 ','over ') + F(-v) : L('剩 ','left ') + F(v));   /* 要换行时金额不拆开 */
       let hint = envName(env);
       if (P0) { const lim = sb ? n(sb.amount) : n(P0.budget), u = sb ? (X.pjSubUsed[P0.id + '|' + sb.id] || 0) : (X.pjUsed[P0.id] || 0); if (lim > 0) hint += ' · ' + left(lim - u); }
-      else if (env.indexOf('fix:') === 0) { const r = S.fixed.find(q => 'fix:' + q.id === env); if (r) hint += ' · ' + L('已记 ','logged ') + F(used) + ' / ' + F(this.fixAmt(r, inM)); }
-      else { const r = S.plans.find(q => canon(q.id) === canon(env)); if (r && n(r.amount) > 0) hint += ' · ' + L('本月','this month ') + left(n(r.amount) - used); }
+      else if (env.indexOf('fix:') === 0) { const r = (bk.fixed || []).find(q => 'fix:' + q.id === env); if (r) hint += ' · ' + nb(L('已记 ','logged ') + F(used) + ' / ' + F(this.fixAmt(r, inM))); }
+      else { const r = bk.plans.find(q => canon(q.id) === canon(env)); if (r && n(r.amount) > 0) hint += ' · ' + left(n(r.amount) - used); }
       /* 常用分类：近 60 天记得多的排前面，本月信封补在后面，最多 8 个 */
       const since = this.isoLocal(new Date(Date.now() - 60 * 864e5)), cnt = {};
       S.entries.forEach(e => { if ((e.date || '') >= since) { const k = this.pjParse(e.env || '') ? e.env : canon(e.env || 'other'); cnt[k] = (cnt[k] || 0) + 1; } });
-      const planK = S.plans.map(r => r.id), cand = X.rawOpts.filter(o => !o.h).map((o, i) => ({ id:o.id, i, c:cnt[o.id] || cnt[canon(o.id)] || 0, p:planK.indexOf(o.id) >= 0 }));
+      const planK = bk.plans.map(r => r.id), cand = (shift ? X.optsAt(inM).raw : X.rawOpts).filter(o => !o.h).map((o, i) => ({ id:o.id, i, c:cnt[o.id] || cnt[canon(o.id)] || 0, p:planK.indexOf(o.id) >= 0 }));
       let ids = cand.filter(o => o.c || o.p).sort((a, b) => b.c - a.c || (b.p - a.p) || a.i - b.i).map(o => o.id);
       if (ids.indexOf(env) < 0) ids.unshift(env);
       if (ids.indexOf(env) >= 8) ids = [env].concat(ids.filter(k => k !== env));
       m.q = {
         date, dateL:(date === today ? L('今天','Today') + ' · ' : date === this.isoLocal(new Date(Date.now() - 864e5)) ? L('昨天','Yesterday') + ' · ' : '') + md(date),
         onDate:e => { const v = e.target.value; this.setState({ mDate:v && v !== today ? v : null }); },
+        bm:inM, bmL:this.bmL(inM, date), bmCls:'m-bmk' + (shift ? ' on' : ''), bmOpts:this.bmOpts(date), onBm:e => this.setState({ qBm:e.target.value }),
         show:x ? x.replace(/\d+/g, (d, i) => x[i - 1] === '.' ? d : d.replace(/\B(?=(\d{3})+$)/g, ',')) : '0',
         amtCls:'m-amt' + (x ? '' : ' z') + (x.length > 14 ? ' s2' : x.length > 9 ? ' s1' : ''),
         hint:hasOp && val != null ? '= ' + this.fC(val, this.SY[S.qCur || this.curNew(this._R || S, 'entries')]) : S.cloud === 'wait' && S.firstRun ? T.cWait : hint,
@@ -9890,8 +9953,8 @@ const inSel = e => {
       };
     }
     if (S.mToast) { const en = S.entries.find(e => e.id === S.mToast.id);
-      m.toast = en ? { text:L('已记 ','Added ') + envName(en.env || 'other') + ' ' + this.fR(en) + (en.date === today ? '' : ' · ' + md(en.date)),
-        undo:() => { clearTimeout(this._mtT); this.setState(s => ({ entries:s.entries.filter(e => e.id !== en.id), mToast:null, mAmt:s.mAmt || String(this.og(en).amount).replace('-', '−'), qCur:this.curOf(en), qNote:s.qNote || en.note, qEnv:en.env })); } } : null; }
+      m.toast = en ? { text:L('已记 ','Added ') + envName(en.env || 'other') + ' ' + this.fR(en) + (en.date === today ? '' : ' · ' + md(en.date)) + (this.bmTx(en) ? ' · ' + this.bmTx(en) : ''),
+        undo:() => { clearTimeout(this._mtT); this.setState(s => ({ entries:s.entries.filter(e => e.id !== en.id), mToast:null, mAmt:s.mAmt || String(this.og(en).amount).replace('-', '−'), qCur:this.curOf(en), qNote:s.qNote || en.note, qEnv:en.env, mDate:en.date === today ? null : en.date, qBm:en.bm || null })); } } : null; }
 
     /* ---------- 收入与到手 ---------- */
     if (tab === 'income') {
@@ -9948,7 +10011,7 @@ const inSel = e => {
     }
 
     /* ---------- 记账 ---------- */
-    const rowOf = e => ({ d:md(e.date), name:envName(e.env || 'other'), note:e.note || '', amt:this.fR(e), imp:!!e.imp, color:col(e.env || 'other'), tap:open({ k:'ent', id:e.id }) });
+    const rowOf = e => ({ d:md(e.date), name:envName(e.env || 'other'), note:[this.bmTx(e), e.note].filter(Boolean).join(' · '), amt:this.fR(e), imp:!!e.imp, bm:this.bmTx(e), cls:'m-row', color:col(e.env || 'other'), tap:open({ k:'ent', id:e.id }) });
     const byDate = list => list.map((e, i) => ({ e, i })).sort((A, B) => (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(q => q.e);
     if (tab === 'ledger') {
       const ax = S.mLed === 'ax', mo = S.mOpen || {}, cal = V.isFlowChart;
@@ -9957,8 +10020,9 @@ const inSel = e => {
         segs:[[false, T.mThisMon], [true, T.mAcross]].map(([k, label]) => ({ label, cls:k === ax ? 'on' : '', on:() => this.setState({ mLed:k ? 'ax' : 'mon', statPop:null }, () => { const e = this.mRoot(); if (e) e.scrollTop = 0; }) })),
         fltCls:'m-btn' + (/--blue/.test(V.fltBtnStyle) ? ' on' : '') };
       if (!ax) {
-        const list = byDate(X.monthEntries), days = [];
-        (cal ? list.filter(e => S.selDay && parseInt((e.date || '').slice(8), 10) === S.selDay) : list).forEach(e => { const g = days[days.length - 1]; if (g && g.k === e.date) { g.t += n(e.amount); g.rows.push(rowOf(e)); } else days.push({ k:e.date, t:n(e.amount), rows:[rowOf(e)] }); });
+        /* 这个月花出去但算在别的月份的也列着，淡一些；日历按真花钱那天 */
+        const days = [], one = e => Object.assign(rowOf(e), this.bmOf(e) === S.month ? {} : { cls:'m-row dim' });
+        byDate(cal ? X.dayEntries.filter(e => S.selDay && parseInt((e.date || '').slice(8), 10) === S.selDay) : X.monthRows).forEach(e => { const g = days[days.length - 1]; if (g && g.k === e.date) { g.t += n(e.amount); g.rows.push(one(e)); } else days.push({ k:e.date, t:n(e.amount), rows:[one(e)] }); });
         const mx = Math.max(1, ...X.dayTot), togO = k => () => this.setState(s => ({ mOpen:Object.assign({}, s.mOpen, { [k]:!(s.mOpen || {})[k] }) }));
         const K = v => v >= 1000 ? (v / 1000).toFixed(v >= 9950 ? 0 : 1) + 'k' : String(Math.round(v));
         Object.assign(m.led, {
@@ -9967,7 +10031,7 @@ const inSel = e => {
           v1:cal ? '' : 'on', v2:cal ? 'on' : '',
           /* 折叠：默认收起，开合记在这台手机上。日历里点了哪天就直接列出来，不用再展开 */
           uOpen:!!S.mUse, uCar:S.mUse ? '▾' : '▸', uTog:() => this.setState(s => ({ mUse:!s.mUse })),
-          lOpen:cal || !!S.mLst, lCar:S.mLst ? '▾' : '▸', lTog:cal ? null : () => this.setState(s => ({ mLst:!s.mLst })), lCnt:list.length + L(' 笔',' entries'),
+          lOpen:cal || !!S.mLst, lCar:S.mLst ? '▾' : '▸', lTog:cal ? null : () => this.setState(s => ({ mLst:!s.mLst })), lCnt:X.monthEntries.length + L(' 笔',' entries'),
           rows:V.envProgress.map(r => { const grp = r.kind === 'arch' || r.kind === 'fixh', sub = r.kind === 'arc' || r.kind === 'fix';
             return { name:r.name, cnt:r.cntLabel, once:r.onceTag || '', rem:grp ? r.usedLabel : r.rn != null ? (r.rn < -0.005 ? L('超 ','over ') + F(-r.rn) : L('剩 ','left ') + F(r.rn)) : r.kind === 'pj' || r.kind === 'arc' ? '' : r.remLabel, remStyle:grp ? 'color:var(--tx3);font-size:12.5px' : r.remStyle, caret:grp ? (mo[r.kind] ? '▾' : '▸') : '', exp:grp ? !!mo[r.kind] : undefined,
               bar:!grp, used:r.usedLabel, fillStyle:r.fillStyle, showPace:!!r.paceStyle && r.showPace !== false, paceStyle:r.paceStyle, cls:'m-u' + (grp ? ' grp' : (sub ? ' sub' : '') + (r.ackBtn ? ' a' : '')),
@@ -10019,7 +10083,8 @@ const inSel = e => {
     if (K === 'pick') { s.title = T.mCat; tall();
       const q = String(S.mQ || '').trim().toLowerCase().replace(/\s+/g, ''), ent = o.to === 'q' ? null : S.entries.find(e => e.id === o.to); if (o.to !== 'q' && !ent) return null;
       const cur = ent ? ent.env || 'other' : this.mEnvCur(S.mDate || today), groups = [];
-      X.rawOptsAll.forEach(r => { if (r.h) { groups.push({ h:r.h, rows:[] }); return; } if (q && !this.pyHit(r.label, q)) return;
+      const qd = S.mDate || today, qb = this.qBmOf(qd);
+      (ent ? X.optsOf(ent) : qb === qd.slice(0, 7) ? X.rawOptsAll : X.optsAt(qb).all).forEach(r => { if (r.h) { groups.push({ h:r.h, rows:[] }); return; } if (q && !this.pyHit(r.label, q)) return;
         groups[groups.length - 1].rows.push({ label:r.label + (r.m ? ' ' + r.m.slice(2).replace('-', '/') : ''), color:col(r.id), on:r.id === cur, cls:chip(r.id === cur, this.pjParse(r.id) ? ' pj' : ''),
           pick:() => { if (ent) this.upd('entries', ent.id, 'env', r.id); else this.setState({ qEnv:r.id }, () => this.mChipShow()); this.mClose(); } }); });
       const gs = groups.filter(g => g.rows.length);
@@ -10028,26 +10093,27 @@ const inSel = e => {
 
     if (K === 'ent') { const e = S.entries.find(x => x.id === id); if (!e) return null; s.title = L('这笔记账','Entry');
       const up = k => ev => this.upd('entries', id, k, ev.target.value);
-      s.ent = { amount:this.og(e).amount, cs:this.cs(e), cc:() => this.curFlip('entries', id), onAmt:up('amount'), cat:envName(e.env || 'other'), openPick:open({ k:'pick', to:id }), date:e.date || '', onDate:ev => { if (ev.target.value) this.upd('entries', id, 'date', ev.target.value); }, note:e.note || '', onNote:up('note'),
+      s.ent = { amount:this.og(e).amount, cs:this.cs(e), cc:() => this.curFlip('entries', id), onAmt:up('amount'), cat:envName(e.env || 'other'), openPick:open({ k:'pick', to:id }), date:e.date || '', onDate:ev => { if (ev.target.value) this.setDate(id, ev.target.value); }, note:e.note || '', onNote:up('note'),
+        bm:this.bmOf(e), bmOpts:this.bmOpts(e.date, this.bmOf(e)), onBm:ev => this.setBm(id, ev.target.value),
         imp:!!e.imp, impSw:sw(!!e.imp), togImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', id, 'imp', !e.imp); } };
       del(() => this.del('entries', id)); return s; }
 
     if (K === 'env') { tall(); const q = this.pjParse(id), whole = !!q && !q.sid, P0 = q && (S.projects || []).find(p => p.id === q.pid); if (q && !P0) return null;
       const hit = e => { const k = e.env || 'other'; if (whole) { const z = this.pjParse(k); return !!z && z.pid === q.pid; } return canon(k) === canon(id); };
       const inP = o.rng ? d => d >= o.rng[0] && d <= o.rng[1] : q ? () => true : d => d.slice(0, 7) === S.month;
-      const list = byDate(S.entries.filter(e => hit(e) && inP(e.date || ''))), used = list.reduce((a, e) => a + n(e.amount), 0);
+      const list = byDate(S.entries.filter(e => hit(e) && inP(this.bd(e)))), used = list.reduce((a, e) => a + n(e.amount), 0);
       const fx = id.indexOf('fix:') === 0 ? S.fixed.find(r => 'fix:' + r.id === id) : null, pl = q || fx ? null : S.plans.find(r => canon(r.id) === canon(id));
       const lim = o.rng ? 0 : P0 ? (q.sid ? n(((P0.subs || []).find(b => b.id === q.sid) || {}).amount) : n(P0.budget)) : fx ? this.fixAmt(fx, S.month) : pl ? n(pl.amount) : 0;
       const rem = lim - used, over = rem < -0.005, pc = lim > 0 ? Math.min(100, used / lim * 100) : 0, c0 = q ? 'rgba(143,161,189,.5)' : pl ? this.CAT[pl.cat] || 'var(--violet)' : 'var(--amber)';
       const ms = []; if (!q && !o.rng) for (let i = 5; i >= 0; i--) ms.push(this.shiftMonth(S.month, -i));
-      const mv = ms.map(k => S.entries.reduce((a, e) => a + (hit(e) && (e.date || '').slice(0, 7) === k ? n(e.amount) : 0), 0)), mx = Math.max(1, ...mv);
+      const mv = ms.map(k => S.entries.reduce((a, e) => a + (hit(e) && this.bmOf(e) === k ? n(e.amount) : 0), 0)), mx = Math.max(1, ...mv);
       s.title = envName(id);
       s.env = { usedL:o.rng ? o.rng.map(d => d.slice(2).replace(/-/g, '/')).join(' – ') : q ? T.used : S.month.replace('-', ' / ') + ' ' + T.used, used:F(used), lim:lim > 0 ? F(lim) : '', limL:q ? T.pjBudgetPh : T.mLimit,
         rem:over ? L('超 ','over ') + F(-rem) : L('剩 ','left ') + F(rem), remSt:'color:' + (over ? 'var(--red)' : 'var(--tx2)'), fill:'height:100%;width:' + pc.toFixed(1) + '%;background:' + (over ? 'var(--red)' : c0),
         subs:whole && !o.rng ? (P0.subs || []).map(b => { const u = X.pjSubUsed[P0.id + '|' + b.id] || 0, lm = n(b.amount); return { name:b.name || L('子项','Sub-item'), v:F(u) + (lm > 0 ? ' / ' + F(lm) : ''), fill:'height:100%;width:' + (lm > 0 ? Math.min(100, u / lm * 100) : u > 0 ? 100 : 0).toFixed(1) + '%;background:' + (lm > 0 && u > lm ? 'var(--red)' : 'rgba(143,161,189,.5)') }; }) : [],
         hist:ms.length ? ms.map((k, i) => ({ l:k.slice(2).replace('-', '/'), v:mv[i] > 0 ? this.fmtK(mv[i]).replace(this.sym(), '') : '', lst:'color:' + (k === S.month ? 'var(--tx);font-weight:700' : 'var(--tx3)'), st:'height:' + Math.max(mv[i] > 0 ? 3 : 1, mv[i] / mx * 56).toFixed(0) + 'px;background:' + (mv[i] > 0 ? c0 : 'var(--line)') + (k === S.month ? '' : ';opacity:.55') })) : null,
         listL:(o.rng || q ? '' : S.month.replace('-', '/') + ' · ') + list.length + L(' 笔',' entries'), rows:list.slice(0, 200).map(e => Object.assign(rowOf(e), { name:e.note || (whole ? envName(e.env) : '—') })), none:list.length ? '' : L('还没有记录','Nothing yet'),
-        add:() => { const left0 = fx && rem > 0 ? String(Math.round(rem * 100) / 100) : ''; this.mGo('add'); this.setState({ qEnv:id, mSheet:null, mAmt:left0, qCur:left0 ? 'USD' : null }); },
+        add:() => { const left0 = fx && rem > 0 ? String(Math.round(rem * 100) / 100) : ''; this.mGo('add'); this.setState({ qEnv:id, mSheet:null, mAmt:left0, qCur:left0 ? 'USD' : null, qBm:q || o.rng ? null : this.qBmPre() }); },
         edit:P0 && !P0.closed ? open({ k:'pj', id:P0.id }) : null };
       return s; }
 
@@ -10084,7 +10150,7 @@ const inSel = e => {
     if (K === 'fix') { const r = V.fixed.find(q => q.id === id), r0 = S.fixed.find(q => q.id === id); if (!r0) return null; s.title = T.fixedTitle; const v = r || {}, tot = r0.basis === 'total', up = k => ev => this.upd('fixed', id, k, ev.target.value);
       s.fix = Object.assign({}, v, { name:r0.name, onName:up('name'), amtVal:tot ? this.og(r0).total : this.og(r0).amount, onAmtVal:up(tot ? 'total' : 'amount'), amtL:tot ? T.mTotAmt : T.mMonAmt, c1:tot ? '' : 'on', c2:tot ? 'on' : '', b1:() => { if (tot && v.onBasis) v.onBasis(); }, b2:() => { if (!tot && v.onBasis) v.onBasis(); },
         term:r0.term == null ? '' : r0.term, mo:F(this.fixMonthly(r0)), termL:v.termLabel || '', usedLabel:v.usedLabel || '—',
-        log:o.fresh ? null : () => { const left0 = Math.max(0, this.fixAmt(r0, S.month) - (X.fixLogged[id] || 0)); this.mGo('add'); this.setState({ qEnv:'fix:' + id, mSheet:null, mAmt:left0 > 0 ? String(Math.round(left0 * 100) / 100) : '', qCur:left0 > 0 ? 'USD' : null }); } });
+        log:o.fresh ? null : () => { const left0 = Math.max(0, this.fixAmt(r0, S.month) - (X.fixLogged[id] || 0)); this.mGo('add'); this.setState({ qBm:this.qBmPre(), qEnv:'fix:' + id, mSheet:null, mAmt:left0 > 0 ? String(Math.round(left0 * 100) / 100) : '', qCur:left0 > 0 ? 'USD' : null }); } });
       del(() => this.del('fixed', id)); return s; }
 
     if (K === 'fixx') { const d = V.fixDoneRows.find(q => q.id === id); if (!d) return null; s.title = d.name; s.fixx = d; del(() => this.del('fixed', id)); return s; }
