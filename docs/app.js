@@ -750,7 +750,7 @@ class Component extends DCLogic {
   bmTx(e){ const b = this.bmOf(e), m = (e.date || '').slice(0, 7); return b === m ? '' : (this.state.lang === 'en' ? 'Counts in ' : '算在 ') + this.bmL(b, m); }
   moFull(k){ return this.state.lang === 'en' ? new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleString('en', { month:'long' }) + ' ' + k.slice(0, 4) : k.slice(0, 4) + ' 年 ' + (+k.slice(5)) + ' 月'; }
   /* 没挑过种类时默认哪个信封 */
-  qEnvDef(S, date){ const p = (this.bookAt(S, this.qBmOf(date) === (date || '').slice(0, 7) ? S.month : this.qBmOf(date)).plans || [])[0]; return p ? p.id : 'other'; }
+  qEnvDef(S, date){ const p = (this.bookAt(S, this.qBmOf(date)).plans || [])[0]; return p ? p.id : 'other'; }
   /* 记完停在哪个月：正在看的就是花钱的那个月，或者算在的那个月，就不动 */
   goEntry(en){ const m = this.state.month, d = (en.date || '').slice(0, 7); if (m !== d && m !== this.bmOf(en)) this.goMonth(this.monIdx(d) - this.monIdx(m)); }
   /* 记一笔时选的月份；后来日期改到了很远的地方，就当没选 */
@@ -2687,7 +2687,7 @@ const inSel = e => {
     const OPTB = 'display:block;width:100%;text-align:left;border-radius:6px;';
     const projsOpen = projs.filter(p => !p.closed);
     const flatPj = projsOpen.filter(p => !(p.subs || []).length);
-    /* 能选的种类，一个月一份（raw 是那个月自己的，all 再加上别的月份的信封）。一般用正在看的这个月；算在别的月份的那一笔用那个月的 */
+    /* 能选的种类，一个月一份（raw 是那个月自己的，all 再加上别的月份的信封）。记一笔时算在哪个月，列的就是哪个月的 */
     const optMemo = {}, optsAt = mk => { if (optMemo[mk]) return optMemo[mk];
       const bk = this.bookAt(S, mk), fx = bk.fixed || [], raw = [{ h:L('月度信封','Monthly envelopes') }].concat(
         bk.plans.map(r => ({ id:r.id, label:r.name || L('信封','Envelope') })),
@@ -2710,7 +2710,7 @@ const inSel = e => {
         .map(id => canon(id)).filter(k => seen[k] ? false : (seen[k] = 1))
         .map(k => ({ id:k, label:envMeta[k].name, m:envMeta[k].m })).sort((a, b) => (b.m || '').localeCompare(a.m || ''));
       return optMemo[mk] = { raw, all:more.length ? raw.concat([{ h:L('其他月份的信封','Envelopes from other months') }], more) : raw }; };
-    const rawOpts = optsAt(S.month).raw, rawOptsAll = optsAt(S.month).all, qOpts = qShift ? optsAt(qBmCur).raw : rawOpts;
+    const rawOptsAll = optsAt(S.month).all, qOpts = optsAt(qBmCur).raw;
     const qEq = (S.qEnvQ || '').trim().toLowerCase().replace(/\s+/g, '');
     const qHit = lb => this.pyHit(lb, qEq);
     const qFilt = !qEq ? qOpts : qOpts.filter((o, i) => {
@@ -2720,6 +2720,9 @@ const inSel = e => {
       return false;
     });
     this._qEnvFirst = (qFilt.find(o => !o.h) || {}).id;
+    /* 小窗最下面的「算在」一次挪一个月。高度按能选的几个月里最长的那份留好，换月份、搜索时那一行都不动，不会点偏 */
+    const bmKs = this.bmOpts(qDateCur).map(o => o.k), bmI = bmKs.indexOf(qBmCur), bmTo = k => () => { if (bmKs[bmI + k]) this.setState({ qBm:bmKs[bmI + k] }); };
+    const optH = mk => optsAt(mk).raw.reduce((a, o) => a + (o.h ? 28 : 34), 40);
     const pjOpts = qFilt.map(o => o.h
       ? { label:o.h, oStyle:OPTB + 'font-size:10px;letter-spacing:.14em;color:var(--tx3);padding:9px 9px 3px;pointer-events:none' }
       : { label:o.label, oStyle:OPTB + 'font-size:12.5px;padding:7px 9px;color:' + (o.id === qEnvCur ? 'var(--tx);background:var(--sel)' : 'var(--tx2)'),
@@ -2969,7 +2972,7 @@ const inSel = e => {
       nameKey:e => { if ((e.nativeEvent || {}).isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); this.nameSet(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.nameSet(false); } },
       cloudOn:!!window.__tnWeb, cloudOff:!window.__tnWeb, cloudLive:!window.__tnCopy, hasKey:!!window.TruenetKey, cloudShort, cloudBad, cloudNow:() => this.cloudNow(),
       cloudAtL:S.cloudAt && !cpD ? T.cLast + ' ' + new Date(S.cloudAt).toTimeString().slice(0, 5) : '', syncTitleL:window.__tnWeb ? T.cloudL : T.syncTitle, vbL:mb ? '0 0 360 200' : '0 0 480 200', vbX:mb ? '354' : '474',
-      $x:{ F, L, E, envName, envColor, canon, rawOpts, rawOptsAll, optsAt, optsOf, monthEntries, dayEntries, monthRows, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged,
+      $x:{ F, L, E, envName, envColor, canon, optsAt, optsOf, monthEntries, dayEntries, monthRows, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged,
         bud:{ net:M.netM, fixed:M.fixedM, spend:spendM, save:saveM, invest:investM, rem } },
       fBalLiquid:F(balNow.liquid), balFltOn:balFltCnt > 0, balFltL:L('按当前筛选','With filter'),
       /* ---------- 对账面板 ---------- */
@@ -3788,8 +3791,8 @@ const inSel = e => {
       qAmt:S.qAmt || '', onQAmt:e => this.setState({ qAmt:e.target.value }),
       qEnv:S.qEnv || (S.plans[0] ? S.plans[0].id : 'other'), onQEnv:e => this.setState({ qEnv:e.target.value }),
       qDate:S.qDate || (isCur ? this.isoLocal(today) : S.month + '-01'), onQDate:e => this.setState({ qDate:e.target.value }),
-      qBm:qBmCur, qBmL:this.bmL(qBmCur, qDateCur), qBmTip:T.bmL + ' ' + this.moFull(qBmCur), qBmOpts:this.bmOpts(qDateCur), onQBm:e => this.setState({ qBm:e.target.value }),
-      qBmStyle:qShift ? 'border-color:var(--focus);background:rgba(90,162,255,.14);color:var(--tx)' : 'border-color:transparent;color:var(--tx3)',
+      qBmOn:qShift, qBmL:this.bmL(qBmCur, qDateCur), qBmTip:T.bmL + ' ' + this.moFull(qBmCur), qBmCls:'tn-bmf' + (qShift ? ' on' : ''),
+      qBmLo:bmI <= 0, qBmHi:bmI >= bmKs.length - 1, qBmPrev:bmTo(-1), qBmNext:bmTo(1), qEnvH:S.qEnvOpen ? 'min-height:' + Math.min(250, Math.max(...bmKs.map(optH))) + 'px' : '',
       qNote:S.qNote || '', onQNote:e => this.setState({ qNote:e.target.value }),
       qRowTouch:() => { this._qRowAt = Date.now(); },
       calcOpen:!!S.calcOpen, calcExpr:S.calcExpr || '',
@@ -5154,7 +5157,7 @@ const inSel = e => {
     if (tab === 'add') {
       const date = S.mDate || today, env = this.mEnvCur(date), x = S.mAmt || '', ex = x.replace(/[+−×÷.]+$/, ''), val = this.calcEval(ex), hasOp = /.[+−×÷]/.test(ex);
       const pj = this.pjParse(env), P0 = pj && PJ.find(p => p.id === pj.pid), sb = P0 && pj.sid ? (P0.subs || []).find(b => b.id === pj.sid) : null;
-      const inM = this.qBmOf(date), shift = inM !== date.slice(0, 7), bk = shift ? this.bookAt(S, inM) : S;   /* 算在哪个月，剩多少就看哪个月的 */
+      const inM = this.qBmOf(date), shift = inM !== date.slice(0, 7), bk = this.bookAt(S, inM);   /* 算在哪个月，剩多少就看哪个月的 */
       const used = pj ? 0 : S.entries.reduce((a, e) => a + (this.bmOf(e) === inM && canon(e.env || 'other') === canon(env) ? n(e.amount) : 0), 0);
       const nb = x => x.replace(/ /g, '\u00a0'), left = v => nb(v < -0.005 ? L('超 ','over ') + F(-v) : L('剩 ','left ') + F(v));   /* 要换行时金额不拆开 */
       let hint = envName(env);
@@ -5164,14 +5167,14 @@ const inSel = e => {
       /* 常用分类：近 60 天记得多的排前面，本月信封补在后面，最多 8 个 */
       const since = this.isoLocal(new Date(Date.now() - 60 * 864e5)), cnt = {};
       S.entries.forEach(e => { if ((e.date || '') >= since) { const k = this.pjParse(e.env || '') ? e.env : canon(e.env || 'other'); cnt[k] = (cnt[k] || 0) + 1; } });
-      const planK = bk.plans.map(r => r.id), cand = (shift ? X.optsAt(inM).raw : X.rawOpts).filter(o => !o.h).map((o, i) => ({ id:o.id, i, c:cnt[o.id] || cnt[canon(o.id)] || 0, p:planK.indexOf(o.id) >= 0 }));
+      const planK = bk.plans.map(r => r.id), cand = X.optsAt(inM).raw.filter(o => !o.h).map((o, i) => ({ id:o.id, i, c:cnt[o.id] || cnt[canon(o.id)] || 0, p:planK.indexOf(o.id) >= 0 }));
       let ids = cand.filter(o => o.c || o.p).sort((a, b) => b.c - a.c || (b.p - a.p) || a.i - b.i).map(o => o.id);
       if (ids.indexOf(env) < 0) ids.unshift(env);
       if (ids.indexOf(env) >= 8) ids = [env].concat(ids.filter(k => k !== env));
       m.q = {
         date, dateL:(date === today ? L('今天','Today') + ' · ' : date === this.isoLocal(new Date(Date.now() - 864e5)) ? L('昨天','Yesterday') + ' · ' : '') + md(date),
         onDate:e => { const v = e.target.value; this.setState({ mDate:v && v !== today ? v : null }); },
-        bm:inM, bmL:this.bmL(inM, date), bmCls:'m-bmk' + (shift ? ' on' : ''), bmOpts:this.bmOpts(date), onBm:e => this.setState({ qBm:e.target.value }),
+        bmOn:shift, bm:inM, bmL:this.bmL(inM, date), bmOpts:this.bmOpts(date), onBm:e => this.setState({ qBm:e.target.value }),   /* 平时在「全部」里选，选了别的月份才在这里露出来 */
         show:x ? x.replace(/\d+/g, (d, i) => x[i - 1] === '.' ? d : d.replace(/\B(?=(\d{3})+$)/g, ',')) : '0',
         amtCls:'m-amt' + (x ? '' : ' z') + (x.length > 14 ? ' s2' : x.length > 9 ? ' s1' : ''),
         hint:hasOp && val != null ? '= ' + this.fC(val, this.SY[S.qCur || this.curNew(this._R || S, 'entries')]) : S.cloud === 'wait' && S.firstRun ? T.cWait : hint,
@@ -5314,11 +5317,12 @@ const inSel = e => {
       const q = String(S.mQ || '').trim().toLowerCase().replace(/\s+/g, ''), ent = o.to === 'q' ? null : S.entries.find(e => e.id === o.to); if (o.to !== 'q' && !ent) return null;
       const cur = ent ? ent.env || 'other' : this.mEnvCur(S.mDate || today), groups = [];
       const qd = S.mDate || today, qb = this.qBmOf(qd);
-      (ent ? X.optsOf(ent) : qb === qd.slice(0, 7) ? X.rawOptsAll : X.optsAt(qb).all).forEach(r => { if (r.h) { groups.push({ h:r.h, rows:[] }); return; } if (q && !this.pyHit(r.label, q)) return;
+      (ent ? X.optsOf(ent) : X.optsAt(qb).all).forEach(r => { if (r.h) { groups.push({ h:r.h, rows:[] }); return; } if (q && !this.pyHit(r.label, q)) return;
         groups[groups.length - 1].rows.push({ label:r.label + (r.m ? ' ' + r.m.slice(2).replace('-', '/') : ''), color:col(r.id), on:r.id === cur, cls:chip(r.id === cur, this.pjParse(r.id) ? ' pj' : ''),
           pick:() => { if (ent) this.upd('entries', ent.id, 'env', r.id); else this.setState({ qEnv:r.id }, () => this.mChipShow()); this.mClose(); } }); });
       const gs = groups.filter(g => g.rows.length);
       s.pick = { q:S.mQ || '', onQ:e => this.setState({ mQ:e.target.value }), groups:gs, none:gs.length ? '' : L('没有匹配','No match') };
+      if (!ent) Object.assign(s.pick, { bm:qb, bmL:this.bmL(qb, qd), bmCls:'m-bmk in' + (qb === qd.slice(0, 7) ? '' : ' on'), bmOpts:this.bmOpts(qd), onBm:e => this.setState({ qBm:e.target.value }) });
       return s; }
 
     if (K === 'ent') { const e = S.entries.find(x => x.id === id); if (!e) return null; s.title = L('这笔记账','Entry');
