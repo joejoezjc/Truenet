@@ -400,6 +400,7 @@ class Component extends DCLogic {
     csvParseBtn:["解析","Parse"], csvBack:["重新粘贴","Start over"],
     csvEnvL:["全部归入","Assign all to"], csvImportBtn:["确认导入","Import"],
     impFlag:["非理性消费","Impulse"], bmL:["算在","Counts in"],
+    rbL:["可报销","Reimbursable"], rbMark:["报","R"], rbFull:["全额报销","In full"], rbPart:["部分报销","In part"], rbAmtL:["报销金额","Amount back"], rbNo:["未报销","Pending"], rbDue:["未报销","Reimbursements due"], rbYes:["已报销","Reimbursed"], rbOnL:["报销日期","Received on"],
     fxTitle:["互动反馈","Reactions"], fxSub:["记账时的动画与吐槽","Animations and remarks as you log"],
     fxToneL:["语气","TONE"], fxModeL:["展示方式","DISPLAY"], fxBigL:["单笔大额支出门槛","Large expense threshold"],
     fxBigPh:["留空 = 不提醒","Empty = off"],
@@ -464,7 +465,7 @@ class Component extends DCLogic {
     { id:'espp', zh:'ESPP 买入', en:'ESPP purchase', g:'ESPP', c:'var(--green)' } ];
   /* 只在当前设备、当前这次打开有效的界面状态：不存盘、不导出 */
   UIK = ['cvOpen','cvP','qCur','swOpen','swDraft','swArm','io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
-    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','qBm','mToast','mLed','mPl','mOpen','mQ','mArm','scArm','scOpen','scCmp','cmp','sbOpen','sbArm','sbOrd'];
+    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','qBm','mToast','mLed','mPl','mOpen','mQ','mArm','scArm','scOpen','scCmp','cmp','sbOpen','sbArm','sbOrd','rbPop','rbPart'];
   state = Object.assign(this.load(), { mob:this.isMob() });
 
   /* ---------- state ---------- */
@@ -581,7 +582,7 @@ class Component extends DCLogic {
     /* 第一次打开（浏览器里还没有数据）时，直接载入示例数据文件；读不到就保持内置默认数据 */
     if (this.state.fxBurst || this.state.fxMenu || this.state.fxCm) this.setState({ fxBurst:null, fxMenu:false, fxCm:null });
     this._fxZ = setTimeout(() => this.fxZeroCheck(), 1400);
-    this._fxEsc = ev => { if (ev.key === 'Escape' && this.state.fxBurst) this.fxClose(); };
+    this._fxEsc = ev => { if (ev.key !== 'Escape') return; if (this.state.fxBurst) this.fxClose(); else if (this.state.rbPop) this.setState({ rbPop:null, rbPart:null }); };
     window.addEventListener('keydown', this._fxEsc);
     this._qKey = ev => {
       if (ev.key !== 'Enter' || this.state.mob) return;
@@ -767,6 +768,39 @@ class Component extends DCLogic {
   /* 某个月的信封和固定支出：去过的用它自己的，没去过的延续前面最近的一个月，和切月份时一样 */
   bookAt(S, mk){ if (!mk || mk === S.month) return S; const H = S.hist || {}; if (H[mk] && H[mk].plans) return H[mk];
     const ks = Object.keys(H).filter(k => k !== S.month && H[k] && H[k].plans).concat(S.month).sort(), k = ks.filter(x => x < mk).pop() || ks[0]; return k === S.month ? S : H[k]; }
+  /* ---------- 可报销 ----------
+     先付了再报销的支出，记在那一笔里：rb 是可报销；rbAmt 是报销多少，没存就是全额；rbOn 是哪天报销到的，没存就是未报销。还款没有报销这回事。
+     报销的部分不算支出：「看到的账本」里（rbBook）amount 只剩自己出的那部分，拿掉的放在 _rb，合计支出的地方都不用管它。
+     余额看的是真出去、真回来的钱：付的那天扣全额（paidV），报销到的那天加回来（rbBk）；固定支出、单笔信封付没付清也看全额 */
+  rbOf(e){ const o = this.og(e), a = this.n(o.amount); return !o.rb || a <= 0 || this.rpTo(o) != null ? 0 : o.rbAmt == null ? a : Math.min(a, Math.max(0, this.n(o.rbAmt))); }
+  /* 哪天报销到的，还没报销是空的。填得比花钱那天还早，就当花钱那天 */
+  rbDay(e){ const o = this.og(e), d = o.date || ''; return !o.rbOn ? '' : o.rbOn < d ? d : o.rbOn; }
+  rbSet(id, x){ this.setState(s => ({ entries:s.entries.map(e => { if (e.id !== id) return e; const o = Object.assign({}, e, x); ['rb','rbAmt','rbOn'].forEach(k => { if (o[k] === undefined) delete o[k]; }); return o; }) })); }
+  /* 那一笔的状态：未报销、已报销，只报一部分的带上金额 */
+  rbTx(e){ const o = this.og(e), i = this.state.lang === 'en' ? 1 : 0; return !o.rb || this.rpTo(o) != null ? '' : this.STR[o.rbOn ? 'rbYes' : 'rbNo'][i] + (o.rbAmt == null ? '' : ' ' + this.fC(this.rbOf(o), this.cs(o))); }
+  /* 自己出的那部分：列在合计下面的用它，加起来才对得上。显示用 fN，排序和比大小用 aN */
+  fN(e){ const o = this.og(e); return this.fC(this.n(o.amount) - this.rbOf(o), this.cs(o)); }
+  aN(e){ const a = this.n(this.og(e).amount); return a ? this.av(e) * (a - this.rbOf(e)) / a : 0; }
+  /* 全额报销的那一笔不算支出，金额淡一些。看原来那一笔，分币种算两遍时才一样 */
+  rbAll(e){ const a = this.n(this.og(e).amount); return a > 0 && this.rbOf(e) >= a; }
+  rb0(e){ return this.rbAll(e) ? 'color:var(--tx3)' : ''; }
+  /* 选了「部分」、还没填多少时先照全额，记在 rbPart（只在这次打开时有用） */
+  rbVals(e){ const o = this.og(e), id = o.id, S = this.state, on = !!o.rb, isPart = on && (o.rbAmt != null || S.rbPart === id), sel = b => b ? 'on' : '', set = x => () => this.rbSet(id, x);
+    return { on, isPart, done:!!o.rbOn, sw:'m-sw' + (on ? ' on' : ''), cs:this.cs(o), amt:o.rbAmt == null ? '' : o.rbAmt, ph:String(this.n(o.amount)), amtSt:this.n(o.rbAmt) > this.n(o.amount) ? 'color:var(--red)' : '', day:o.rbOn || '', c1:sel(!isPart), c2:sel(isPart), s1:sel(!o.rbOn), s2:sel(o.rbOn),
+      tog:() => { this.setState({ rbPart:null }); this.rbSet(id, on ? { rb:undefined, rbAmt:undefined, rbOn:undefined } : { rb:true }); },
+      full:() => { this.setState({ rbPart:null }); this.rbSet(id, { rbAmt:undefined }); },
+      part:() => this.setState({ rbPart:id }, () => { const el = document.getElementById('tn-rb-amt'); if (el) el.focus(); }),
+      onAmt:ev => { const v = ev.target.value; this.setState({ rbPart:id }); this.rbSet(id, { rbAmt:v === '' ? undefined : v }); },
+      no:set({ rbOn:undefined }), yes:() => { if (!o.rbOn) this.rbSet(id, { rbOn:this.isoLocal() }); }, onDay:ev => { const v = ev.target.value; if (v) this.rbSet(id, { rbOn:v }); } }; }
+  /* 看到的账本里，这一笔当时付了多少 */
+  paidV(e){ return this.n(e.amount) + this.n(e._rb); }
+  rbBook(S){
+    const L = S.entries || []; if (!L.some(e => e && this.og(e).rb)) return S;
+    const M = this._rbM = this._rbM || new WeakMap(), R = this._R || S; let c = M.get(L);
+    if (!c || c.p !== R.plans || c.h !== R.hist || c.m !== R.month) M.set(L, c = { p:R.plans, h:R.hist, m:R.month, v:L.map(e => { const t = this.rbOf(e); if (!t) return e;
+      const o = this.og(e), a = this.n(e.amount), x = a === this.n(o.amount) ? t : a * t / this.n(o.amount); return Object.assign({}, e, { _o:o, amount:a - x, _rb:x, _rbD:this.rbDay(o) }); }) });
+    return Object.assign({}, S, { entries:c.v });
+  }
   /* 在原来的账本上算（一笔借款还剩多少之类，和怎么看无关） */
   onReal(f){ const v = this.state; if (this._R) this.state = this._R; try { return f(); } finally { this.state = v; } }
   curFlip(list, id){ this.setState(s => { let c = 'USD'; const rows = (s[list] || []).map(r => { if (r.id !== id) return r; const o = Object.assign({}, r); if (o.cur === 'CNY') delete o.cur; else { o.cur = 'CNY'; c = 'CNY'; } return o; });
@@ -817,13 +851,13 @@ class Component extends DCLogic {
   cvMv(S, r){
     const n = v => this.n(v), mv = (S.mv || []).filter(x => x && x.date); if (!mv.length) return null;
     const inv = this.invSet(), ob = S.openBal || {}, from = ob.asOf || '', B = { USD:{ o:n(ob.invest) }, CNY:{ o:n((ob.cny || {}).invest) } };
-    ['USD','CNY'].forEach(c => { B[c].f = (S.entries || []).filter(e => inv[e.env] && this.curOf(e) === c && (e.date || '') >= from).map(e => [e.date, n(e.amount)]).concat((S.invWd || []).filter(w => w && w.date && this.curOf(w) === c && w.date >= from).map(w => [w.date, -n(w.amount)])); B[c].m = mv.filter(x => this.curOf(x) === c).sort((p, q) => p.date < q.date ? -1 : 1); });
+    ['USD','CNY'].forEach(c => { B[c].f = (S.entries || []).filter(e => inv[e.env] && this.curOf(e) === c && (e.date || '') >= from).map(e => [e.date, n(e.amount) - this.rbOf(e)]).concat((S.invWd || []).filter(w => w && w.date && this.curOf(w) === c && w.date >= from).map(w => [w.date, -n(w.amount)])); B[c].m = mv.filter(x => this.curOf(x) === c).sort((p, q) => p.date < q.date ? -1 : 1); });
     if (!B.CNY.o && !B.CNY.f.length && !B.CNY.m.length) return null;
     const cost = (c, d) => B[c].f.reduce((t, x) => x[0] <= d ? t + x[1] : t, B[c].o), at = (c, d) => { const k = B[c].m.filter(x => x.date <= d).pop(); return k ? n(k.value) + cost(c, d) - cost(c, k.date) : cost(c, d); };
     return Array.from(new Set(mv.map(x => x.date))).sort().map(d => ({ id:'cv' + d, date:d, value:at('USD', d) + at('CNY', d) / r }));
   }
   cvRun(R, m, X, r, slot){
-    this._R = R; this.state = this.cvBook(R, m, X, r); this._cv = { s:this.SY[X], k:m === 'sum' && X === 'CNY' ? r : 1, X, sum:m === 'sum' };
+    this._R = R; this.state = this.rbBook(this.cvBook(R, m, X, r)); this._cv = { s:this.SY[X], k:m === 'sum' && X === 'CNY' ? r : 1, X, sum:m === 'sum' };
     try { return this.pageVals(slot); } finally { this.state = R; this._cv = this._R = null; }
   }
   /* 图表一次只画一个币种：这些名字照基准那份，不合成。图表区用到的值都要在这里，build.py 会检查 */
@@ -1341,13 +1375,15 @@ class Component extends DCLogic {
   renderVals0(){
     /* 对账、投资、起始余额这几个面板一次只看一个币种：用那个币种单独算的那份 */
     const R = this.state, c = this.cvGet(R), Ps = this.cvPanels(R, c);
-    if (!c.on && !Ps.some(p => p.X === 'CNY')) return Object.assign(this.pageVals('a'), this.cvVals(R, c), { sbs:this.sbVals(R) });
+    if (!c.on && !Ps.some(p => p.X === 'CNY')) return Object.assign(this.rbRun(R), this.cvVals(R, c), { sbs:this.sbVals(R) });
     const two = c.m === 'split' && c.has, Y = c.X === 'USD' ? 'CNY' : 'USD', done = {}, get = X => done[X] || (done[X] = this.cvRun(R, 'split', X, c.r, X));
     if (two) get(Y); Ps.forEach(p => get(p.X));
     const main = c.m === 'split' ? get(c.X) : this.cvRun(R, c.m, c.X, c.r, 'a'), V = Object.assign({}, two ? this.cvMix(main, get(Y), c.X === 'CNY', true) : main);
     Ps.forEach(p => { const W = get(p.X); for (const k in W) if (p.re.test(k) && !p.no.test(k)) V[k] = W[k]; if (V.m && V.m.s && W.m && W.m.s && p.sheet) V.m = Object.assign({}, V.m, { s:W.m.s }); });
     return Object.assign(V, this.cvVals(R, c), { sbs:this.sbVals(R) });
   }
+  /* 只有美元时不用换币种，只把报销的部分拿掉 */
+  rbRun(R){ this._R = R; try { this.state = this.rbBook(R); return this.pageVals('a'); } finally { this.state = R; this._R = null; } }
   cvPanels(S, c){
     const top = S.mob ? ((S.mSheet || []).slice(-1)[0] || {}).k : '', out = [], add = (k, on, re, no) => { if (on && !(k === 'inv' && c.m === 'sum')) out.push({ k, X:this.cvPX(S, c, k), re, no, sheet:top === k }); };
     add('rc', S.mob ? top === 'rc' : S.rcOpen, /^(rc[A-Z]|onRc|saveRc)/, /^rc(Open|Btn)/);
@@ -1595,14 +1631,16 @@ class Component extends DCLogic {
     /* monthEntries：算在这个月的，本月的数都用它。dayEntries：这个月花出去的，日历用。monthRows：两种都列出来，明细用 */
     const inDay = e => (e.date || '').slice(0, 7) === S.month, monthEntries = S.entries.filter(e => this.bmOf(e) === S.month);
     const dayEntries = S.entries.filter(inDay), monthRows = S.entries.filter(e => inDay(e) || this.bmOf(e) === S.month);
-    const actualByEnv = {}, cntByEnv = {};
-    monthEntries.forEach(e => { const k = this.ek(e); actualByEnv[k] = (actualByEnv[k] || 0) + n(e.amount); cntByEnv[k] = (cntByEnv[k] || 0) + 1; });
+    const actualByEnv = {}, paidByEnv = {}, cntByEnv = {};
+    monthEntries.forEach(e => { const k = this.ek(e); actualByEnv[k] = (actualByEnv[k] || 0) + n(e.amount); paidByEnv[k] = (paidByEnv[k] || 0) + this.paidV(e); cntByEnv[k] = (cntByEnv[k] || 0) + 1; });
+    /* 一次付清的（固定支出、单笔信封）付了多少额度：报销掉的不算支出，但那一笔已经付过了，不是还没付 */
+    const fillOf = (used, paid, lim) => Math.max(used, Math.min(paid, lim));
     const actual = monthEntries.reduce((a, e) => a + n(e.amount), 0);
     const fixKey = id => 'fix:' + id;
-    const fixLogged = {}; let fixLoggedTotal = 0, fixCnt = 0;
-    S.fixed.forEach(r => { const v = actualByEnv[fixKey(r.id)] || 0; fixLogged[r.id] = v; fixLoggedTotal += v;
+    const fixLogged = {}, fixPaid = {}; let fixLoggedTotal = 0, fixFill = 0, fixCnt = 0;
+    S.fixed.forEach(r => { const v = actualByEnv[fixKey(r.id)] || 0, p = paidByEnv[fixKey(r.id)] || 0; fixLogged[r.id] = v; fixPaid[r.id] = p; fixLoggedTotal += v; fixFill += fillOf(v, p, this.fixAmt(r, S.month));
       fixCnt += cntByEnv[fixKey(r.id)] || 0; });
-    const fixIsDone = r => { const ti = this.fixTerm(r, S.month); return ti.term > 0 && ti.done && !(fixLogged[r.id] > 0); };
+    const fixIsDone = r => { const ti = this.fixTerm(r, S.month); return ti.term > 0 && ti.done && !(fixPaid[r.id] > 0); };
     const fixDone = S.fixed.filter(fixIsDone);
     const outMonth = actual;
     const pA = r => this.pAmt(r, S.month), planTotal = S.plans.reduce((a, r) => a + pA(r), 0);
@@ -1735,9 +1773,9 @@ class Component extends DCLogic {
     const pjIn = (p, d) => !!d && (!p.start || d >= p.start) && (!p.end || d <= p.end);
     /* 已经还清、这个月也没再还的还款信封不列 */
     const envRows = S.plans.filter(r => cntByEnv[r.id] || !this.rpDone(r, S.month)).map(r => {
-      const lim = pA(r), used = actualByEnv[r.id] || 0, isRp = r.cat === 'repay', one = r.once || isRp;
-      const pct = lim > 0 ? used / lim * 100 : (used > 0 ? 100 : 0);
-      const paid = one && lim > 0 && used >= lim - 0.005 && used <= lim + 0.005;
+      const lim = pA(r), used = actualByEnv[r.id] || 0, isRp = r.cat === 'repay', one = r.once || isRp, fill = one ? fillOf(used, paidByEnv[r.id] || 0, lim) : used;
+      const pct = lim > 0 ? fill / lim * 100 : (fill > 0 ? 100 : 0);
+      const paid = one && lim > 0 && fill >= lim - 0.005 && fill <= lim + 0.005;
       const over = lim - used < -0.005;
       /* 「确认」：任何已有支出、显示彩色的信封都可以确认，确认后变灰；之后有新支出（已用超过确认时的金额）会恢复颜色 */
       const ackable = used > 0.005 && !paid;
@@ -1746,13 +1784,13 @@ class Component extends DCLogic {
       const setAck = v => ev => { ev.stopPropagation(); this.setState(s => ({ plans:s.plans.map(x => x.id === r.id ? Object.assign({}, x, { overAck:v, ackMon:s.month }) : x) })); };
       const col = acked ? 'rgba(143,161,189,.38)' : pct > 100.05 ? 'var(--red)' : one ? (paid ? 'rgba(143,161,189,.38)' : this.CAT[r.cat]) : pct > alert ? 'var(--amber)' : this.CAT[r.cat];
       const on = selCat === r.id;
-      return { kind:'env', key:r.id, rn:paid ? null : lim - used, name:this.rowNm(r), usedLabel:F(used) + ' / ' + F(lim),
-        onceTag:one ? (paid ? L('已付清','Paid') : used > 0 && used < lim ? L('部分','Partial') : r.once ? L('单笔','Single') : '') : '',
+      return { kind:'env', key:r.id, rn:paid ? null : lim - fill, name:this.rowNm(r), usedLabel:F(used) + ' / ' + F(lim),
+        onceTag:one ? (paid ? L('已付清','Paid') : fill > 0 && fill < lim ? L('部分','Partial') : r.once ? L('单笔','Single') : '') : '',
         cntLabel:cntByEnv[r.id] ? cntByEnv[r.id] + L(' 笔','') : '',
         fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pct) + '%;background:' + col,
         showPace:!one,
         paceStyle:'position:absolute;top:0;bottom:0;left:' + (pacePct * 100).toFixed(1) + '%;width:2px;background:var(--pace)',
-        remLabel:paid ? '✓' : F(lim - used),
+        remLabel:paid ? '✓' : F(lim - fill),
         remStyle:'color:' + (acked ? 'var(--tx3)' : over ? 'var(--red)' : paid ? 'var(--tx3)' : 'var(--tx2)'),
         ackBtn:ackable && !acked ? L('确认','OK') : '',
         ackTip:L('确认后变灰显示；有新支出会恢复颜色','Mark as seen (turns grey); colour returns on new spending'),
@@ -1858,8 +1896,8 @@ class Component extends DCLogic {
           onRow:() => this.setState(s => ({ selCat:s.selCat === key ? null : key, selDay:null })) });
       });
     }
-    const fixLive = S.fixed.filter(r => this.fixAmt(r, S.month) > 0 || (fixLogged[r.id] || 0) > 0);
-    const fixPct = M.fixedM > 0 ? fixLoggedTotal / M.fixedM * 100 : (fixLoggedTotal > 0 ? 100 : 0);
+    const fixLive = S.fixed.filter(r => this.fixAmt(r, S.month) > 0 || (fixPaid[r.id] || 0) > 0);
+    const fixPct = M.fixedM > 0 ? fixFill / M.fixedM * 100 : (fixFill > 0 ? 100 : 0);
     envRows.push({ kind:'fixh', name:L('固定支出','Fixed costs'), usedLabel:F(fixLoggedTotal) + ' / ' + F(M.fixedM),
       cntLabel:fixLive.length + L(' 项',' items') + (fixCnt ? ' · ' + fixCnt + L(' 笔','') : ''),
       fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, fixPct) + '%;background:' + (fixPct > 100 ? 'var(--red)' : 'rgba(143,161,189,.42)'),
@@ -1876,14 +1914,14 @@ class Component extends DCLogic {
     if (fixAllAcked && fixPct > 100) { const g = envRows[envRows.length - 1]; g.fillStyle = g.fillStyle.replace('background:var(--red)', 'background:rgba(143,161,189,.42)'); }
     if (fixOpen) fixLive.forEach((r, i) => {
       const v = this.fixAmt(r, S.month), last = i === fixLive.length - 1;
-      const used = fixLogged[r.id] || 0, fpc = v > 0 ? used / v * 100 : (used > 0 ? 100 : 0);
+      const used = fixLogged[r.id] || 0, pd = fixPaid[r.id] || 0, fill = fillOf(used, pd, v), fpc = v > 0 ? fill / v * 100 : (fill > 0 ? 100 : 0);
       const onF = selCat === fixKey(r.id), fa = fixAckOf(r);
-      envRows.push({ kind:'fix', key:fixKey(r.id), rn:used > 0 ? v - used : null, name:r.name || L('固定项','Fixed item'), usedLabel:F(used) + ' / ' + F(v), cntLabel:'',
+      envRows.push({ kind:'fix', key:fixKey(r.id), rn:pd > 0 ? v - fill : null, name:r.name || L('固定项','Fixed item'), usedLabel:F(used) + ' / ' + F(v), cntLabel:'',
         ackBtn:fa.ackBtn, ackTip:fa.ackTip, onAck:fa.onAck,
         fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, fpc) + '%;background:' + (fa.acked ? 'rgba(143,161,189,.2)' : fpc > 100 ? 'rgba(255,107,107,.35)' : 'rgba(143,161,189,.2)'),
         paceStyle:'',
-        remLabel:used > 0 ? F(v - used) : L('未记','—'),
-        remStyle:'color:' + (fa.acked ? 'var(--tx3)' : used > v + 0.5 ? 'var(--red)' : used > 0 ? 'var(--tx3)' : 'var(--tx4)'),
+        remLabel:pd > 0 ? F(v - fill) : L('未记','—'),
+        remStyle:'color:' + (fa.acked ? 'var(--tx3)' : used > v + 0.5 ? 'var(--red)' : pd > 0 ? 'var(--tx3)' : 'var(--tx4)'),
         onRow:() => this.setState(s => ({ selCat:s.selCat === fixKey(r.id) ? null : fixKey(r.id), selDay:null })),
         nameStyle:'color:var(--tx2);font-weight:500;padding-left:13px', nameStyle2:'',
         rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (onF ? 'var(--sel3)' : 'rgba(143,161,189,.03)') + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
@@ -2002,15 +2040,15 @@ class Component extends DCLogic {
         : S.plans.filter(r => r.id === selCat2).reduce((a, r) => a + pA(r), 0);
       if (!histView) {
         const mine = monthEntries.filter(inSel).slice().sort((A, B) => (B.date || '').localeCompare(A.date || ''));
-        const mxm = Math.max(1, ...mine.map(e => this.av(e)));
+        const mxm = Math.max(1, ...mine.map(e => this.aN(e)));
         const sum = mine.reduce((a, e) => a + n(e.amount), 0);
         panelTitle = envName(selCat2) + ' · ' + S.month.replace('-', '/');
         panelSub = mine.length
           ? (mine.length + L(' 笔 · 合计 ',' entries · ') + F(sum) + (lim > 0 ? L(' / 额度 ',' / limit ') + F(lim) : ''))
           : L('本月这个分类没有记录','Nothing in this category this month');
-        panelRows = mine.map(e => ({ k:(e.date || '').slice(5).replace('-', '/'), note:e.note || '',
-          v:this.fR(e), color:col, trackStyle:'',
-          barStyle:'height:100%;width:' + (this.av(e) / mxm * 100).toFixed(1) + '%;background:' + col,
+        panelRows = mine.map(e => ({ k:(e.date || '').slice(5).replace('-', '/'), note:[e.note, this.rbTx(e)].filter(Boolean).join(' · '),
+          v:this.fN(e), color:col, trackStyle:'',
+          barStyle:'height:100%;width:' + (this.aN(e) / mxm * 100).toFixed(1) + '%;background:' + col,
           rowStyle:'', hoverStyle:'', onClick:undefined }));
       } else {
         const km = Math.min(Math.max(n(P.trendMonths) || 6, 3), 12);
@@ -2033,7 +2071,7 @@ class Component extends DCLogic {
         const k = e.env || 'other';
         dCat[k] = (dCat[k] || 0) + n(e.amount); dCnt[k] = (dCnt[k] || 0) + 1;
         (dList[k] = dList[k] || []).push(e);
-        const nt = [e.note, this.bmTx(e)].filter(Boolean).join(' · '); if (nt) (dNotes[k] = dNotes[k] || []).push(nt);
+        const nt = [e.note, this.bmTx(e), this.rbTx(e)].filter(Boolean).join(' · '); if (nt) (dNotes[k] = dNotes[k] || []).push(nt);
       });
       const dOpen = S.dayOpen || {};
       const ks = Object.keys(dCat).sort((x, y) => dCat[y] - dCat[x]);
@@ -2050,8 +2088,8 @@ class Component extends DCLogic {
           barStyle:'height:100%;width:' + (dCat[k] / mxd * 100).toFixed(1) + '%;background:' + col,
           rowStyle:(multi ? 'cursor:pointer;' : '') + (open ? 'border-bottom:none;' : ''), hoverStyle:multi ? HOV : '',
           onClick:multi ? () => this.setState(s => ({ dayOpen:Object.assign({}, s.dayOpen, { [k]:!(s.dayOpen || {})[k] }) })) : undefined });
-        if (open) dList[k].slice().sort((A, B) => this.av(B) - this.av(A)).forEach((e, j, arr) => panelRows.push({
-          k:[e.note, this.bmTx(e)].filter(Boolean).join(' · ') || L('（无备注）','(no note)'), note:'', v:this.fR(e), color:col, dotStyle:'opacity:0',
+        if (open) dList[k].slice().sort((A, B) => this.aN(B) - this.aN(A)).forEach((e, j, arr) => panelRows.push({
+          k:[e.note, this.bmTx(e), this.rbTx(e)].filter(Boolean).join(' · ') || L('（无备注）','(no note)'), note:'', v:this.fN(e), color:col, dotStyle:'opacity:0',
           kStyle:'font-size:12px;color:var(--tx3);padding-left:4px', vStyle:'font-size:12px;font-weight:600;color:var(--tx2)',
           trackStyle:'visibility:hidden', barStyle:'',
           rowStyle:'padding:3px 0;' + (j < arr.length - 1 ? 'border-bottom:none;' : ''), hoverStyle:'', onClick:undefined }));
@@ -2067,7 +2105,7 @@ class Component extends DCLogic {
     const sq = String(S.sq || '').trim().toLowerCase(), srOn = !!sq && S.flowView !== 'chart', srAll = srOn && !!S.sqAll;
     const sqTerms = sq.split(/\s+/).filter(Boolean);
     const srMatch = e => { const amt = n(this.og(e).amount), d = e.date || '';
-      const b = this.bmOf(e), hay = [e.note || '', envName(e.env || 'other'), envOf(e), d, d.slice(5).replace('-', '/'), d.slice(0, 7).replace('-', '/')].concat(b === d.slice(0, 7) ? [] : [b, b.replace('-', '/')]).join(' ').toLowerCase();
+      const b = this.bmOf(e), hay = [e.note || '', envName(e.env || 'other'), envOf(e), this.rbTx(e) ? T.rbL + ' ' + this.rbTx(e) : '', d, d.slice(5).replace('-', '/'), d.slice(0, 7).replace('-', '/')].concat(b === d.slice(0, 7) ? [] : [b, b.replace('-', '/')]).join(' ').toLowerCase();
       return sqTerms.every(t => /^[$¥]?\d+(\.\d*)?$/.test(t)
         ? ((!/^[$¥]/.test(t) || t[0] === this.cs(e)) && (String(amt).indexOf(t.replace(/[$¥]/, '')) === 0 || amt.toFixed(2).indexOf(t.replace(/[$¥]/, '')) === 0) || hay.indexOf(t) >= 0)
         : hay.indexOf(t) >= 0); };
@@ -2094,6 +2132,8 @@ class Component extends DCLogic {
       if (cnt['']) subChips.push(mk('', L('杂费','Misc'), cnt['']));
       if (subSel == null) subChips[0].style = ON;
     }
+    /* 还没报销的，不分月份 */
+    const rbWait = S.entries.filter(e => e._rb != null && !e._rbD), listRb = listEnts.filter(e => e._rb != null && !e._rbD);
     const listMonSum = {}; listEnts.forEach(e => { const m = this.bmOf(e); listMonSum[m] = (listMonSum[m] || 0) + n(e.amount); });
     const listMonCnt = {}; listEnts.forEach(e => { const m = this.bmOf(e); listMonCnt[m] = (listMonCnt[m] || 0) + 1; });
     const rngMons = Object.keys(listMonSum).length;
@@ -2420,7 +2460,7 @@ class Component extends DCLogic {
         const b = bk[grp] || bk.spend; b[0] += act; b[1] += fc; if (grp === 'repay' && FO.repay) sRpP += pr == null ? fc : Math.max(0, Math.min(fc, pr)); };
       /* 之后的月份也可能有已经付掉的（提前交的房租）：和本月一样，每项取已花与规划中较大的 */
       const aEnts = st !== 'fut' ? mEnts : mk > todayMk ? mEnts.filter(e => (e.date || '').slice(0, 7) <= todayMk) : [];
-      const aBy = {}, aBase = {}, aGrp = {}, aPr = {};
+      const aBy = {}, aPd = {}, aBase = {}, aGrp = {}, aPr = {};   /* aBy 算支出的，aPd 付了的（多了报销的那部分） */
       aEnts.forEach(e => { const rr = this.rpTo(e) == null ? null : pls.find(r => r.cat === 'repay' && r.id === this.ek(e)), kk = ck(e), v = rr ? n(e.amount) : rpV(e); let key, base, grp;
         if (rr){ const x = v - this.outCnt(e, { repay:true }); key = 'rp:' + canon(rr.id); grp = 'repay'; base = spRpBase(rr); aPr[key] = (aPr[key] || 0) + x; if (FO.repay) sRpP += x; }
         else if (kk.slice(0, 4) === 'fix:'){ const r = S.fixed.find(x => x.id === kk.slice(4)); key = 'fx:' + kk.slice(4); grp = 'fx';
@@ -2428,17 +2468,17 @@ class Component extends DCLogic {
         else if (this.pjParse(kk)){ key = 'pj'; grp = 'spend'; base = { rid:null, name:L('项目','Projects'), color:'var(--orange)', cat:L('项目','Project'), tgt:null }; }
         else if (kk === 'repay'){ if (!v) return; key = 'rp'; grp = 'repay'; base = { rid:null, name:L('还款','Repayments'), color:this.CAT.repay, cat:L('还款','Repayments'), tgt:null }; }
         else { grp = kk === 'other' ? 'spend' : spCatOf(kk); key = 'env:' + kk; base = spEnvBase(kk, grp); }
-        aBy[key] = (aBy[key] || 0) + v; aBase[key] = base; aGrp[key] = grp; });
-      S.fixed.forEach(r => { const key = 'fx:' + r.id, p = this.fixAmt(r, mk), a = aBy[key] || 0;
-        if (a > 0) put(key, spFixBase(r), 'fx', a, st === 'past' ? 0 : Math.max(0, p - a));
+        aBy[key] = (aBy[key] || 0) + v; aPd[key] = (aPd[key] || 0) + v + n(e._rb); aBase[key] = base; aGrp[key] = grp; });
+      S.fixed.forEach(r => { const key = 'fx:' + r.id, p = this.fixAmt(r, mk), a = aBy[key] || 0, pd = aPd[key] || 0;
+        if (pd > 0) put(key, spFixBase(r), 'fx', a, st === 'past' ? 0 : Math.max(0, p - fillOf(a, pd, p)));
         else if (st === 'fut') put(key, spFixBase(r), 'fx', 0, p);
         else put(key, spFixBase(r), 'fx', st === 'past' ? p : 0, st === 'cur' ? p : 0);
         delete aBy[key]; });
       pls.forEach(r => { const kk = canon(r.id), isRp = r.cat === 'repay', key = (isRp ? 'rp:' : 'env:') + kk, grp = r.cat === 'invest' || r.cat === 'save' || isRp ? r.cat : 'spend', p = this.pAmt(r, mk);
         const base = isRp ? spRpBase(r) : Object.assign(spEnvBase(kk, grp), { name:r.name || envName(kk) });
-        const a = aBy[key] || 0, pr = isRp ? this.rpCut(r, mk) - (aPr[key] || 0) : null;
-        if (st === 'fut' && !a) put(key, base, grp, 0, p, pr);
-        else put(key, base, grp, a, st === 'past' ? 0 : Math.max(0, p - a), pr);
+        const a = aBy[key] || 0, pd = aPd[key] || 0, pr = isRp ? this.rpCut(r, mk) - (aPr[key] || 0) : null;
+        if (st === 'fut' && !pd) put(key, base, grp, 0, p, pr);
+        else put(key, base, grp, a, st === 'past' ? 0 : Math.max(0, p - (r.once ? fillOf(a, pd, p) : a)), pr);
         delete aBy[key]; });
       Object.keys(aBy).forEach(key => put(key, aBase[key], aGrp[key], aBy[key], 0));
       let lnet = 0;
@@ -2531,7 +2571,7 @@ class Component extends DCLogic {
     const axMonths = []; for (let i = 0; i < axN; i++) axMonths.push(this.addMon(axFrom, i));
     const inAx = d => { if (!d) return false; const x = d.length === 7 ? d + '-01' : d.slice(0, 10); return x >= axFromD && x <= axToD; };
     const axEnts = S.entries.filter(e => inAx(this.bd(e)));
-    const axSpend = axEnts.reduce((a, e) => a + n(e.amount), 0), axSpendF = sumOut(axEnts), axCntF = axEnts.filter(e => !this.outEx(e, FO) || this.outCnt(e, FO) > .005).length;
+    const axSpend = axEnts.reduce((a, e) => a + n(e.amount), 0), axSpendF = sumOut(axEnts), axCntF = axEnts.filter(e => this.outCnt(e, FO) > .005 || (!this.outEx(e, FO) && !this.rbAll(e))).length;
     const axIn = sumIn((S.pays || []).filter(p => inAx(p.date)), d => inAx(d));
     const axExOut = {}; axEnts.forEach(e => { const r = this.outEx(e, FO); if (r && r !== 'pj') axExOut[r] = (axExOut[r] || 0) + n(e.amount) - this.outCnt(e, FO); });
     const axExIn = {}; (S.pays || []).filter(p => inAx(p.date)).forEach(q => { const k = q.type || 'none', x = n(q.amount) - this.incBase(q, FI) - (k === 'loan' && FI[k] ? this.offRecs(q.id).reduce((a, r) => a + r.amt, 0) : 0); if (x > 0) axExIn[k] = (axExIn[k] || 0) + x; });
@@ -2809,7 +2849,7 @@ class Component extends DCLogic {
         raw.push({ h:L('项目 · ','Project · ') + (p.name || L('项目','Project')) });
         (p.subs || []).forEach(sb => raw.push({ id:this.pjKey(p.id, sb.id), label:sb.name || L('子项','Sub-item') }));
       });
-      const used = id => mk === S.month ? (fixLogged[id] || 0) > 0 : S.entries.some(e => e.env === 'fix:' + id && this.bmOf(e) === mk);
+      const used = id => mk === S.month ? (fixPaid[id] || 0) > 0 : S.entries.some(e => e.env === 'fix:' + id && this.bmOf(e) === mk);
       if (fx.length){
         raw.push({ h:L('固定支出','Fixed costs') });
         fx.filter(r => this.fixAmt(r, mk) > 0 || used(r.id) || S.qEnv === 'fix:' + r.id).forEach(r => raw.push({ id:'fix:' + r.id, label:r.name || L('固定项','Fixed item') }));
@@ -2884,13 +2924,16 @@ class Component extends DCLogic {
     allPl.forEach(r => { if (r.name && catByName[nk(r.name)] && !catById[r.id]) catById[r.id] = catByName[nk(r.name)]; });
     const nameById = {}; allPl.forEach(r => { nameById[r.id] = r.name; });
     const WD = (Array.isArray(S.invWd) ? S.invWd : []).filter(w => w && w.date);
+    /* 报销到的钱，哪天到的哪天加回来；到这个月为止还没报销到的 */
+    const rbBk = S.entries.filter(e => e._rbD).map(e => ({ e, d:e._rbD, v:n(e._rb) }));
+    const rbPend = S.entries.reduce((a, e) => a + (e._rb && (e.date || '').slice(0, 7) <= nowM && !(e._rbD && e._rbD.slice(0, 7) <= nowM) ? n(e._rb) : 0), 0);
     const balRows = balMonths.map(m => {
       const cut = (obDay && m === fromM) ? obDay : '';
       const dim = this.daysIn(m);
       const frac = cut ? Math.max(0, (dim - parseInt(cut.slice(8), 10) + 1)) / dim : 1;
       const es = S.entries.filter(e => (e.date || '').slice(0, 7) === m && (!cut || (e.date || '') >= cut));
       const inv = {}, svm = {}; Object.keys(catById).forEach(id => { if (catById[id] === 'invest') inv[id] = 1; else svm[id] = 1; });
-      const spend = es.reduce((a, e) => a + n(e.amount), 0);
+      const spend = es.reduce((a, e) => a + this.paidV(e), 0) - rbBk.reduce((a, x) => a + (x.d.slice(0, 7) === m && (!cut || x.d >= cut) ? x.v : 0), 0);
       const invOut = es.filter(e => inv[e.env]).reduce((a, e) => { if (!e._o || cv.sum) invEv.push({ d:e.date, v:n(e.amount), k:'in', src:nameById[e.env] || '' }); return a + n(e.amount); }, 0);
       const wdOut = WD.filter(w => w.date.slice(0, 7) === m && (!cut || w.date >= cut)).reduce((a, w) => { invEv.push({ d:w.date, v:-n(w.amount), k:'wd', id:w.id }); return a + n(w.amount); }, 0);
       const savOut = es.filter(e => svm[e.env]).reduce((a, e) => { acAdd('save', L('储蓄','Savings'), this.CAT.save, nameById[e.env] || L('储蓄','Savings'), n(e.amount)); return a + n(e.amount); }, 0);
@@ -2905,12 +2948,13 @@ class Component extends DCLogic {
       return { m, liquid:bL, invest:bI, save:bS };
     });
     /* ---------- 对账：用户输入某天核算后的真实流动余额 ----------
-       账面(D) = 起始流动余额 + 起算日~D 的实收 − 记账 + 投资取出 ± 换汇（和上面逐月算法同口径，只是截到某一天）
+       账面(D) = 起始流动余额 + 起算日~D 的实收 − 记账 + 报销到的 + 投资取出 ± 换汇（和上面逐月算法同口径，只是截到某一天）
        每条对账记下一个固定的「校正额」= 校正余额 − 当时显示余额，从对账日期起生效。
        显示的流动余额 = 账面 + 日期 ≤ 该时点的所有校正额之和 → 对账当天显示值 = 输入的校正余额，之后的记账照常加减 */
     const rcAsOf = D => { let v = obL; const ok = d => !!d && (!obDay || d >= obDay) && d <= D;
       (S.pays || []).forEach(q => { if (ok(q.date)) v += n(q.amount); });
-      S.entries.forEach(e => { if (ok(e.date)) v -= n(e.amount); });
+      S.entries.forEach(e => { if (ok(e.date)) v -= this.paidV(e); });
+      rbBk.forEach(x => { if (ok(x.d)) v += x.v; });
       WD.forEach(w => { if (ok(w.date)) v += n(w.amount); });
       SW.forEach(w => { if (ok(w.date)) v += n(w.net); });
       return v; };
@@ -2929,7 +2973,7 @@ class Component extends DCLogic {
     const balFltCnt = (FO.fix ? 1 : 0) + (FO.pj ? 1 : 0) + (FO.repay ? 1 : 0) + Object.keys(FI).filter(k => FI[k]).length;
     const inBal = d => !!d && (!obDay || d >= obDay) && d.slice(0, 7) <= nowM;
     const balPs = (S.pays || []).filter(q => inBal(q.date)), balEs = S.entries.filter(e => inBal(e.date));
-    const balFltAdj = balFltCnt ? (sumIn(balPs, inBal) - balEs.reduce((a, e) => a + this.outCnt(e, Object.assign({}, FO, { inv:false }), inBal), 0) + this.pjNet(FO, inBal, true)) - (balPs.reduce((a, q) => a + n(q.amount), 0) - balEs.reduce((a, e) => a + n(e.amount), 0)) : 0;
+    const balFltAdj = balFltCnt ? (sumIn(balPs, inBal) - balEs.reduce((a, e) => a + this.outCnt(e, Object.assign({}, FO, { inv:false }), inBal), 0) + this.pjNet(FO, inBal, true)) - (balPs.reduce((a, q) => a + n(q.amount), 0) - balEs.reduce((a, e) => a + n(e.amount), 0)) + rbPend : 0;   /* 报销的部分不算支出，还没到账的在这里先加上 */
     const balLiqF = balNow.liquid + balFltAdj;
     const balAdjOf = (FOx, FIx) => { const sv = this._FI; this._FI = FIx;
       const inc = balPs.reduce((a, q) => a + this.incCounted(q, FIx, FOx), 0) + this.offInc(FIx, FOx, inBal);
@@ -2948,6 +2992,7 @@ class Component extends DCLogic {
       let fo = { fix:false, pj:'', pjPend:false, inv:false, repay:false }, fi = {}, prev = 0;
       steps.forEach(([lb, ap]) => { [fo, fi] = ap(fo, fi); const cur = balAdjOf(fo, fi), d = cur - prev; prev = cur;
         if (Math.abs(d) >= 0.5) balFltRows.push({ v:(d < 0 ? '−' : '+') + F(Math.abs(d)), k:lb }); });
+      if (rbPend >= 0.5) balFltRows.push({ v:'+' + F(rbPend), k:T.rbDue });
     }
     /* ---- 投资市值快照：成本自动算，市值手动记 ---- */
     const MV = (Array.isArray(S.mv) ? S.mv : []).filter(x => x && x.date)
@@ -3087,7 +3132,7 @@ class Component extends DCLogic {
       nameKey:e => { if ((e.nativeEvent || {}).isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); this.nameSet(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.nameSet(false); } },
       cloudOn:!!window.__tnWeb, cloudOff:!window.__tnWeb, cloudLive:!window.__tnCopy, hasKey:!!window.TruenetKey, cloudShort, cloudBad, cloudNow:() => this.cloudNow(),
       cloudAtL:S.cloudAt && !cpD ? T.cLast + ' ' + new Date(S.cloudAt).toTimeString().slice(0, 5) : '', syncTitleL:window.__tnWeb ? T.cloudL : T.syncTitle, vbL:mb ? '0 0 360 200' : '0 0 480 200', vbX:mb ? '354' : '474',
-      $x:{ F, L, E, envName, envNmAt, envOf, envColor, canon, optsAt, optsOf, monthEntries, dayEntries, monthRows, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged,
+      $x:{ F, L, E, envName, envNmAt, envOf, envColor, canon, optsAt, optsOf, monthEntries, dayEntries, monthRows, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged, fixPaid,
         bud:{ net:M.netM, fixed:M.fixedM, spend:spendM, repay:repayM, save:saveM, invest:investM, rem } },
       fBalLiquid:F(balNow.liquid), balFltOn:balFltCnt > 0, balFltL:L('按当前筛选','With filter'),
       /* ---------- 对账面板 ---------- */
@@ -3127,7 +3172,8 @@ class Component extends DCLogic {
           ...(() => { const inLater = d => !!d && d > dDate && (!obDay || d >= obDay) && d.slice(0, 7) <= nowM;
             const xs = [].concat(
               (S.pays || []).filter(q => inLater(q.date)).map(q => ({ d:q.date, name:q.name || L('到账','Pay'), v:n(q.amount) })),
-              S.entries.filter(e => inLater(e.date)).map(e => ({ d:e.date, name:e.note || envName(canon(e.env || 'other')), v:-n(e.amount) })),
+              S.entries.filter(e => inLater(e.date)).map(e => ({ d:e.date, name:e.note || envName(canon(e.env || 'other')), v:-this.paidV(e) })),
+              rbBk.filter(x => inLater(x.d)).map(x => ({ d:x.d, name:(x.e.note || envName(canon(x.e.env || 'other'))) + L(' · 报销',' · reimbursed'), v:x.v })),
               WD.filter(w => inLater(w.date)).map(w => ({ d:w.date, name:L('投资取出','Withdrawal'), v:n(w.amount) })),
               SW.filter(w => inLater(w.date)).map(w => ({ d:w.date, name:L('换汇','Exchange'), v:n(w.net) }))).filter(x => x.v).sort((a, b) => a.d.localeCompare(b.d));
             const tot = xs.reduce((a, x) => a + x.v, 0);
@@ -3364,6 +3410,11 @@ class Component extends DCLogic {
           dpTodayL:L('今天','Today'), dpToday:pick(today),
           dpBmOn:!!ent, dpBm:bk, dpBmOpts:ent ? this.bmOpts(ent.date, bk) : [], onDpBm:ev => { this.setState({ dpOpen:null }); this.setBm(ent.id, ev.target.value); },
           dpPosStyle:'left:' + Math.max(8, Math.min(o.left, window.innerWidth - 262)) + 'px;' + (o.up ? 'bottom:' + Math.round(window.innerHeight - o.top) + 'px' : 'top:' + o.top + 'px') }; })(),
+      rbp:(() => { const o = S.rbPop, e = o && !mb && S.entries.find(x => x.id === o.id); if (!e || !this.og(e).rb) return null; const v = this.rbVals(e), close = () => this.setState({ rbPop:null, rbPart:null });
+        return Object.assign(v, { close, off:() => { v.tog(); close(); }, key:ev => { if (ev.key === 'Enter') { ev.preventDefault(); close(); } },
+          pos:'left:' + Math.max(8, Math.min(o.x - 116, window.innerWidth - 240)) + 'px;' + (o.up ? 'bottom:' + Math.round(window.innerHeight - o.y) + 'px' : 'top:' + o.y + 'px') }); })(),
+      rbNL:rbWait.length ? T.rbDue + L(' ' + rbWait.length + ' 笔',' · ' + rbWait.length) : '', rbNSum:F(rbWait.reduce((a, e) => a + n(e._rb), 0)), rbTop:rbWait.length > 0 && !S.srOpen && !srOn && !selCat && !S.selDay,
+      goRb:() => this.setState({ srOpen:true, sq:T.rbNo, sqAll:true, flowView:'list', selCat:null, selDay:null, selRange:null }),
       fxLabel:S.fx === false ? L('互动反馈：已关闭','Reactions: off') : L('互动反馈：已开启','Reactions: on'),
       fxBtnStyle:S.fx === false ? 'color:var(--tx3);opacity:.55' : 'color:var(--amber)',
       toggleFx:() => this.setState(st => ({ fx:st.fx === false })),
@@ -3692,7 +3743,7 @@ class Component extends DCLogic {
       intoAcctNote:'401k ' + F(M.t401 + M.roth) + ' · match ' + F(M.matchVested) + ' · HSA ' + F(M.hsa + M.hsaEr) + ' · ESPP ' + F(M.espp)
         + (M.esppGain > 0 ? L('（另有浮盈 ',' (+ paper gain ') + F(M.esppGain) + L('，卖出时应税）',', taxable on sale)') : ''),
 
-      fixed:S.fixed.filter(r => !fixIsDone(r) && (!this.fixBefore(r, S.month) || fixLogged[r.id] > 0)).map(r => { const used = fixLogged[r.id] || 0, ti = this.fixTerm(r, S.month);
+      fixed:S.fixed.filter(r => !fixIsDone(r) && (!this.fixBefore(r, S.month) || fixPaid[r.id] > 0)).map(r => { const used = fixLogged[r.id] || 0, pd = fixPaid[r.id] || 0, ti = this.fixTerm(r, S.month);
         const isTot = r.basis === 'total', mo = this.fixMonthly(r), plan = ti.active ? mo : 0;
         return Object.assign({}, r, this.rowH('fixed', r), {
           term:r.term == null ? '' : r.term,
@@ -3725,11 +3776,11 @@ class Component extends DCLogic {
               + L('首期 ','First ') + ti.start.replace('-', '/') + L(' · 共 ',' · ') + ti.term + L(' 期',' payments')
               + L(' · 末期 ',' · last ') + this.addMon(ti.start, ti.term - 1).replace('-', '/')
               + (ti.active ? L(' · 还剩 ',' · ') + ti.left + L(' 期',' left') : ''),
-          usedLabel:used > 0 ? F(used) : L('未记','—'),
-          usedStyle:'color:' + (used > plan + 0.5 ? 'var(--red)' : used > 0 ? 'var(--green)' : 'var(--tx4)'),
-          usedTitle:used > 0
-            ? (L('本月已记 ','Logged this month ') + F(used) + L(' · 规划 ',' · planned ') + F(plan)
-               + (Math.abs(used - plan) > 0.5 ? (used > plan ? L(' · 超 ',' · over ') : L(' · 少 ',' · under ')) + F(Math.abs(used - plan)) : ''))
+          usedLabel:pd > 0 ? F(used) : L('未记','—'),
+          usedStyle:'color:' + (used > plan + 0.5 ? 'var(--red)' : pd > 0 ? 'var(--green)' : 'var(--tx4)'),
+          usedTitle:pd > 0
+            ? (L('本月已记 ','Logged this month ') + F(used) + (pd > used ? L(' · 报销 ',' · reimbursed ') + F(pd - used) : '') + L(' · 规划 ',' · planned ') + F(plan)
+               + (x => Math.abs(x - plan) > 0.5 ? (x > plan ? L(' · 超 ',' · over ') : L(' · 少 ',' · under ')) + F(Math.abs(x - plan)) : '')(fillOf(used, pd, plan)))
             : L('本月还没记这一项','Not logged this month') }); }),
       hasFixDone:fixDone.length > 0,
       fixDoneLabel:L('已结清 ','Paid off · ') + fixDone.length + L(' 项',' items') + ' · ' + F(fixDone.reduce((a, r) => a + this.fixMonthly(r) * (this.fixTerm(r, S.month).term || 1), 0)),
@@ -3743,7 +3794,7 @@ class Component extends DCLogic {
           onDel:() => this.del('fixed', r.id) }; }),
       hasFixTerm:S.fixed.some(r => !fixIsDone(r) && this.fixTerm(r, S.month).term > 0),
       fixTermNote:(() => {
-        const t = S.fixed.filter(r => !fixIsDone(r) && this.fixTerm(r, S.month).term > 0 && (!this.fixBefore(r, S.month) || fixLogged[r.id] > 0));
+        const t = S.fixed.filter(r => !fixIsDone(r) && this.fixTerm(r, S.month).term > 0 && (!this.fixBefore(r, S.month) || fixPaid[r.id] > 0));
         if (!t.length) return '';
         const act = t.filter(r => this.fixTerm(r, S.month).active);
         const mo = act.reduce((x, r) => x + this.fixMonthly(r), 0);
@@ -3986,6 +4037,9 @@ class Component extends DCLogic {
         amount:this.og(e).amount, cs:this.cs(e), cc:() => this.curFlip('entries', e.id), onAmt:ev => this.upd('entries', e.id, 'amount', ev.target.value),
         impStyle:e.imp ? 'color:var(--amber);font-weight:700' : 'color:var(--line3)',
         toggleImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', e.id, 'imp', !e.imp); },
+        rbOn:!!this.og(e).rb, rbCls:'tn-rbb' + (!this.rbTx(e) ? '' : this.og(e).rbOn ? ' y' : ' w'), rbSt:this.rpTo(e) == null ? '' : 'visibility:hidden', rbTx:this.rbTx(e), rbTCls:this.og(e).rbOn ? 'y' : 'w', sub:!!(this.bmTx(e) || this.rbTx(e)), amtSt:this.rb0(e), rbTip:T.rbL + (this.rbTx(e) ? ' · ' + this.rbTx(e) : ''),
+        openRb:ev => { const b = ev.currentTarget.getBoundingClientRect(), up = window.innerHeight - b.bottom < 244 && b.top > window.innerHeight - b.bottom; if (!this.og(e).rb) this.rbSet(e.id, { rb:true });
+          this.setState({ rbPart:null, rbPop:{ id:e.id, x:Math.round((b.left + b.right) / 2), y:Math.round(up ? b.top - 6 : b.bottom + 6), up } }); },
         delLabel:S.delArm === e.id ? L('确认','Delete?') : '×',
         delStyle:S.delArm === e.id
           ? 'color:var(--red);font-weight:700;font-size:11.5px;border:1px solid var(--redLine);border-radius:6px;padding:2px 6px'
@@ -4128,7 +4182,7 @@ class Component extends DCLogic {
       srMonStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (!S.sqAll ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
       srAllStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (S.sqAll ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
       srSetMon:() => this.setState({ sqAll:false }), srSetAll:() => this.setState({ sqAll:true }),
-      srSummary:srOn ? (listEnts.length ? listEnts.length + L(' 笔 · ',' · ') + F(listEnts.reduce((a, e) => a + n(e.amount), 0)) : L('没有匹配','No match')) : '',
+      srSummary:srOn ? (listEnts.length ? listEnts.length + L(' 笔 · ',' · ') + F(listEnts.reduce((a, e) => a + n(e.amount), 0)) + (listRb.length ? ' · ' + T.rbNo + ' ' + F(listRb.reduce((a, e) => a + n(e._rb), 0)) : '') : L('没有匹配','No match')) : '',
       srMonLabel:L('本月','This month'), srAllLabel:L('全部月份','All months'),
       srPh:L('搜索备注、分类、金额或日期','Search note, category, amount or date'),
       flowListStyle:S.flowView !== 'chart' ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)',
@@ -4799,7 +4853,7 @@ class Component extends DCLogic {
     const m = this.bmOf(en), ev = [];
     const big = n(S.fxBig); if (big > 0 && amt >= big) ev.push([3, 'big', { amt:A, chip:'−' + A }]);
     if (m === c.month){
-      const me = S.entries.filter(e => this.bmOf(e) === m), sum = a => a.reduce((t, e) => t + this.av(e), 0);
+      const me = S.entries.filter(e => this.bmOf(e) === m), sum = a => a.reduce((t, e) => t + this.aN(e), 0);
       const t0 = sum(me), t1 = t0 + amt;
       if (c.inc > 0 && c.inc - t0 >= 0 && c.inc - t1 < 0) ev.push([5, 'balNeg', { bal:F(t1 - c.inc), chip:(E ? 'Net ' : '结余 ') + '−' + F(t1 - c.inc) }]);
       if (plan && n(plan.amount) > 0){
@@ -5454,7 +5508,7 @@ class Component extends DCLogic {
     }
 
     /* ---------- 记账 ---------- */
-    const rowOf = e => ({ d:md(e.date), name:envOf(e), note:[this.bmTx(e), e.note].filter(Boolean).join(' · '), amt:this.fR(e), imp:!!e.imp, bm:this.bmTx(e), cls:'m-row', color:col(e.env || 'other'), tap:open({ k:'ent', id:e.id }) });
+    const rowOf = e => ({ d:md(e.date), name:envOf(e), note:[this.bmTx(e), e.note].filter(Boolean).join(' · '), amt:this.fR(e), imp:!!e.imp, bm:this.bmTx(e), rbTx:this.rbTx(e), amtSt:this.rb0(e), rbCls:'m-rs ' + (this.og(e).rbOn ? 'y' : 'w'), cls:'m-row', color:col(e.env || 'other'), tap:open({ k:'ent', id:e.id }) });
     const byDate = list => list.map((e, i) => ({ e, i })).sort((A, B) => (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(q => q.e);
     if (tab === 'ledger') {
       const ax = S.mLed === 'ax', mo = S.mOpen || {}, cal = V.isFlowChart;
@@ -5474,7 +5528,7 @@ class Component extends DCLogic {
           v1:cal ? '' : 'on', v2:cal ? 'on' : '',
           /* 折叠：默认收起，开合记在这台手机上。日历里点了哪天就直接列出来，不用再展开 */
           uOpen:!!S.mUse, uCar:S.mUse ? '▾' : '▸', uTog:() => this.setState(s => ({ mUse:!s.mUse })),
-          lOpen:cal || !!S.mLst, lCar:S.mLst ? '▾' : '▸', lTog:cal ? null : () => this.setState(s => ({ mLst:!s.mLst })), lCnt:X.monthEntries.length + L(' 笔',' entries'),
+          lOpen:cal || !!S.mLst, lCar:S.mLst ? '▾' : '▸', lTog:cal ? null : () => this.setState(s => ({ mLst:!s.mLst })), lCnt:X.monthEntries.length + L(' 笔',' entries'), goRb:V.rbNL && !cal ? () => { this.setState({ flowView:'list', selCat:null, sq:T.rbNo, sqAll:true }); this.mOpenS({ k:'srch' }); } : null,
           rows:V.envProgress.map(r => { const grp = r.kind === 'arch' || r.kind === 'fixh', sub = r.kind === 'arc' || r.kind === 'fix';
             return { name:r.name, cnt:r.cntLabel, once:r.onceTag || '', rem:grp ? r.usedLabel : r.rn != null ? (r.rn < -0.005 ? L('超 ','over ') + F(-r.rn) : L('剩 ','left ') + F(r.rn)) : r.kind === 'pj' || r.kind === 'arc' ? '' : r.remLabel, remStyle:grp ? 'color:var(--tx3);font-size:12.5px' : r.remStyle, caret:grp ? (mo[r.kind] ? '▾' : '▸') : '', exp:grp ? !!mo[r.kind] : undefined,
               bar:!grp, used:r.usedLabel, fillStyle:r.fillStyle, showPace:!!r.paceStyle && r.showPace !== false, paceStyle:r.paceStyle, cls:'m-u' + (grp ? ' grp' : (sub ? ' sub' : '') + (r.ackBtn ? ' a' : '')),
@@ -5539,7 +5593,7 @@ class Component extends DCLogic {
       const up = k => ev => this.upd('entries', id, k, ev.target.value);
       s.ent = { amount:this.og(e).amount, cs:this.cs(e), cc:() => this.curFlip('entries', id), onAmt:up('amount'), cat:envOf(e), openPick:open({ k:'pick', to:id }), date:e.date || '', onDate:ev => { if (ev.target.value) this.setDate(id, ev.target.value); }, note:e.note || '', onNote:up('note'),
         bm:this.bmOf(e), bmOpts:this.bmOpts(e.date, this.bmOf(e)), onBm:ev => this.setBm(id, ev.target.value),
-        imp:!!e.imp, impSw:sw(!!e.imp), togImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', id, 'imp', !e.imp); } };
+        imp:!!e.imp, impSw:sw(!!e.imp), togImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', id, 'imp', !e.imp); }, rb:this.rpTo(e) == null ? this.rbVals(e) : null };
       del(() => this.del('entries', id)); return s; }
 
     if (K === 'env') { tall(); const q = this.pjParse(id), whole = !!q && !q.sid, P0 = q && (S.projects || []).find(p => p.id === q.pid); if (q && !P0) return null;
@@ -5548,7 +5602,7 @@ class Component extends DCLogic {
       const list = byDate(S.entries.filter(e => hit(e) && inP(this.bd(e)))), used = list.reduce((a, e) => a + n(e.amount), 0);
       const fx = id.indexOf('fix:') === 0 ? S.fixed.find(r => 'fix:' + r.id === id) : null, pl = q || fx ? null : S.plans.find(r => canon(r.id) === canon(id));
       const lim = o.rng ? 0 : P0 ? (q.sid ? n(((P0.subs || []).find(b => b.id === q.sid) || {}).amount) : n(P0.budget)) : fx ? this.fixAmt(fx, S.month) : pl ? this.pAmt(pl, S.month) : 0, rp = this.rpId(id) != null || (!!pl && pl.cat === 'repay');
-      const rem = lim - used, over = rem < -0.005, pc = lim > 0 ? Math.min(100, used / lim * 100) : 0, c0 = q ? 'rgba(143,161,189,.5)' : rp ? this.CAT.repay : pl ? this.CAT[pl.cat] || 'var(--violet)' : 'var(--amber)';
+      const pd = fx || (pl && pl.once) ? Math.max(used, Math.min(lim, list.reduce((a, e) => a + this.paidV(e), 0))) : used, rem = lim - pd, over = rem < -0.005, pc = lim > 0 ? Math.min(100, pd / lim * 100) : 0, c0 = q ? 'rgba(143,161,189,.5)' : rp ? this.CAT.repay : pl ? this.CAT[pl.cat] || 'var(--violet)' : 'var(--amber)';
       const ms = []; if (!q && !o.rng) for (let i = 5; i >= 0; i--) ms.push(this.shiftMonth(S.month, -i));
       const mv = ms.map(k => S.entries.reduce((a, e) => a + (hit(e) && this.bmOf(e) === k ? n(e.amount) : 0), 0)), mx = Math.max(1, ...mv);
       s.title = pl && !pl.name ? this.rowNm(pl) : envName(id);
@@ -5594,7 +5648,7 @@ class Component extends DCLogic {
     if (K === 'fix') { const r = V.fixed.find(q => q.id === id), r0 = S.fixed.find(q => q.id === id); if (!r0) return null; s.title = T.fixedTitle; const v = r || {}, tot = r0.basis === 'total', up = k => ev => this.upd('fixed', id, k, ev.target.value);
       s.fix = Object.assign({}, v, { name:r0.name, onName:up('name'), amtVal:tot ? this.og(r0).total : this.og(r0).amount, onAmtVal:up(tot ? 'total' : 'amount'), amtL:tot ? T.mTotAmt : T.mMonAmt, c1:tot ? '' : 'on', c2:tot ? 'on' : '', b1:() => { if (tot && v.onBasis) v.onBasis(); }, b2:() => { if (!tot && v.onBasis) v.onBasis(); },
         term:r0.term == null ? '' : r0.term, mo:F(this.fixMonthly(r0)), termL:v.termLabel || '', usedLabel:v.usedLabel || '—',
-        log:o.fresh ? null : () => { const left0 = Math.max(0, this.fixAmt(r0, S.month) - (X.fixLogged[id] || 0)); this.mGo('add'); this.setState({ qBm:this.qBmPre(), qEnv:'fix:' + id, mSheet:null, mAmt:left0 > 0 ? String(Math.round(left0 * 100) / 100) : '', qCur:left0 > 0 ? 'USD' : null }); } });
+        log:o.fresh ? null : () => { const left0 = Math.max(0, this.fixAmt(r0, S.month) - (X.fixPaid[id] || 0)); this.mGo('add'); this.setState({ qBm:this.qBmPre(), qEnv:'fix:' + id, mSheet:null, mAmt:left0 > 0 ? String(Math.round(left0 * 100) / 100) : '', qCur:left0 > 0 ? 'USD' : null }); } });
       del(() => this.del('fixed', id)); return s; }
 
     if (K === 'fixx') { const d = V.fixDoneRows.find(q => q.id === id); if (!d) return null; s.title = d.name; s.fixx = d; del(() => this.del('fixed', id)); return s; }

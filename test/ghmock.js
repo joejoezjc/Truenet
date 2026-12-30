@@ -24,7 +24,7 @@ function api(req, who) {
   if (m === 'DELETE') { files.delete(f); commits.push(who + ' ' + b.message + ' | ' + f); return J(200, {}); }
   const s = write(f, Buffer.from(b.content, 'base64').toString('utf8'), b.message, who); return J(200, { content:{ path:f, sha:s } });
 }
-let br = null;
+let br = null, t0 = 0;
 async function device(name, o) {
   o = o || {}; br = br || await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--no-sandbox','--font-render-hinting=none','--disable-background-networking','--no-first-run'] });
   const ctx = await br.newContext({ viewport:o.vp || { width:1440, height:1000 }, deviceScaleFactor:o.dpr || 1, isMobile:!!o.mobile, hasTouch:!!o.mobile, colorScheme:'dark', locale:'zh-CN', timezoneId:'America/Chicago' });
@@ -34,7 +34,7 @@ async function device(name, o) {
     if (u.startsWith(API)) { dev.reqs++; await new Promise(x => setTimeout(x, 60 + Math.random() * 90)); if (dev.off) return r.abort(); return r.fulfill(api(q, name)).catch(() => {}); }
     if (u.startsWith('http://tn.test/truenet/')) { const f = path.join(ROOT, decodeURIComponent(new URL(u).pathname).slice(9) || 'index.html'); return fs.existsSync(f) ? r.fulfill({ status:200, contentType:T[f.split('.').pop()] || 'application/octet-stream', body:fs.readFileSync(f) }) : r.fulfill({ status:404, body:'nf' }); }
     if (/^(data|blob):/.test(u)) return r.continue(); errs.push('BLOCKED ' + u); return r.abort(); });
-  const p = dev.p = await ctx.newPage(); if (o.now) await p.clock.install({ time:new Date(o.now) });
+  const p = dev.p = await ctx.newPage(); t0 = t0 || Date.now(); if (o.now) await p.clock.install({ time:new Date(Date.parse(o.now) + Date.now() - t0) });   // 后开的设备，钟也走得靠后：同步是谁新用谁，都从同一刻走起的话，先改的反而会显得更新
   p.on('pageerror', e => errs.push('PAGEERR ' + (e.stack || e.message).slice(0, 400))); p.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text().slice(0, 300)); });
   if (o.key) await ctx.addInitScript(k => { if (!localStorage.truenet_github_key) localStorage.truenet_github_key = k; }, o.key);
   dev.open = async () => { await p.goto('http://tn.test/truenet/'); await p.waitForSelector('#dc-root #tn-root', { timeout:20000 }); await p.waitForTimeout(500); };
