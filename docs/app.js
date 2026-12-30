@@ -251,6 +251,8 @@ class Component extends DCLogic {
     catRepay:["还款","Repayment"],catRepayS:["还款","Repay"],
     envLoanNone:["不关联借款","No loan"],
     envLoanL:["还哪笔借款","Which loan"],
+    envLoanAmt:["扣多少","Toward the loan"],
+    envLoanLeft:["剩余待还","Still due"],
     envGoalNone:["不绑目标","No goal"],
     addEnvBtn:["＋ 添加信封","＋ Add envelope"],
     secProjects:["项目","PROJECTS"],
@@ -852,7 +854,7 @@ class Component extends DCLogic {
     if (a.$$typeof || b.$$typeof || Object.getPrototypeOf(a) !== Object.prototype) return a;
     const o = Object.assign({}, a);
     for (const k in a) { if (top && (this.CVX[k] || k === 't' || k === '$x')) continue; const x = a[k], y = b[k]; if (x === y || y === undefined) continue;
-      if (/^(rem|remLabel|fRem|remStyle|remSt|capL)$/.test(k)) { o[k] = flip ? y : x; continue; }   /* 额度都是美元，剩多少只有美元那份有意义 */
+      if (/^(rem|remLabel|fRem|remStyle|remSt)$/.test(k)) { o[k] = flip ? y : x; continue; }   /* 额度都是美元，剩多少只有美元那份有意义 */
       o[k] = typeof x === 'boolean' && typeof y === 'boolean' ? (/^(no|none|empty)|Empty$|None$/.test(k) ? x && y : /^(has|show)|Has[A-Z]/.test(k) ? x || y : x) : typeof x === 'string' && typeof y === 'string' ? this.cvMixS(x, y, flip, this.cvCol(a, k), this.cvCol(b, k)) : this.cvMix(x, y, flip); }
     return o;
   }
@@ -949,7 +951,7 @@ class Component extends DCLogic {
         const before = Object.keys(hist).filter(m => m < next).sort();
         const after = Object.keys(hist).filter(m => m > next).sort();
         src = before.length ? before[before.length - 1] : (after.length ? after[0] : cur);
-        b = this.clonePlan(hist[src] || this.snapPlan(s));
+        b = this.clonePlan(hist[src] || this.snapPlan(s)); if (!before.length) b.plans.forEach(r => { delete r.loanAmt; });   /* 往前照抄的，「扣多少」不带，免得以前的待还跟着变 */
       }
       return { month:next, hist, fixed:b.fixed, plans:b.plans, lumps:b.lumps,
                carryFrom:src, selDay:null, selCat:null, selRange:null, qBm:null };
@@ -1619,13 +1621,17 @@ class Component extends DCLogic {
     const loansBy = ((this._R || S).pays || []).filter(q => q.type === 'loan').sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     const loanDue = q => { const d = this.dueO(q); return d > .005 ? L('待还 ','Due ') + this.fC(d, this.cs(q)) : L('已结清','Settled'); };
     const rpL = S.plans.some(r => r.cat === 'repay') ? this.rpLoans() : [], planSegs = [], plans = S.plans.map(r => {
-      const amt = pA(r), rq = this.rowLoan(r), done = this.rpDone(r, S.month), lo = r.cat !== 'repay' ? [] : loansBy.filter(q => q === rq || rpL.indexOf(q) >= 0).map(q => ({ id:q.id, name:this.loanNm(q) + ' · ' + loanDue(q) }));
+      const amt = pA(r), o = this.og(r), rq = this.rowLoan(r), done = this.rpDone(r, S.month), lo = r.cat !== 'repay' ? [] : loansBy.filter(q => q === rq || rpL.indexOf(q) >= 0).map(q => ({ id:q.id, name:this.loanNm(q) + ' · ' + (q === rq ? this.fR(q) : loanDue(q)) }));
+      const lk = !!rq && !done, cut = lk ? this.rpCut(o, S.month) : 0, left = lk ? this.rpLeft(o, S.month) : null, use = this.pAmt(o, S.month), leftV = left == null ? '' : this.fC(left, this.cs(rq));   /* 按原来的那一行算，分币种时两边一样 */
       rem -= amt;
       planSegs.push({ style:'width:' + Math.max(0, amt / Math.max(dispM, planTotal, 1) * 100) + '%;background:' + this.CAT[r.cat] });
       return Object.assign({}, r, this.rowH('plans', r),
         { amount:this.og(r).amount, isSave:r.cat === 'save', goal:r.goal || '', onCat:e => this.setCat(r.id, e.target.value),
-          isRep:lo.length > 0, loan:rq ? rq.id : '', loanOpts:lo, onLoan:e => this.setPlan(r.id, { loan:e.target.value }),
-          ph:r.cat === 'repay' ? this.rowNm(Object.assign({}, r, { name:'' })) : T.envPh, done, amtSt:done ? 'color:var(--tx4)' : '', capL:!done && amt < n(r.amount) - .005 ? L('最后一笔 ','Last one ') + F(amt) : '',
+          isRep:lo.length > 0, loan:rq ? rq.id : '', loanOpts:lo, onLoan:e => this.setPlan(r.id, { loan:e.target.value, loanAmt:'' }),
+          lk, loanAmt:o.loanAmt == null ? '' : o.loanAmt, loanPh:cut ? String(Math.round(cut * 100) / 100) : '', loanSt:n(o.loanAmt) > n(o.amount) ? 'color:var(--red)' : '', loanLeftV:leftV, loanLeft:leftV && T.envLoanLeft + ' ' + leftV,
+          /* 信封的金额还空着就先填「扣多少」：信封跟着填 */
+          onLoanF:() => { this._lkNew = n(o.amount) ? null : r.id; }, onLoanAmt:e => { const v = e.target.value; this.setPlan(r.id, this._lkNew === r.id ? { loanAmt:v, amount:v } : { loanAmt:v }); },
+          ph:r.cat === 'repay' ? this.rowNm(Object.assign({}, r, { name:'' })) : T.envPh, done, use, amtSt:use < n(o.amount) - .005 ? 'color:var(--tx4)' : '',
           onGoal:e => this.upd('plans', r.id, 'goal', e.target.value),
           modeLabel:r.once ? '1×' : '∿',
           modeTitle:r.once ? L('单笔','Single') : L('多笔','Multiple'),
@@ -2409,15 +2415,14 @@ class Component extends DCLogic {
       if (st === 'past' && !mEnts.length && !mPays.length) st = 'fut';
       if (st === 'past') spPastN++; if (st === 'cur') spCurIn = true;
       const bk = { fx:[0, 0], spend:[0, 0], repay:[0, 0], save:[0, 0], invest:[0, 0] }, pls = plansAt(mk);
-      const put = (key, base, grp, act, fc) => { if (act < .005 && fc < .005) return;
+      const put = (key, base, grp, act, fc, pr) => { if (act < .005 && fc < .005) return;   /* pr：预计的还款里有多少是还本金，不传就是全部 */
         const o = spIt[key] || (spIt[key] = Object.assign({ act:0, fc:0 }, base)); o.act += act; o.fc += fc;
-        const b = bk[grp] || bk.spend; b[0] += act; b[1] += fc; if (grp === 'repay' && FO.repay) sRpP += fc; };
+        const b = bk[grp] || bk.spend; b[0] += act; b[1] += fc; if (grp === 'repay' && FO.repay) sRpP += pr == null ? fc : Math.max(0, Math.min(fc, pr)); };
       /* 之后的月份也可能有已经付掉的（提前交的房租）：和本月一样，每项取已花与规划中较大的 */
       const aEnts = st !== 'fut' ? mEnts : mk > todayMk ? mEnts.filter(e => (e.date || '').slice(0, 7) <= todayMk) : [];
-      const aBy = {}, aBase = {}, aGrp = {};
+      const aBy = {}, aBase = {}, aGrp = {}, aPr = {};
       aEnts.forEach(e => { const rr = this.rpTo(e) == null ? null : pls.find(r => r.cat === 'repay' && r.id === this.ek(e)), kk = ck(e), v = rr ? n(e.amount) : rpV(e); let key, base, grp;
-        if (rr && FO.repay) sRpP += v - this.outCnt(e, { repay:true });
-        if (rr){ key = 'rp:' + canon(rr.id); grp = 'repay'; base = spRpBase(rr); }
+        if (rr){ const x = v - this.outCnt(e, { repay:true }); key = 'rp:' + canon(rr.id); grp = 'repay'; base = spRpBase(rr); aPr[key] = (aPr[key] || 0) + x; if (FO.repay) sRpP += x; }
         else if (kk.slice(0, 4) === 'fix:'){ const r = S.fixed.find(x => x.id === kk.slice(4)); key = 'fx:' + kk.slice(4); grp = 'fx';
           base = r ? spFixBase(r) : { rid:null, name:envName(kk), color:'var(--amber)', cat:L('固定','Fixed'), tgt:'fixed' }; }
         else if (this.pjParse(kk)){ key = 'pj'; grp = 'spend'; base = { rid:null, name:L('项目','Projects'), color:'var(--orange)', cat:L('项目','Project'), tgt:null }; }
@@ -2431,9 +2436,9 @@ class Component extends DCLogic {
         delete aBy[key]; });
       pls.forEach(r => { const kk = canon(r.id), isRp = r.cat === 'repay', key = (isRp ? 'rp:' : 'env:') + kk, grp = r.cat === 'invest' || r.cat === 'save' || isRp ? r.cat : 'spend', p = this.pAmt(r, mk);
         const base = isRp ? spRpBase(r) : Object.assign(spEnvBase(kk, grp), { name:r.name || envName(kk) });
-        const a = aBy[key] || 0;
-        if (st === 'fut' && !a) put(key, base, grp, 0, p);
-        else put(key, base, grp, a, st === 'past' ? 0 : Math.max(0, p - a));
+        const a = aBy[key] || 0, pr = isRp ? this.rpCut(r, mk) - (aPr[key] || 0) : null;
+        if (st === 'fut' && !a) put(key, base, grp, 0, p, pr);
+        else put(key, base, grp, a, st === 'past' ? 0 : Math.max(0, p - a), pr);
         delete aBy[key]; });
       Object.keys(aBy).forEach(key => put(key, aBase[key], aGrp[key], aBy[key], 0));
       let lnet = 0;
@@ -2792,9 +2797,9 @@ class Component extends DCLogic {
     const rpOpt = q => ({ id:'repay:' + q.id, label:envName('repay:' + q.id), sub:loanDue(q) }), rpLive = q => this.dueO(q) > .005 || S.qEnv === 'repay:' + q.id;
     const rpOpts = loansBy.filter(rpLive).map(rpOpt);
     const optMemo = {}, optsAt = mk => { if (optMemo[mk]) return optMemo[mk];
-      const bk = this.bookAt(S, mk), fx = bk.fixed || [], rpDup = {}, raw = [{ h:L('月度信封','Monthly envelopes') }].concat(
+      const bk = this.bookAt(S, mk), fx = bk.fixed || [], rpDup = {}, noLoan = rpOpts.length ? { sub:T.envLoanNone } : {}, raw = [{ h:L('月度信封','Monthly envelopes') }].concat(
         /* 留给还款的信封，存的是 repay（optId），下面「借款」那一组就不重复列了 */
-        bk.plans.map(r => { const q = this.rowLoan(r), id = this.optId(r.id, mk); if (r.cat === 'repay') rpDup[id] = 1; return Object.assign({ id, label:this.rowNm(r) }, r.cat === 'repay' ? { rp:1, off:!!q && !rpLive(q) } : {}, q ? { sub:loanDue(q) } : {}); }).filter(o => !o.off),
+        bk.plans.map(r => { const q = this.rowLoan(r), id = this.optId(r.id, mk); if (r.cat === 'repay') rpDup[id] = 1; return Object.assign({ id, label:this.rowNm(r) }, r.cat === 'repay' ? { rp:1, off:!!q && !rpLive(q) } : {}, q ? { sub:loanDue(q) } : r.cat === 'repay' ? noLoan : {}); }).filter(o => !o.off),
         [{ id:'other', label:L('未分类','Uncategorized') }]);
       if (flatPj.length) {
         raw.push({ h:L('项目','Projects') });
@@ -2809,7 +2814,7 @@ class Component extends DCLogic {
         raw.push({ h:L('固定支出','Fixed costs') });
         fx.filter(r => this.fixAmt(r, mk) > 0 || used(r.id) || S.qEnv === 'fix:' + r.id).forEach(r => raw.push({ id:'fix:' + r.id, label:r.name || L('固定项','Fixed item') }));
       }
-      const rps = [{ id:'repay', label:envName('repay') }].concat(rpOpts).filter(o => !rpDup[o.id]); if (rps.length) raw.push({ h:L('借款','Loans') }, ...rps);
+      const rps = [Object.assign({ id:'repay', label:envName('repay') }, noLoan)].concat(rpOpts).filter(o => !rpDup[o.id]); if (rps.length) raw.push({ h:L('借款','Loans') }, ...rps);
       const own = {}, seen = {}; bk.plans.forEach(r => { own[canon(r.id)] = 1; });
       const more = Object.keys(envMeta).filter(id => envLive[id] && !own[canon(id)] && envMeta[id].name && !this.rpBk().any[id])
         .map(id => canon(id)).filter(k => seen[k] ? false : (seen[k] = 1))
@@ -4633,7 +4638,7 @@ class Component extends DCLogic {
   recsO(q){ const o = this.og(q), y = this.cs(o); return this.onReal(() => o.type === 'loan' ? this.rpRecs(o).concat(this.offRecs(o.id)) : this.reimRecs(o.id)).map(r => Object.assign({ f:this.fC(r.amt, y) }, r)); }
   /* 不算还款，借款里还剩多少要还：减去手动抵扣和项目抵扣 */
   loanNet(q){ return this.n(q.amount) - this.n(q.off) - this.offRecs(q.id).reduce((a, r) => a + r.amt, 0); }
-  loanOut(q){ if (!q || q.type !== 'loan') return 0; return Math.max(0, this.loanNet(q) - this.rpOf(q).reduce((a, e) => a + this.rpIn(e, q), 0)); }
+  loanOut(q){ if (!q || q.type !== 'loan') return 0; return Math.max(0, this.loanNet(q) - this.rpHit(q).reduce((a, h) => a + h.a, 0)); }
   /* 还款是支出的一个种类：env 存成 repay（没关联借款）或 repay:借款的 id。不是还款就返回 null */
   rpId(k){ return k === 'repay' ? '' : typeof k === 'string' && k.slice(0, 6) === 'repay:' ? k.slice(6) : null; }
   /* 还的是哪一笔。借款删了，或者改成了别的类型，就当没关联 */
@@ -4644,15 +4649,21 @@ class Component extends DCLogic {
   rpOf(q){ return this.state.entries.map((e, i) => ({ e, i })).filter(x => this.rpTo(x.e) === q.id).sort((A, B) => (A.e.date || '').localeCompare(B.e.date || '') || A.i - B.i).map(x => x.e); }
   /* 这笔还款折成借款的币种。币种不同又没填汇率：先不算 */
   rpIn(e, q){ const v = this.n(e.amount), a = this.curOf(e), r = Math.max(0, this.n(this.state.fxr)); return a === this.curOf(q) ? v : !r ? 0 : a === 'CNY' ? v / r : v * r; }
-  rpRecs(q){ const E = this.state.lang === 'en'; return this.rpOf(q).map(e => { const same = this.curOf(e) === this.curOf(q), v = this.rpIn(e, q);
-    return Object.assign({ name:(E ? 'Repaid ' : '还款 ') + (e.date || '').slice(5).replace('-', '/') + (same ? '' : ' · ' + this.fR(e)), amt:v }, same || v ? {} : { f:'—' }); }); }
+  /* 每笔还款从借款里扣了多少（借款的币种）：v 是这一笔一共多少，a 是扣掉的。平时全扣；信封里写了「扣多少」的，这个月先记的扣满那个数，
+     信封里剩下的那一份是别的支出，不扣；比信封还多的部分又算还它。规划还没开始的月份不受后来的信封影响 */
+  rpHit(q){ const y = this.curOf(q) === 'CNY' ? Math.max(0, this.n(this.state.fxr)) : 1, sum = {};
+    return this.rpOf(q).map(e => { const v = this.rpIn(e, q), m = this.bmOf(e), k = y && this.hasBook(m) ? this.ek(e) : null, r = k && this.rpEnvs(m).find(x => x.id === k && x.loan === q.id);
+      const V = r ? this.n(r.amount) * y : 0, A = r ? this.rpAmt(r) * y : 0; if (A >= V) return { e, v, a:v };
+      const f = t => Math.min(t, A) + Math.max(0, t - V), t0 = sum[m + k] || 0; sum[m + k] = t0 + v; return { e, v, a:f(t0 + v) - f(t0) }; }); }
+  rpRecs(q){ const E = this.state.lang === 'en'; return this.rpHit(q).map(({ e, v, a }) => { const same = this.curOf(e) === this.curOf(q);
+    return Object.assign({ name:(E ? 'Repaid ' : '还款 ') + (e.date || '').slice(5).replace('-', '/') + (same && a === v ? '' : ' · ' + this.fR(e)), amt:a }, same || v ? {} : { f:'—' }); }); }
   /* 每笔还款里有几成是还本金：按日期先后抵，抵完了多还的（利息）照样算支出。按原来的账本算，和怎么看币种无关 */
   rpPart(e){ return this.onReal(() => { const S = this.state, c = this._rp; let m = c && c.e === S.entries && c.p === S.pays && c.j === S.projects && c.r === S.fxr && c.l === S.plans && c.h === S.hist ? c.m : null;
     if (!m) { m = {}; (S.pays || []).forEach(q => { if (q.type !== 'loan') return; let left = this.loanNet(q);
-      this.rpOf(q).forEach(x => { const v = this.rpIn(x, q), a = v > left ? Math.max(0, left) : v; if (v) m[x.id] = a / v; left -= a; }); }); this._rp = { e:S.entries, p:S.pays, j:S.projects, r:S.fxr, l:S.plans, h:S.hist, m }; }
+      this.rpHit(q).forEach(h => { const a = h.a > left ? Math.max(0, left) : h.a; if (h.v) m[h.e.id] = a / h.v; left -= a; }); }); this._rp = { e:S.entries, p:S.pays, j:S.projects, r:S.fxr, l:S.plans, h:S.hist, m }; }
     return m[e.id] == null ? 1 : m[e.id]; }); }
   /* ---------- 规划里的还款 ----------
-     信封的 cat 是 repay 就是留给还款的，loan 存还的是哪笔借款，空着就是不关联。记账里照样存 repay、repay:借款的 id，算进哪个信封由 ek 现找，不存。
+     信封的 cat 是 repay 就是留给还款的，loan 存还的是哪笔借款，空着就是不关联；loanAmt 是信封里有多少是还它的，空着就是全部。记账里照样存 repay、repay:借款的 id，算进哪个信封由 ek 现找，不存。
      哪些信封是还款，任何时候都按原来的账本看（_R），和怎么看币种无关 */
   rpBk(){ const S = this._R || this.state, c = this._rpB; if (c && c.p === S.plans && c.h === S.hist && c.m === S.month) return c;
     const any = {}, add = l => (l || []).forEach(r => { if (r && r.cat === 'repay') any[r.id] = 1; }); add(S.plans); Object.keys(S.hist || {}).forEach(k => add((S.hist[k] || {}).plans));
@@ -4675,20 +4686,33 @@ class Component extends DCLogic {
   /* 种类列表里它是哪一项：留给还款的信封，记的时候存成 repay，信封以后删了也还是还款 */
   optId(k, mk){ const r = this.rpId(k) == null && this.rpBk().any[k] ? this.rpEnvs(mk).find(x => x.id === k) : null; if (!r) return this.rpKey(k);
     const q = this.rowLoan(r), o = q ? 'repay:' + q.id : 'repay', t = this.rpEnv(o, mk); return t && t.id === k ? o : k; }
-  /* 信封这个月占多少额度（美元）。关联了借款的，最多占到还清为止，按规划还清以后的月份就不占了。凡是合计信封金额都用它 */
-  pAmt(r, mk){ const v = this.n(r.amount), c = v && r.cat === 'repay' ? this.rpCap(r, mk) : null; return c == null ? v : Math.min(v, c); }
+  /* 信封里有多少是还这笔借款的（美元）：loanAmt 没填就是整个信封，填了也不会超过信封 */
+  rpAmt(r){ const v = this.n(r.amount), a = r.loanAmt; return a == null || a === '' || !this.rowLoan(r) ? v : Math.min(v, Math.max(0, this.n(a))); }
+  /* 那个月有没有自己的规划，或者能从前面的月份延续（再早的月份，bookAt 是拿后面的顶上的） */
+  hasBook(mk){ const S = this._R || this.state; return S.month <= mk || Object.keys(S.hist || {}).some(k => k <= mk && S.hist[k] && S.hist[k].plans); }
+  /* 信封这个月占多少额度（美元）。按规划还清以后的月份不占；每个月照旧在还的，最后一个月只占还没还的；这个月新填的数，比待还多也照填的算（多出来的是利息）。凡是合计信封金额都用它 */
+  pAmt(r, mk){ const v = this.n(r.amount), c = v && r.cat === 'repay' ? this.rpCap(r, mk) : null; if (c == null) return v; if (!c) return 0;
+    const a = this.rpAmt(r); return a > c && this.rpTail(r, mk) ? v - a + c : v; }
+  /* 是不是从上个月延续下来的：上个月也在还同一笔，数也一样 */
+  rpTail(r, mk){ const p = this.addMon(mk, -1), o = this.hasBook(p) && this.rpEnvs(p).find(x => x.id === r.id); if (!o || o.loan !== r.loan || this.n(o.amount) !== this.n(r.amount) || this.rpAmt(o) !== this.rpAmt(r) || !this.rpCap(o, p)) return false;
+    return p >= this.ym(new Date()) || (this._rpC.q[r.loan].paid[p] || 0) > 0; }
+  /* 规划里这个月从借款里扣多少（美元） */
+  rpCut(r, mk){ const c = this.rpCap(r, mk), a = this.rpAmt(r); return c == null ? a : Math.min(a, c); }
+  /* 这个月还完，那笔借款还剩多少（借款的币种）。以前的月份看真还了多少，这个月往后取真还的和规划的里面大的。没关联、没填汇率返回 null */
+  rpLeft(r, mk){ const c = this.rpCap(r, mk), q = this.rowLoan(r); if (c == null) return null; const o = this.rpEnvs(mk).find(x => x.loan === q.id), paid = o && o.id === r.id ? this._rpC.q[q.id].paid[mk] || 0 : 0;
+    const v = Math.max(0, c - (mk < this.ym(new Date()) ? paid : Math.max(paid, this.rpCut(r, mk)))); return v < .005 ? 0 : this.curOf(q) === 'CNY' ? v * this.n((this._R || this.state).fxr) : v; }
   /* 轮到这个月的这个信封时，那笔借款还剩多少（美元）。以前的月份看真还了多少；这个月往后，每个月取真还的和规划的里面大的。没关联、没填汇率就不管 */
   rpCap(r, mk){ const q = this.rowLoan(r); if (!q) return null;
     return this.onReal(() => { const S = this.state, y = this.curOf(q) === 'CNY' ? Math.max(0, this.n(S.fxr)) : 1, now = this.ym(new Date()), K = ['entries', 'pays', 'projects', 'fxr', 'plans', 'hist', 'month']; if (!y) return null;
       let c = this._rpC; if (!c || c.now !== now || !K.every(k => c.s[k] === S[k])) c = this._rpC = { now, s:Object.assign({}, ...K.map(k => ({ [k]:S[k] }))), q:{} };
       const own = m => this.rpEnvs(m).filter(x => x.loan === q.id); let t = c.q[q.id];
-      if (!t) { t = c.q[q.id] = { net:this.loanNet(q) / y, paid:{} }; this.rpOf(q).forEach(e => { const m = this.bmOf(e); t.paid[m] = (t.paid[m] || 0) + this.rpIn(e, q) / y; }); }
+      if (!t) { t = c.q[q.id] = { net:this.loanNet(q) / y, paid:{} }; this.rpHit(q).forEach(h => { const m = this.bmOf(h.e); t.paid[m] = (t.paid[m] || 0) + h.a / y; }); }
       const sum = f => Object.keys(t.paid).reduce((a, m) => f(m) ? a + t.paid[m] : a, 0); if (!t.left) t.left = [t.net - sum(m => m < now)];   /* left[i]：从这个月起第 i 个月月初还剩多少 */
       let L; if (mk < now) L = t.net - sum(m => m < mk);
       else { const i = this.monIdx(mk) - this.monIdx(now);
-        for (let j = t.left.length; j <= i; j++) { const m = this.addMon(now, j - 1), a = t.left[j - 1], p = own(m).reduce((x, o) => x + this.n(o.amount), 0); t.left.push(a - Math.max(t.paid[m] || 0, Math.min(p, Math.max(0, a - sum(x => x > m))))); }
+        for (let j = t.left.length; j <= i; j++) { const m = this.addMon(now, j - 1), a = t.left[j - 1], p = own(m).reduce((x, o) => x + this.rpAmt(o), 0); t.left.push(a - Math.max(t.paid[m] || 0, Math.min(p, Math.max(0, a - sum(x => x > m))))); }
         L = t.left[i] - sum(m => m > mk); }
-      for (const x of own(mk)) { if (x.id === r.id) break; L -= Math.min(Math.max(0, L), this.n(x.amount)); }
+      for (const x of own(mk)) { if (x.id === r.id) break; L -= Math.min(Math.max(0, L), this.rpAmt(x)); }
       return L < .005 ? 0 : L; }); }
   /* 不再占额度的，写上几月还清；真的还清了就是已结清 */
   rpDone(r, mk){ if (this.rpCap(r, mk) !== 0) return ''; const E = this.state.lang === 'en', q = this.rowLoan(r); if (!(this.dueO(q) > .005)) return E ? 'Settled' : '已结清';
@@ -5418,7 +5442,7 @@ class Component extends DCLogic {
         fixed:V.fixed.map(r => { const s0 = S.fixed.find(q => q.id === r.id) || {}; return { id:r.id, name:r.name || L('未命名','Untitled'), sub:r.termLabel || '', amt:F(this.fixMonthly(s0)), used:/\d/.test(r.usedLabel) ? L('已记 ','logged ') + r.usedLabel : r.usedLabel, usedStyle:r.usedStyle, tap:open({ k:'fix', id:r.id }) }; }),
         fixDone:V.fixDoneRows.map(d => Object.assign({}, d, { tap:open({ k:'fixx', id:d.id }) })),
         addFixed:() => this.mNew('fixed', 'fix', s => ({ name:'', amount:'', from:s.month })), openSb:open({ k:'sb' }),
-        envs:V.plans.map(r => ({ id:r.id, name:r.cat === 'repay' ? this.rowNm(r) : r.name || L('未命名','Untitled'), color:this.CAT[r.cat] || 'var(--violet)', sub:(CATL[r.cat] || CATL.spend) + (r.done || r.capL ? ' · ' + (r.done || r.capL) : r.once ? ' · ' + T.mOnce : ''), amt:r.done ? '—' : F(n(r.amount)), tap:open({ k:'plan', id:r.id }) })),
+        envs:V.plans.map(r => ({ id:r.id, name:r.cat === 'repay' ? this.rowNm(r) : r.name || L('未命名','Untitled'), color:this.CAT[r.cat] || 'var(--violet)', sub:(CATL[r.cat] || CATL.spend) + (r.done || r.loanLeft ? ' · ' + (r.done || r.loanLeft) : r.once ? ' · ' + T.mOnce : ''), amt:r.done ? '—' : F(r.use), tap:open({ k:'plan', id:r.id }) })),
         addPlan:() => this.mNew('plans', 'plan', () => ({ name:'', amount:'', cat:'spend' })),
         openMerge:() => { this.setState({ mergeOpen:true }); this.mOpenS({ k:'merge' }); } });
       if (cur === 'ov') m.pl.views = V.yrViewOpts.map((r, i) => Object.assign({}, r, { label:L(r.label, ['Where it goes', 'Wealth added'][i]) }));
@@ -5576,7 +5600,7 @@ class Component extends DCLogic {
     if (K === 'fixx') { const d = V.fixDoneRows.find(q => q.id === id); if (!d) return null; s.title = d.name; s.fixx = d; del(() => this.del('fixed', id)); return s; }
 
     if (K === 'plan') { const r = V.plans.find(q => q.id === id); if (!r) return null; s.title = L('信封','Envelope');
-      s.plan = Object.assign({}, r, { note:r.done || r.capL, ph:r.cat === 'repay' ? r.ph : '', once:!!r.once, onceSw:sw(!!r.once), cats:[['spend', T.catSpend], ['save', T.catSave], ['invest', T.catInvest], ['repay', T.catRepay]].map(([k, label]) => ({ label, cls:(r.cat || 'spend') === k ? 'on' : '', on:() => this.setCat(id, k) })) });
+      s.plan = Object.assign({}, r, { note:r.done, ph:r.cat === 'repay' ? r.ph : '', once:!!r.once, onceSw:sw(!!r.once), cats:[['spend', T.catSpend], ['save', T.catSave], ['invest', T.catInvest], ['repay', T.catRepay]].map(([k, label]) => ({ label, cls:(r.cat || 'spend') === k ? 'on' : '', on:() => this.setCat(id, k) })) });
       del(() => this.del('plans', id)); return s; }
 
     if (K === 'sb' || K === 'sb1') { const B = this.sbVals(this._R || S); s.title = T.sbT;
