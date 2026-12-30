@@ -249,7 +249,7 @@ class Component extends DCLogic {
     catInvest:["投资","Investing"],
     catSave:["储蓄","Saving"],
     catRepay:["还款","Repayment"],catRepayS:["还款","Repay"],
-    envLoanNone:["不关联借款","No loan"], rpNoRec:["没记过的借款","Loan not recorded here"],
+    envLoanNone:["不关联借款","No loan"], rpNoRec:["未记录借款","Loan not recorded here"],
     envLoanL:["还哪笔借款","Which loan"],
     envLoanAmt:["扣多少","Toward the loan"],
     envLoanLeft:["剩余待还","Still due"],
