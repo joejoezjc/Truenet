@@ -22,7 +22,7 @@ const LIST = [S('a', '视频', 12, 'm', '2026-11-30', { card:'1111' }), S('b', '
 
   /* 加一项，每一格都填 */
   await go.click(); await dlg.locator('button', { hasText:'添加订阅' }).click(); await wait(250); await p.keyboard.type('视频'); ok('光标直接在平台那一格', (await sub(p))[0].name === '视频', await sub(p)); const id = (await sub(p))[0].id;
-  await R(0).locator('input[type=number]').fill('15.5'); await R(0).locator('select').selectOption({ label:'每年' }); await R(0).locator('input[type=date]').fill('2027-01-01'); await R(0).locator('input[aria-label="信用卡"]').fill('1111'); await R(0).locator('button[aria-label="可报销"]').click(); await R(0).locator('input[aria-label="备注"]').fill('家庭版'); await wait(200);
+  await R(0).locator('input[type=number]').fill('15.5'); await R(0).locator('select').selectOption({ label:'每年' }); await R(0).locator('input[type=date]').fill('2027-01-01'); await R(0).locator('input[aria-label="信用卡/借记卡"]').fill('1111'); await R(0).locator('button[aria-label="可报销"]').click(); await R(0).locator('input[aria-label="备注"]').fill('家庭版'); await wait(200);
   let r = await row(p, id); ok('六样都存下来了', r.name === '视频' && +r.amount === 15.5 && r.per === 'y' && r.next === '2027-01-01' && r.card === '1111' && r.rb === true && r.note === '家庭版' && r.cur === undefined, r);
   await R(0).locator('button[aria-label="切换币种"]').click(); await wait(150); ok('能改成人民币', (await row(p, id)).cur === 'CNY'); await R(0).locator('button[aria-label="切换币种"]').click(); await wait(150); ok('再点换回美元，不留记号', !('cur' in await row(p, id)), await row(p, id));
   await R(0).locator('button[aria-label="可报销"]').click(); await wait(150); ok('可报销能取消', !('rb' in await row(p, id)), await row(p, id));

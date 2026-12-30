@@ -240,7 +240,7 @@ class Component extends DCLogic {
     fixedPh:["支出名称","Expense name"],
     fixTermPh:["∞","∞"],
     addFixedBtn:["＋ 添加固定支出","＋ Add fixed cost"],
-    sbT:["订阅","Subscriptions"], sbAdd:["＋ 添加订阅","＋ Add subscription"], sbName:["平台","Service"], sbAmt:["费用","Cost"], sbPer:["扣费方式","Billing"], sbNext:["下次扣费","Next charge"], sbEnd:["到期","Ends"], sbCard:["信用卡","Card"], sbRb:["可报销","Reimbursable"], sbRbS:["可报销","Reimb."], sbNote:["备注","Note"],
+    sbT:["订阅","Subscriptions"], sbAdd:["＋ 添加订阅","＋ Add subscription"], sbName:["平台","Service"], sbAmt:["费用","Cost"], sbPer:["扣费方式","Billing"], sbNext:["下次扣费","Next charge"], sbEnd:["到期","Ends"], sbCard:["信用卡/借记卡","Credit/debit card"], sbRb:["可报销","Reimbursable"], sbRbS:["可报销","Reimb."], sbNote:["备注","Note"],
     envTitle:["月度预算信封","Monthly envelopes"],
     dispL:["可支配","Disposable"],
     perMo:["/月","/mo"],
@@ -249,7 +249,7 @@ class Component extends DCLogic {
     catInvest:["投资","Investing"],
     catSave:["储蓄","Saving"],
     catRepay:["还款","Repayment"],catRepayS:["还款","Repay"],
-    envLoanNone:["不关联借款","No loan"],
+    envLoanNone:["不关联借款","No loan"], rpNoRec:["没记过的借款","Loan not recorded here"],
     envLoanL:["还哪笔借款","Which loan"],
     envLoanAmt:["扣多少","Toward the loan"],
     envLoanLeft:["剩余待还","Still due"],
@@ -1285,7 +1285,7 @@ class Component extends DCLogic {
 
   /* ---------- 订阅 ----------
      只是登记，不进规划，也不进记账。整份存在 subscr 里（一个设置，登记在 CS），一行一项：
-     name 平台，amount 每次扣多少，cur 币种，per 扣费方式（见 SBP），next 扣费日，card 信用卡，rb 能报销，note 备注。
+     name 平台，amount 每次扣多少，cur 币种，per 扣费方式（见 SBP），next 扣费日，card 信用卡或借记卡，rb 能报销，note 备注。
      next 填一个扣费日就行，过了由 sbDate 按扣费方式往后推，存的不改。per 是 x（到期不续）时 next 是到期那天：不往后推，也不算进合计 */
   /* 每行：存的值、中文、英文、一个月合几次、往后推几个月、往后推几天 */
   SBP = [['m','每月','Monthly',1,1,0], ['y','每年','Yearly',1/12,12,0], ['q','每季','Quarterly',1/3,3,0], ['h','每半年','Half-yearly',1/6,6,0], ['w','每周','Weekly',52/12,0,7], ['w4','每 4 周','4-weekly',13/12,0,28], ['u','按用量','By usage',1,1,0], ['x','到期不续','Ending',0,0,0]];
@@ -1330,7 +1330,7 @@ class Component extends DCLogic {
       rows:ord && !S.mob ? rows.slice().sort((a, b) => at(a) - at(b) || a.i - b.i) : by,
       fMon:sum(live, r => r.mon), stats:[{ k:L('每月','Per month'), v:sum(live, r => r.mon) }, { k:L('每年','Per year'), v:sum(live, r => r.mon * 12) }].concat(rb.length ? [{ k:T.sbRb, v:per(sum(rb, r => r.mon)) }, { k:L('自己出','Out of pocket'), v:per(sum(live.filter(r => !r.rb), r => r.mon)) }] : [], week.length ? [{ k:weekL, v:sum(week, r => r.one), st:'color:var(--amber)' }] : []),
       sub1:L('每年 ','') + sum(live, r => r.mon * 12) + L('',' / yr') + (rb.length ? ' · ' + T.sbRb + ' ' + per(sum(rb, r => r.mon)) : ''), sub2:week.length ? weekL + ' · ' + sum(week, r => r.one) : '',
-      cards:Object.keys(cards).sort((a, b) => cards[b] - cards[a]).map(v => ({ v })), pers:this.SBP.map(p => ({ id:p[0], label:E ? p[2] : p[1] })), cols:'grid-template-columns:minmax(110px,1.2fr) 104px 108px 192px minmax(96px,1fr) 52px minmax(110px,1.3fr) 50px;gap:0 8px',
+      cards:Object.keys(cards).sort((a, b) => cards[b] - cards[a]).map(v => ({ v })), pers:this.SBP.map(p => ({ id:p[0], label:E ? p[2] : p[1] })), cols:'grid-template-columns:minmax(110px,1.2fr) 104px 108px 192px minmax(120px,1.35fr) 52px minmax(110px,1.3fr) 50px;gap:0 8px',
       go:() => this.setState({ sbOpen:true, sbArm:null, sbOrd:by.map(r => r.id) }), shut:() => this.sbShut(), stop:e => e.stopPropagation(),
       add:() => { const id = this.uid(); this.setState(s => ({ subscr:(s.subscr || []).concat(Object.assign({ id }, this.sbNew(s))) }), () => { const el = document.querySelector('[data-sb="' + id + '"] input'); if (el) el.focus(); }); } };
   }
@@ -2797,7 +2797,7 @@ class Component extends DCLogic {
     const rpOpt = q => ({ id:'repay:' + q.id, label:envName('repay:' + q.id), sub:loanDue(q) }), rpLive = q => this.dueO(q) > .005 || S.qEnv === 'repay:' + q.id;
     const rpOpts = loansBy.filter(rpLive).map(rpOpt);
     const optMemo = {}, optsAt = mk => { if (optMemo[mk]) return optMemo[mk];
-      const bk = this.bookAt(S, mk), fx = bk.fixed || [], rpDup = {}, noLoan = rpOpts.length ? { sub:T.envLoanNone } : {}, raw = [{ h:L('月度信封','Monthly envelopes') }].concat(
+      const bk = this.bookAt(S, mk), fx = bk.fixed || [], rpDup = {}, noLoan = rpOpts.length ? { sub:T.rpNoRec } : {}, raw = [{ h:L('月度信封','Monthly envelopes') }].concat(
         /* 留给还款的信封，存的是 repay（optId），下面「借款」那一组就不重复列了 */
         bk.plans.map(r => { const q = this.rowLoan(r), id = this.optId(r.id, mk); if (r.cat === 'repay') rpDup[id] = 1; return Object.assign({ id, label:this.rowNm(r) }, r.cat === 'repay' ? { rp:1, off:!!q && !rpLive(q) } : {}, q ? { sub:loanDue(q) } : r.cat === 'repay' ? noLoan : {}); }).filter(o => !o.off),
         [{ id:'other', label:L('未分类','Uncategorized') }]);
@@ -2814,7 +2814,7 @@ class Component extends DCLogic {
         raw.push({ h:L('固定支出','Fixed costs') });
         fx.filter(r => this.fixAmt(r, mk) > 0 || used(r.id) || S.qEnv === 'fix:' + r.id).forEach(r => raw.push({ id:'fix:' + r.id, label:r.name || L('固定项','Fixed item') }));
       }
-      const rps = [Object.assign({ id:'repay', label:envName('repay') }, noLoan)].concat(rpOpts).filter(o => !rpDup[o.id]); if (rps.length) raw.push({ h:L('借款','Loans') }, ...rps);
+      const rps = rpOpts.concat(Object.assign({ id:'repay', label:envName('repay') }, noLoan)).filter(o => !rpDup[o.id]); if (rps.length) raw.push({ h:L('借款','Loans') }, ...rps);
       const own = {}, seen = {}; bk.plans.forEach(r => { own[canon(r.id)] = 1; });
       const more = Object.keys(envMeta).filter(id => envLive[id] && !own[canon(id)] && envMeta[id].name && !this.rpBk().any[id])
         .map(id => canon(id)).filter(k => seen[k] ? false : (seen[k] = 1))
@@ -2839,7 +2839,7 @@ class Component extends DCLogic {
           pick:() => this.setState({ qEnv:o.id, qEnvOpen:false, qEnvQ:'' }) });
     /* 已经记过的那笔，还的借款可能已经还清了：把它自己的补进来 */
     const optsOf = e => { const o = this.bmOf(e) === (e.date || '').slice(0, 7) ? rawOptsAll : optsAt(this.bmOf(e)).all, q = this.rpLoanOf(e), i = o.findIndex(x => x.id === 'repay');
-      return !q || o.some(x => x.id === 'repay:' + q.id) ? o : o.slice(0, i + 1).concat(rpOpt(q), o.slice(i + 1)); };
+      return !q || o.some(x => x.id === 'repay:' + q.id) ? o : o.slice(0, i).concat(rpOpt(q), o.slice(i)); };
     const rowEnvOpts = e => optsOf(e).map(o => o.h
       ? { label:o.h, oStyle:OPTB + 'font-size:10px;letter-spacing:.14em;color:var(--tx3);padding:8px 9px 3px;pointer-events:none' }
       : { label:o.label, sub:o.sub, oStyle:OPTB + 'font-size:12px;padding:6px 9px;color:' + (o.id === this.optId(e.env || 'other', this.bmOf(e)) ? 'var(--tx);background:var(--sel)' : 'var(--tx2)'),
