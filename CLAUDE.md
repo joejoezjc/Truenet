@@ -10,7 +10,7 @@
    - `build.py`：除了生成，还有页面外壳（图标、安全策略、开场和连接页的样式）
 2. 生成：`python3 build.py`
 3. 测试：`NODE_PATH=$(npm root -g) node test/sync.js <种子文件夹>`，种子是几份编出来的 `ledger` 文件，不进仓库；动到金额的再跑 `node test/cur.js`，动到规划或手机操作的再跑 `node test/plan.js`，动到税的再跑 `node test/tax.js`，动到到手测算（存档和用于规划、资产净值、粗算、中国算法）的再跑 `node test/calc.js`，动到存档对比的再跑 `node test/cmp.js`，动到记账日期、按月合计的再跑 `node test/month.js`，动到借款、还款、筛选的再跑 `node test/loan.js`，动到订阅的再跑 `node test/subs.js`，动到可报销的再跑 `node test/reimb.js`。改了界面再看一眼手机宽度（440）和电脑宽度（1440）
-4. 提交并推到 `main`，一两分钟后生效。开着的 App 回到前台时会自己换成新版。过了十分钟还没生效，看 Actions 里那次 `pages build and deployment`：一直在排队就取消它，再推一次新的提交，重跑同一次不管用
+4. 提交并推到 `main`，一两分钟后生效。开着的 App 回到前台时会自己换成新版。过了十分钟还没生效，看 Actions 里那次 `pages build and deployment`：一直在排队的，先看 https://www.githubstatus.com 有没有故障。有故障就等它恢复，这时候重跑、重新推都没用
 5. **每次更新，网页版和 Claude 工作台一起更新，两边保持一致。** 步骤见下面
 
 ## Claude 工作台
