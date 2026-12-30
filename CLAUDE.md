@@ -9,7 +9,7 @@
    - `src/gh.js`：读写 GitHub、连接页、有新版时自己换上；`src/config.js` 写着账本在哪个仓库
    - `build.py`：除了生成，还有页面外壳（图标、安全策略、开场和连接页的样式）
 2. 生成：`python3 build.py`
-3. 测试：`NODE_PATH=$(npm root -g) node test/sync.js <种子文件夹>`，种子是几份编出来的 `ledger` 文件，不进仓库；动到金额的再跑 `node test/cur.js`，动到规划或手机操作的再跑 `node test/plan.js`，动到税的再跑 `node test/tax.js`，动到到手测算（存档和用于规划、资产净值、粗算、中国算法）的再跑 `node test/calc.js`，动到存档对比的再跑 `node test/cmp.js`，动到记账日期、按月合计的再跑 `node test/month.js`，动到借款、还款、筛选的再跑 `node test/loan.js`。改了界面再看一眼手机宽度（440）和电脑宽度（1440）
+3. 测试：`NODE_PATH=$(npm root -g) node test/sync.js <种子文件夹>`，种子是几份编出来的 `ledger` 文件，不进仓库；动到金额的再跑 `node test/cur.js`，动到规划或手机操作的再跑 `node test/plan.js`，动到税的再跑 `node test/tax.js`，动到到手测算（存档和用于规划、资产净值、粗算、中国算法）的再跑 `node test/calc.js`，动到存档对比的再跑 `node test/cmp.js`，动到记账日期、按月合计的再跑 `node test/month.js`，动到借款、还款、筛选的再跑 `node test/loan.js`，动到订阅的再跑 `node test/subs.js`。改了界面再看一眼手机宽度（440）和电脑宽度（1440）
 4. 提交并推到 `main`，一两分钟后生效。开着的 App 回到前台时会自己换成新版
 5. **每次更新，网页版和 Claude 工作台一起更新，两边保持一致。** 步骤见下面
 
@@ -54,6 +54,15 @@ Claude 里名叫 Truenet 的网页（artifact），和网页版同一份源码�
 - 固定支出和信封从这个月起往后都算：加、改、删都要经过 `fwd(s, 'fixed' 或 'plans', 新列表)`，它把后面已经存过的月份一起改，前面的不动，后面单独改过的保留。不要直接 `setState({ fixed })`、`setState({ plans })`；只有「确认」（`overAck`、`ackMon`）是当月的，直接改，不往后带
 - 信封的「单笔」只表示一个月付一次，后面的月份照样有
 - 规划总览里的数都来自同一段循环（`sFixed`、`sSpend`、`sRepay`、`sSave`、`sInvest`）。没分配的分成两份：`sMon` 是每个月剩下的，`sPool` 是单笔入账还没规划的，不要再加在一起显示
+
+## 订阅
+
+- 入口是固定支出卡片最下面的「订阅」，电脑上打开弹窗（`sbOpen`），手机上是弹层：`sb` 是列表，`sb1` 是其中一项。只做登记：不进规划、余额和合计，也不记账
+- 整份存在 `subscr`，是一个设置，登记在 `CS`。不要挪进 `CL`，也不要写进 `defaults()`，道理和 `scens`、`fileAs` 一样。改其中一项用 `sbSet(id, {…})`，值给 `undefined` 就是删掉那一格
+- `next` 存的是填过的那个扣费日，过了也不改；要看下一次是哪天一律用 `sbDate(那一项, 今天)`。扣费方式都在 `SBP` 里，加一种就加一行。`x`（到期不续）的 `next` 是到期那天：不往后推，不算进合计
+- 合计里两种货币各加各的，不折算；和「币种显示」无关，算的永远是原来的账本（`sbVals(R)`）
+- 电脑上打开着的时候行的次序不动（`sbOrd`），关了再开才按最近要扣的重新排
+- 只有三天内要扣的才标在按钮上，不要在别的页面再放提醒
 
 ## 税
 
