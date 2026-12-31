@@ -400,7 +400,7 @@ class Component extends DCLogic {
     csvParseBtn:["解析","Parse"], csvBack:["重新粘贴","Start over"],
     csvEnvL:["全部归入","Assign all to"], csvImportBtn:["确认导入","Import"],
     impFlag:["非理性消费","Impulse"], bmL:["算在","Counts in"],
-    rbL:["可报销","Reimbursable"], rbFull:["全额报销","In full"], rbPart:["部分报销","In part"], rbAmtL:["报销金额","Amount back"], rbNo:["未报销","Pending"], rbDue:["未报销","Reimbursements due"], rbYes:["已报销","Reimbursed"], rbOnL:["报销日期","Received on"],
+    rbL:["可报销","Reimbursable"], rbOnly:["只看未报销","Pending only"], rbFull:["全额报销","In full"], rbPart:["部分报销","In part"], rbAmtL:["报销金额","Amount back"], rbNo:["未报销","Pending"], rbDue:["未报销","Reimbursements due"], rbYes:["已报销","Reimbursed"], rbOnL:["报销日期","Received on"],
     fxTitle:["互动反馈","Reactions"], fxSub:["记账时的动画与吐槽","Animations and remarks as you log"],
     fxToneL:["语气","TONE"], fxModeL:["展示方式","DISPLAY"], fxBigL:["单笔大额支出门槛","Large expense threshold"],
     fxBigPh:["留空 = 不提醒","Empty = off"],
@@ -465,7 +465,7 @@ class Component extends DCLogic {
     { id:'espp', zh:'ESPP 买入', en:'ESPP purchase', g:'ESPP', c:'var(--green)' } ];
   /* 只在当前设备、当前这次打开有效的界面状态：不存盘、不导出 */
   UIK = ['cvOpen','cvP','qCur','swOpen','swDraft','swArm','io','ioText','fltOpen','fltPos','offOpen','offPos','ptOpen','ptPos','ptDraft','fxBurst','fxMenu','fxCm','pjModal','help','wipe','ioErr','ioOk','csv','syncErr','syncBusy','syncOpen','glModal','lmModal','delArm','tip','firstRun','envEdit','mvOpen','mvDraft','invForm','wdDraft','rcOpen','rcDraft','rcDelArm',
-    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','qBm','mToast','mLed','mPl','mOpen','mQ','mArm','scArm','scOpen','scCmp','cmp','sbOpen','sbArm','sbOrd','rbPop','rbPart'];
+    'cloud','cloudAt','canDl','csid','baks','bakArm','bakBusy','bakMsg','bakBad','nameEd','nameDraft','mob','mTab','mSheet','mAmt','mDate','mImp','qBm','mToast','mLed','mPl','mOpen','mQ','mArm','scArm','scOpen','scCmp','cmp','sbOpen','sbArm','sbOrd','rbPop','rbPart','rbF'];
   state = Object.assign(this.load(), { mob:this.isMob() });
 
   /* ---------- state ---------- */
@@ -995,7 +995,7 @@ class Component extends DCLogic {
         b = this.clonePlan(hist[src] || this.snapPlan(s)); if (!before.length) b.plans.forEach(r => { delete r.loanAmt; });   /* 往前照抄的，「扣多少」不带，免得以前的待还跟着变 */
       }
       return { month:next, hist, fixed:b.fixed, plans:b.plans, lumps:b.lumps,
-               carryFrom:src, selDay:null, selCat:null, selRange:null, qBm:null };
+               carryFrom:src, selDay:null, selCat:null, selRange:null, qBm:null, rbF:null };
     });
   }
   resetPlan(){
@@ -1805,7 +1805,7 @@ class Component extends DCLogic {
         nameStyle:r.name || isRp ? '' : 'color:var(--tx3);font-weight:400;font-style:italic;',
         rowStyle:'cursor:pointer;border-radius:7px;border-left-color:' + (on ? 'var(--blue);background:rgba(90,162,255,.14)' : 'transparent'),
         nameStyle2:on ? 'color:var(--tx)' : '',
-        onRow:() => this.setState(s => ({ selCat:s.selCat === r.id ? null : r.id, selDay:null })) };
+        onRow:() => this.setState(s => ({ selCat:s.selCat === r.id ? null : r.id, selDay:null, rbF:null })) };
     });
     const freeUsed = actualByEnv['other'] || 0;
     if (freeUsed > 0 || cntByEnv['other']) {
@@ -1817,13 +1817,13 @@ class Component extends DCLogic {
         remLabel:L('待归类 ›','Sort ›'), remStyle:'color:var(--amber)',
         nameStyle:'color:var(--tx2)', nameStyle2:onU ? 'color:var(--tx)' : '',
         rowStyle:'cursor:pointer;border-radius:7px;border-left-color:' + (onU ? 'var(--blue);background:rgba(90,162,255,.14)' : 'transparent'),
-        onRow:() => this.setState(s => ({ selCat:s.selCat === 'other' ? null : 'other', selDay:null })) });
+        onRow:() => this.setState(s => ({ selCat:s.selCat === 'other' ? null : 'other', selDay:null, rbF:null })) });
     }
     { const ks = Object.keys(cntByEnv).filter(k => this.rpId(k) != null), sum = o => ks.reduce((a, k) => a + (o[k] || 0), 0), onR = this.rpId(selCat) != null;
       if (ks.length) envRows.push({ kind:'rep', key:'repay', name:L('还款','Repayments'), usedLabel:F(sum(actualByEnv)), cntLabel:sum(cntByEnv) + L(' 笔',''),
         fillStyle:'position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--rep);opacity:.45', paceStyle:'', remLabel:'', remStyle:'', nameStyle:'color:var(--tx2)', nameStyle2:onR ? 'color:var(--tx)' : '',
         rowStyle:'cursor:pointer;border-radius:7px;border-left-color:' + (onR ? 'var(--blue);background:rgba(90,162,255,.14)' : 'transparent'),
-        onRow:() => this.setState(s => ({ selCat:this.rpId(s.selCat) != null ? null : 'repay', selDay:null })) }); }
+        onRow:() => this.setState(s => ({ selCat:this.rpId(s.selCat) != null ? null : 'repay', selDay:null, rbF:null })) }); }
     const GRP = 'border-left:2px solid ';
     const pjOpenMap = S.pjOpen || {};
     const pjLive = projs.filter(p => !p.closed), pjShut = projs.filter(p => p.closed);
@@ -1870,7 +1870,7 @@ class Component extends DCLogic {
           rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (on ? 'rgba(90,162,255,.14)' : 'rgba(143,161,189,.03)')
             + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
             + (last ? '1px solid var(--line2)' : 'none') + (last ? ';border-radius:0 0 8px 8px' : ''),
-          onRow:() => this.setState(s => ({ selCat:s.selCat === key ? null : key, selDay:null })) });
+          onRow:() => this.setState(s => ({ selCat:s.selCat === key ? null : key, selDay:null, rbF:null })) });
       });
     });
     if (pjShut.length){
@@ -1900,7 +1900,7 @@ class Component extends DCLogic {
           rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (on ? 'var(--sel3)' : 'rgba(143,161,189,.03)')
             + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
             + (last ? '1px solid var(--line2)' : 'none') + (last ? ';border-radius:0 0 8px 8px' : ''),
-          onRow:() => this.setState(s => ({ selCat:s.selCat === key ? null : key, selDay:null })) });
+          onRow:() => this.setState(s => ({ selCat:s.selCat === key ? null : key, selDay:null, rbF:null })) });
       });
     }
     const fixLive = S.fixed.filter(r => this.fixAmt(r, S.month) > 0 || (fixPaid[r.id] || 0) > 0);
@@ -1929,7 +1929,7 @@ class Component extends DCLogic {
         paceStyle:'',
         remLabel:pd > 0 ? F(v - fill) : L('未记','—'),
         remStyle:'color:' + (fa.acked ? 'var(--tx3)' : used > v + 0.5 ? 'var(--red)' : pd > 0 ? 'var(--tx3)' : 'var(--tx4)'),
-        onRow:() => this.setState(s => ({ selCat:s.selCat === fixKey(r.id) ? null : fixKey(r.id), selDay:null })),
+        onRow:() => this.setState(s => ({ selCat:s.selCat === fixKey(r.id) ? null : fixKey(r.id), selDay:null, rbF:null })),
         nameStyle:'color:var(--tx2);font-weight:500;padding-left:13px', nameStyle2:'',
         rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (onF ? 'var(--sel3)' : 'rgba(143,161,189,.03)') + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
           + (last ? '1px solid var(--line2)' : 'none') + (last ? ';border-radius:0 0 8px 8px' : '') });
@@ -2109,7 +2109,9 @@ class Component extends DCLogic {
     }
     const rngOn = !!(selCat && S.selRange && S.selRange.k === selCat && S.selRange.from && S.selRange.to);
     const rngFrom = rngOn ? S.selRange.from : '', rngTo = rngOn ? S.selRange.to : '';
-    const sq = String(S.sq || '').trim().toLowerCase(), srOn = !!sq && S.flowView !== 'chart', srAll = srOn && !!S.sqAll;
+    const sq = String(S.sq || '').trim().toLowerCase(), srOn = !!sq && S.flowView !== 'chart';
+    /* 只看未报销的，不限月份。换月份、选种类、搜索、记了一笔新的，都回到平常的明细（rbF 清掉） */
+    const rbOnly = !!S.rbF && !selCat && S.flowView !== 'chart' && !S.mob, srAll = rbOnly || srOn && !!S.sqAll;
     const sqTerms = sq.split(/\s+/).filter(Boolean);
     const srMatch = e => { const amt = n(this.og(e).amount), d = e.date || '';
       const b = this.bmOf(e), hay = [e.note || '', envName(e.env || 'other'), envOf(e), this.rbTx(e) ? T.rbL + ' ' + this.rbTx(e) : '', d, d.slice(5).replace('-', '/'), d.slice(0, 7).replace('-', '/')].concat(b === d.slice(0, 7) ? [] : [b, b.replace('-', '/')]).join(' ').toLowerCase();
@@ -2119,7 +2121,7 @@ class Component extends DCLogic {
     /* 只看这个月、也没挑分类时，这个月花出去但算在别的月份的也列着（淡一些，不进这个月的合计）；跨几个月看的时候按算在哪个月分组 */
     const monOnly = !srAll && !rngOn, mOf = e => monOnly ? '' : this.bmOf(e);
     const baseEnts = (srAll ? S.entries : rngOn ? S.entries.filter(e => { const m = this.bmOf(e); return m >= rngFrom && m <= rngTo; }) : selCat ? monthEntries : monthRows)
-      .filter(e => inSel(e) && (!srOn || srMatch(e))).map((e, i) => ({ e, i, m:mOf(e) })).sort((A, B) => B.m.localeCompare(A.m) || (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(x => x.e);
+      .filter(e => inSel(e) && (!srOn || srMatch(e)) && (!rbOnly || e._rb != null && !e._rbD)).map((e, i) => ({ e, i, m:mOf(e) })).sort((A, B) => B.m.localeCompare(A.m) || (B.e.date || '').localeCompare(A.e.date || '') || B.i - A.i).map(x => x.e);
     const selPid = selCat && selCat.indexOf('pj:') === 0 && selCat.split(':').length === 2 ? selCat.slice(3) : null;
     const subSel = selPid && S.selSub && S.selSub.p === selPid ? S.selSub.s : null;
     const sidOf = e => ((this.pjParse(e.env) || {}).sid || '');
@@ -2139,9 +2141,11 @@ class Component extends DCLogic {
       if (cnt['']) subChips.push(mk('', L('杂费','Misc'), cnt['']));
       if (subSel == null) subChips[0].style = ON;
     }
+    /* 明细标题那一排的小按钮：点着的是蓝框 */
+    const hdBtn = (on, c) => 'display:flex;align-items:center;justify-content:center;width:30px;height:28px;border-radius:8px;flex:none;border:1px solid ' + (on ? 'var(--focus);color:var(--tx);background:rgba(90,162,255,.14)' : 'var(--line);color:' + (c || 'var(--tx3)'));
     /* 还没报销的，不分月份 */
     const rbWait = S.entries.filter(e => e._rb != null && !e._rbD), listRb = listEnts.filter(e => e._rb != null && !e._rbD);
-    const listMonSum = {}; listEnts.forEach(e => { const m = this.bmOf(e); listMonSum[m] = (listMonSum[m] || 0) + n(e.amount); });
+    const listMonSum = {}; listEnts.forEach(e => { const m = this.bmOf(e); listMonSum[m] = (listMonSum[m] || 0) + n(rbOnly ? e._rb : e.amount); });
     const listMonCnt = {}; listEnts.forEach(e => { const m = this.bmOf(e); listMonCnt[m] = (listMonCnt[m] || 0) + 1; });
     const rngMons = Object.keys(listMonSum).length;
     const rngView = rngOn ? (srOn ? 'all' : (S.selRange.view || (rngMons > 1 ? 'months' : 'all'))) : null;
@@ -3420,8 +3424,9 @@ class Component extends DCLogic {
       rbp:(() => { const o = S.rbPop, e = o && !mb && S.entries.find(x => x.id === o.id); if (!e || !this.og(e).rb) return null; const v = this.rbVals(e), close = () => this.setState({ rbPop:null, rbPart:null });
         return Object.assign(v, { close, off:() => { v.tog(); close(); }, key:ev => { if (ev.key === 'Enter') { ev.preventDefault(); close(); } },
           pos:'left:' + Math.max(8, Math.min(o.x - 116, window.innerWidth - 240)) + 'px;' + (o.up ? 'bottom:' + Math.round(window.innerHeight - o.y) + 'px' : 'top:' + o.y + 'px') }); })(),
-      rbNL:rbWait.length ? T.rbDue + L(' ' + rbWait.length + ' 笔',' · ' + rbWait.length) : '', rbNSum:F(rbWait.reduce((a, e) => a + n(e._rb), 0)), rbTop:rbWait.length > 0 && !S.srOpen && !srOn && !selCat && !S.selDay,
-      goRb:() => this.setState({ srOpen:true, sq:T.rbNo, sqAll:true, flowView:'list', selCat:null, selDay:null, selRange:null }),
+      rbNL:rbWait.length ? T.rbDue + L(' ' + rbWait.length + ' 笔',' · ' + rbWait.length) : '', rbNSum:F(rbWait.reduce((a, e) => a + n(e._rb), 0)),
+      rbFOn:rbOnly, rbFTip:T.rbOnly + (rbWait.length ? ' · ' + rbWait.length + L(' 笔 ',' · ') + F(rbWait.reduce((a, e) => a + n(e._rb), 0)) : ''), rbFStyle:hdBtn(rbOnly, rbWait.length ? 'var(--amber)' : ''),
+      togRbF:() => this.setState(rbOnly ? { rbF:null } : { rbF:true, flowView:'list', srOpen:false, sq:'', selCat:null, selDay:null, selRange:null, selSub:null }),
       fxLabel:S.fx === false ? L('互动反馈：已关闭','Reactions: off') : L('互动反馈：已开启','Reactions: on'),
       fxBtnStyle:S.fx === false ? 'color:var(--tx3);opacity:.55' : 'color:var(--amber)',
       toggleFx:() => this.setState(st => ({ fx:st.fx === false })),
@@ -4042,9 +4047,9 @@ class Component extends DCLogic {
         bm:this.bmTx(e), bmTip:this.bmTx(e) ? T.bmL + ' ' + this.moFull(this.bmOf(e)) : '', cls:monOnly && this.bmOf(e) !== S.month ? 'tn-dim' : '',
         note:e.note || '', onNote:ev => this.upd('entries', e.id, 'note', ev.target.value),
         amount:this.og(e).amount, cs:this.cs(e), cc:() => this.curFlip('entries', e.id), onAmt:ev => this.upd('entries', e.id, 'amount', ev.target.value),
-        impStyle:e.imp ? 'color:var(--amber);font-weight:700' : 'color:var(--line3)',
+        impStyle:e.imp ? 'color:var(--amber);font-weight:700' : 'color:var(--tx3);opacity:.55',
         toggleImp:() => { if (!e.imp) this.fxImp(e); this.upd('entries', e.id, 'imp', !e.imp); },
-        rbOn:!!this.og(e).rb, rbCls:'tn-rbb' + (!this.rbTx(e) ? '' : this.og(e).rbOn ? ' y' : ' w'), rbSt:this.rpTo(e) == null ? '' : 'visibility:hidden', rbTx:this.rbTx(e), rbTCls:this.og(e).rbOn ? 'y' : 'w', sub:!!(this.bmTx(e) || this.rbTx(e)), amtSt:this.rb0(e), rbTip:T.rbL + (this.rbTx(e) ? ' · ' + this.rbTx(e) : ''),
+        rbOn:!!this.og(e).rb, rbCls:'tn-rbb' + (!this.rbTx(e) ? '' : this.og(e).rbOn ? ' y' : ' w'), rbSt:this.rpTo(e) == null ? '' : 'visibility:hidden', rbTx:this.rbTx(e), rbTCls:this.og(e).rbOn ? 'y' : 'w', sub:!!(this.bmTx(e) || this.rbTx(e)), amtSt:rbOnly ? '' : this.rb0(e), rbTip:T.rbL + (this.rbTx(e) ? ' · ' + this.rbTx(e) : ''),
         openRb:ev => { const b = ev.currentTarget.getBoundingClientRect(), up = window.innerHeight - b.bottom < 244 && b.top > window.innerHeight - b.bottom; if (!this.og(e).rb) this.rbSet(e.id, { rb:true });
           this.setState({ rbPart:null, rbPop:{ id:e.id, x:Math.round((b.left + b.right) / 2), y:Math.round(up ? b.top - 6 : b.bottom + 6), up } }); },
         delLabel:S.delArm === e.id ? L('确认','Delete?') : '×',
@@ -4148,11 +4153,11 @@ class Component extends DCLogic {
       axSpendL:L('实际支出','Actual spending'), axInL:L('实收','Pay recorded'),
       axLeftL:L('结余','Left over'), axAvgL:axAvgK === 'spend' ? L('月均支出','Spending / mo') : axAvgK === 'in' ? L('月均实收','Pay / mo') : L('月均结余','Left over / mo'),
       axSecTitle:L('跨期实际','ACTUALS OVER TIME'),
-      noEntries:listEnts.length === 0 && S.flowView !== 'chart',
-      hasFlowFilter:!!selCat && S.flowView !== 'chart',
-      flowFilterLabel:selCat ? envName(canon(selCat)) + (rngOn ? ' · ' + (rngFrom === rngTo ? rngFrom.replace('-', '/') : rngFrom.replace('-', '/') + ' – ' + rngTo.replace('-', '/')) : '') : '',
-      flowFilterCount:selCat ? (listEnts.length + L(' 笔','') + (rngOn && listEnts.length ? ' · ' + F(listEnts.reduce((a, e) => a + n(e.amount), 0)) : '')) : '',
-      clearFlowFilter:() => this.setState({ selCat:null, selRange:null, selSub:null }),
+      noEntries:listEnts.length === 0 && S.flowView !== 'chart', flowEmptyL:rbOnly ? L('没有未报销的支出','Nothing pending') : T.flowEmpty,
+      hasFlowFilter:(!!selCat || rbOnly) && S.flowView !== 'chart',
+      flowFilterLabel:rbOnly ? T.rbDue : selCat ? envName(canon(selCat)) + (rngOn ? ' · ' + (rngFrom === rngTo ? rngFrom.replace('-', '/') : rngFrom.replace('-', '/') + ' – ' + rngTo.replace('-', '/')) : '') : '',
+      flowFilterCount:rbOnly ? listEnts.length + L(' 笔','') + (listEnts.length ? ' · ' + F(listEnts.reduce((a, e) => a + n(e._rb), 0)) : '') : selCat ? (listEnts.length + L(' 笔','') + (rngOn && listEnts.length ? ' · ' + F(listEnts.reduce((a, e) => a + n(e.amount), 0)) : '')) : '',
+      clearFlowFilter:() => this.setState({ selCat:null, selRange:null, selSub:null, rbF:null }),
       subChips, hasSubChips:subChips.length > 2 && S.flowView !== 'chart',
       hasFlowFilterAny:!!selCat,
       drillIsMonth:S.drillView !== 'hist', drillIsHist:S.drillView === 'hist',
@@ -4184,8 +4189,8 @@ class Component extends DCLogic {
       sqHas:!!S.sq, clearSq:() => this.setState({ sq:'' }),
       onSq:ev => this.setState({ sq:ev.target.value, flowView:'list' }),
       onSqKey:ev => { if (ev.key === 'Escape') this.setState({ sq:'', srOpen:false }); },
-      toggleSr:() => this.setState(s => s.srOpen || s.sq ? { srOpen:false, sq:'' } : { srOpen:true, flowView:'list' }),
-      srBtnStyle:'display:flex;align-items:center;justify-content:center;width:30px;height:28px;border-radius:8px;flex:none;border:1px solid ' + (S.srOpen || sq ? 'var(--focus);color:var(--tx);background:rgba(90,162,255,.14)' : 'var(--line);color:var(--tx3)'),
+      toggleSr:() => this.setState(s => s.srOpen || s.sq ? { srOpen:false, sq:'' } : { srOpen:true, flowView:'list', rbF:null }),
+      srBtnStyle:hdBtn(S.srOpen || sq),
       srMonStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (!S.sqAll ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
       srAllStyle:'flex:none;white-space:nowrap;padding:3px 10px;border-radius:6px;font-size:12px;' + (S.sqAll ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)'),
       srSetMon:() => this.setState({ sqAll:false }), srSetAll:() => this.setState({ sqAll:true }),
@@ -4616,7 +4621,7 @@ class Component extends DCLogic {
     const c = S.qCur || this.curNew(S, 'entries'), en = this.withBm(this.withCur({ id:this.uid(), date, amount:amt, env:this.optId(env, this.qBmOf(date)), note:S.qNote || '' }, c), this.qBmOf(date));
     this.fxCheckSpend(en);
     this.setState(s => Object.assign({ entries:s.entries.concat(en),
-      qAmt:'', qNote:'', qBm:null }, this.rpTo(en) == null ? {} : { qEnv:null }, this.cvSee(s, c)));
+      qAmt:'', qNote:'', qBm:null, rbF:null }, this.rpTo(en) == null ? {} : { qEnv:null }, this.cvSee(s, c)));
     this.goEntry(en);
   }
   FX_FULL = { inc3:1, inc2:1, big:1, balNeg:1, envOver:1, invest:1 };
