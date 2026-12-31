@@ -400,7 +400,7 @@ class Component extends DCLogic {
     csvParseBtn:["解析","Parse"], csvBack:["重新粘贴","Start over"],
     csvEnvL:["全部归入","Assign all to"], csvImportBtn:["确认导入","Import"],
     impFlag:["非理性消费","Impulse"], bmL:["算在","Counts in"],
-    rbL:["可报销","Reimbursable"], rbMark:["报","R"], rbFull:["全额报销","In full"], rbPart:["部分报销","In part"], rbAmtL:["报销金额","Amount back"], rbNo:["未报销","Pending"], rbDue:["未报销","Reimbursements due"], rbYes:["已报销","Reimbursed"], rbOnL:["报销日期","Received on"],
+    rbL:["可报销","Reimbursable"], rbFull:["全额报销","In full"], rbPart:["部分报销","In part"], rbAmtL:["报销金额","Amount back"], rbNo:["未报销","Pending"], rbDue:["未报销","Reimbursements due"], rbYes:["已报销","Reimbursed"], rbOnL:["报销日期","Received on"],
     fxTitle:["互动反馈","Reactions"], fxSub:["记账时的动画与吐槽","Animations and remarks as you log"],
     fxToneL:["语气","TONE"], fxModeL:["展示方式","DISPLAY"], fxBigL:["单笔大额支出门槛","Large expense threshold"],
     fxBigPh:["留空 = 不提醒","Empty = off"],
@@ -609,6 +609,12 @@ class Component extends DCLogic {
       setTimeout(() => { try { t.blur(); } catch (err) {} }, 0);
     };
     document.addEventListener('keydown', this._onKey, true);
+    /* 图标的提示：在图标上面，上面放不下就放下面；按下、滚动、移开就收 */
+    this._tip = ev => { const b = ev.type === 'mouseover' && ev.target.closest ? ev.target.closest('[data-tip]') : null, t = b && b.getAttribute('data-tip'); let d = this._tipEl; if (!t) { if (d) d.hidden = true; return; }
+      if (!d) { d = this._tipEl = document.createElement('div'); d.className = 'tn-tip'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); }
+      d.textContent = t; d.hidden = false; const r = b.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
+      d.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; d.style.top = (r.top - h - 5 < 4 ? r.bottom + 5 : r.top - h - 5) + 'px'; };
+    this._tipEv = ['mouseover', 'mousedown', 'scroll']; this._tipEv.forEach(k => document.addEventListener(k, this._tip, true)); document.documentElement.addEventListener('mouseleave', this._tip);
     this._envClose = ev => {
       if (!this.state.envEdit) return;
       if (ev && (ev.type === 'pointerdown' || ev.type === 'scroll') && ev.target && ev.target.closest && ev.target.closest('[data-env-pop]')) return;
@@ -637,6 +643,7 @@ class Component extends DCLogic {
       document.removeEventListener('pointerdown', this._envClose, true); }
     if (this._onFocus) window.removeEventListener('focus', this._onFocus);
     if (this._onKey) document.removeEventListener('keydown', this._onKey, true);
+    if (this._tip) { this._tipEv.forEach(k => document.removeEventListener(k, this._tip, true)); document.documentElement.removeEventListener('mouseleave', this._tip); if (this._tipEl) this._tipEl.remove(); }
     if (this._onFocus) { document.removeEventListener('focusin', this._onFocus); document.removeEventListener('pointerdown', this._onTouch, true); }
   }
   attachHandle(h){
