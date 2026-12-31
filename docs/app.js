@@ -153,7 +153,7 @@ class Component extends DCLogic {
     payAmt:["到手金额","Net amount"],
     payPh:["",""],
     payEmpty:["本月还没有记录。","No paychecks this month."],
-    payAdd:["＋ 记一笔到账","＋ Add a paycheck"],
+    payAdd:["记一笔到账","Add a paycheck"],
     payTotal:["本月实收合计","Actual pay this month"],
     payVs:["实收 vs 测算","Actual vs estimate"],
     estNetM:["测算到手 / 月","Estimated net / mo"],
@@ -3634,10 +3634,10 @@ class Component extends DCLogic {
         .map((q, i) => ({ q, i })).sort((A, B) => (A.q.date || '').localeCompare(B.q.date || '') || A.i - B.i)
         .map(({ q }) => Object.assign({}, this.og(q), {
           cs:this.cs(q), cc:() => this.curFlip('pays', q.id),
-          onDate:e => this.upd('pays', q.id, 'date', e.target.value),
+          onOut:() => this.payEnd(),
+          onDate:e => { this.upd('pays', q.id, 'date', e.target.value); this.payEnd(); },   /* 挪到别的月份，这一行就不在了 */
           onName:e => this.upd('pays', q.id, 'name', e.target.value),
-          onAmt:e => this.upd('pays', q.id, 'amount', e.target.value),
-          onAmtFocus:e => { this._payFocus = { id:q.id, v:this.n(e.target.value) }; },
+          onAmt:e => this.payAmt(q, e.target.value),
           typeV:q.type || '', typeL:q.type ? ((this.payTypeList().find(r => r[0] === q.type) || [0, ''])[1]) : '',
           tagStyle:q.type ? 'color:var(--tx3)' : 'color:var(--tx4)', inPad:'padding-right:' + (q.type ? 30 + [...((this.payTypeList().find(r => r[0] === q.type) || [0, ''])[1])].length * 12 + (q.type === 'loan' ? 24 : 0) : 28) + 'px',
           openType:ev => { const b = ev.currentTarget.parentElement.getBoundingClientRect(), up = window.innerHeight - b.bottom < 300 && b.top > 300;
@@ -3648,8 +3648,6 @@ class Component extends DCLogic {
             : this.dueO(q) > 0 ? L('待还 ','Due ') + this.fC(this.dueO(q), this.cs(q)) : L('已结清','Settled'),
           openOff:ev => { const b = ev.currentTarget.parentElement.parentElement.getBoundingClientRect(), up = window.innerHeight - b.bottom < 200 && b.top > 200;
             this.setState({ offOpen:q.id, offPos:{ left:Math.round(b.right - 200), top:Math.round(up ? b.top - 4 : b.bottom + 4), up } }); },
-          onAmtBlur:e => { const f = this._payFocus, v = this.n(e.target.value); this._payFocus = null;
-            if (f && f.id === q.id && v > 0 && v !== f.v) { const cur = (this.state.pays || []).find(p => p.id === q.id); this.fxIncome(v, (cur || q).name, (cur || q).type, this.curOf(cur)); } },
           onAmtKey:e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); e.target.blur(); } },
           onDel:() => this.setState(s => {
             const bound = s.incomes.filter(i => i.payRef === q.id).map(i => i.id);
@@ -3658,7 +3656,8 @@ class Component extends DCLogic {
               lumps:s.lumps.filter(l => bound.indexOf(l.src) < 0), carryFrom:null };
           }) })),
       ...(() => { const cur = (S.pays || []).find(p => p.id === S.ptOpen), pos = S.ptPos || { left:0, top:0 };
-        const setT = v => this.setState(s => ({ pays:(s.pays || []).map(p => p.id === s.ptOpen ? Object.assign({}, p, { type:v }) : p), ptOpen:null }));
+        const end = () => this.payEnd(), shut = () => this.setState({ ptOpen:null }, end);
+        const setT = v => this.setState(s => ({ pays:(s.pays || []).map(p => p.id === s.ptOpen ? Object.assign({}, p, { type:v }) : p), ptOpen:null }), end);
         const add = () => { const nm = String(S.ptDraft || '').trim(); if (!nm) return; const ex = this.payTypeList().find(r => r[1] === nm);
           if (!ex) this.setState(s => ({ payTypes:(s.payTypes || []).concat(nm) })); setT(ex ? ex[0] : 'c:' + nm); };
         const oq = (S.pays || []).find(p => p.id === S.offOpen && (p.type === 'loan' || p.type === 'refund')), op = S.offPos || { left:0, top:0 }, isRf = !!oq && oq.type === 'refund', od = oq ? this.dueO(oq) : 0, oF = v => this.fC(v, this.cs(oq)), oRecs = oq ? this.recsO(oq).map(r => ({ name:r.name || L('项目','Project'), v:r.f })) : [], oOff = oq && !isRf ? this.n(this.og(oq).off) : 0;
@@ -3669,10 +3668,10 @@ class Component extends DCLogic {
           offAmtL:isRf ? L('报销款','Reimbursement') : L('借款','Loan'), offAmt:oq ? this.fR(oq) : '',
           offDueL:isRf ? L('未关联','Unlinked') : L('待还','Due'), offDue:od > 0 ? oF(od) : isRf ? L('已全部关联','Fully linked') : L('已结清','Settled'),
           offDueStyle:'font-weight:700;color:' + (od > 0 ? 'var(--amber)' : 'var(--green)') });
-        return { ...this._offV, ptOpen:!!cur, ptClose:() => this.setState({ ptOpen:null }),
+        return { ...this._offV, ptOpen:!!cur, ptClose:shut,
           ptPosStyle:'left:' + Math.max(8, pos.left) + 'px;' + (pos.up ? 'bottom:' + Math.round(window.innerHeight - pos.top) + 'px' : 'top:' + pos.top + 'px'),
           ptDraft:S.ptDraft || '', onPtDraft:e => this.setState({ ptDraft:e.target.value }),
-          onPtKey:e => { if (e.key === 'Enter') { e.preventDefault(); add(); } else if (e.key === 'Escape') { e.stopPropagation(); this.setState({ ptOpen:null }); } },
+          onPtKey:e => { if (e.key === 'Enter') { e.preventDefault(); add(); } else if (e.key === 'Escape') { e.stopPropagation(); shut(); } },
           ptAdd:add, ptAddT:L('添加类型','Add type'),
           ptOpts:this.payTypeList().map(r => ({ label:r[1], custom:r[0].indexOf('c:') === 0,
             rowStyle:cur && cur.type === r[0] ? 'background:var(--sel);color:var(--tx);font-weight:700' : 'color:var(--tx2)',
@@ -4797,7 +4796,7 @@ class Component extends DCLogic {
     return E ? 'Paid off ' + this.bmL(m, mk) : this.bmL(m, mk) + '还清'; }
   /* 从借款那里点「记一笔还款」：种类、金额、币种先填好，日期是今天 */
   repayGo(q0){ const q = this.og(q0), due = this.dueO(q), x = due > 0 ? String(Math.round(due * 100) / 100) : '', d = this.monIdx(this.ym(new Date())) - this.monIdx(this.state.month);
-    if (this.state.mob) { this.mGo('add'); this.setState({ mSheet:null, mAmt:x, mDate:null, qEnv:'repay:' + q.id, qCur:this.curOf(q), qBm:null }); return; }
+    if (this.state.mob) { this._payWas = {}; this.mGo('add'); this.setState({ mSheet:null, mAmt:x, mDate:null, qEnv:'repay:' + q.id, qCur:this.curOf(q), qBm:null }); return; }
     if (d) this.goMonth(d); this.setState({ tab:'ledger', offOpen:null, qAmt:x, qDate:null, qEnv:'repay:' + q.id, qCur:this.curOf(q), qBm:null }); window.scrollTo(0, 0); }
   updLink(pid, key, oid, k, v){ this.setState(s => ({ projects:(s.projects || []).map(p => p.id !== pid ? p : Object.assign({}, p, { [key]:k === null
     ? (p[key] || []).filter(o => o.id !== oid) : (p[key] || []).map(o => o.id === oid ? Object.assign({}, o, { [k]:v }) : o) })) })); }
@@ -4846,6 +4845,14 @@ class Component extends DCLogic {
     const q = this.rpLoanOf(e); return inR && !(q && inR(q.date)) ? a : q ? a * (1 - this.rpPart(e)) : 0; }
   incBase(q, FI){ const k = q.type || 'none', a = this.n(q.amount); if (!FI[k]) return a; return k === 'loan' ? Math.min(a, this.n(q.off)) : 0; }
   incCounted(q, FI, FO){ return Math.max(0, this.incBase(q, FI) - this.linkEx(q, FO)); }
+  /* 进账的动画等一笔记完才放。改金额时先记下改之前是多少（只记在这台设备的内存里，同步过来的改动不算），记完了和它比，没变的不放 */
+  payAmt(q, v){ const W = this._payWas = this._payWas || {}; if (W[q.id] == null) W[q.id] = this.n(this.og(q).amount); this.upd('pays', q.id, 'amount', v); }
+  payFx(id){ const W = this._payWas || {}, was = W[id], q = (this.state.pays || []).find(p => p.id === id), v = q ? this.n(q.amount) : 0; delete W[id];
+    if (was != null && v > 0 && v !== was) this.fxIncome(v, q.name, q.type, this.curOf(q)); }
+  /* 手机上关掉弹层就是记完了（mClose）。电脑上没有「完成」：金额填了、类型选了、人也离开了那一行才算，没选类型的留着，选了再放。
+     等一下再看：点 × 删掉、点开类型，都会先离开金额那一格 */
+  payEnd(){ clearTimeout(this._payT); this._payT = setTimeout(() => { const S = this.state, at = (document.activeElement || document.body).closest('[data-pay]');
+    Object.keys(this._payWas || {}).forEach(id => { const q = (S.pays || []).find(p => p.id === id); if (!q || (q.type && S.ptOpen !== id && !(at && at.dataset.pay === id))) this.payFx(id); }); }, 250); }
   fxIncome(v, name, type, cur){ const u = cur === 'CNY' ? v / (this.n(this.state.fxr) || 7) : v;
     const it = (type && type.indexOf('c:') !== 0) ? type : Object.keys(this.IT_RX).find(k => this.IT_RX[k].test(name || '')), d = { amt:this.fxF(v, cur), name:name || '', chip:'+' + this.fxF(v, cur) + (name ? ' · ' + name : '') };
     if (it) { d.it = it; d.vis = this.IT_VIS[it]; }
@@ -5356,8 +5363,9 @@ class Component extends DCLogic {
     this.setState({ mTab:t, mSheet:null, selCat:null, selRange:null, statPop:null, mToast:null }, () => { const e2 = this.mRoot(); if (e2) e2.scrollTop = this._scr[t] || 0; });
   }
   mOpenS(o){ this.setState(s => ({ mSheet:(s.mSheet || []).concat(o), mArm:null, mQ:'' }), () => { const b = document.getElementById('m-sb'); if (b) b.scrollTop = 0; }); }
-  /* 关弹层；新建后什么都没填的那一行顺手删掉 */
+  /* 关弹层；新建后什么都没填的那一行顺手删掉。关掉一笔到账就是记完了，这时候才放动画 */
   mClose(all){
+    const P = (this.state.mSheet || []).slice(all ? 0 : -1).filter(x => x.k === 'pay');
     this.setState(s => {
       const st = s.mSheet || [], shut = all ? st : st.slice(-1), left = all ? [] : st.slice(0, -1), o = { mSheet:left.length ? left : null, mArm:null, mQ:'' };
       shut.forEach(x => {
@@ -5371,7 +5379,7 @@ class Component extends DCLogic {
       });
       Object.keys(this.FWD).forEach(l => { if (o[l]) Object.assign(o, this.fwd(o.hist ? Object.assign({}, s, { hist:o.hist }) : s, l, o[l])); });
       return o;
-    });
+    }, () => P.forEach(x => this.payFx(x.id)));
   }
   mDrag(ev, ph){
     const el = document.getElementById('m-sheet'), p = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]); if (!el || !p) return;
@@ -5642,8 +5650,7 @@ class Component extends DCLogic {
 
     if (K === 'pay') { const q = (S.pays || []).find(p => p.id === id); if (!q) return null; s.title = L('这笔到账','Paycheck');
       const up = k => ev => this.upd('pays', id, k, ev.target.value), set = v => this.upd('pays', id, 'type', v), rf = q.type === 'refund', q1 = this.og(q), recs = q.type === 'loan' ? this.recsO(q).concat(n(q1.off) > 0 ? [{ name:L('手动','Manual'), f:this.fC(n(q1.off), this.cs(q)) }] : []) : rf ? this.recsO(q) : null, due = q.type === 'loan' || rf ? this.dueO(q) : 0;
-      s.pay = { amount:q1.amount, cs:this.cs(q), cc:() => this.curFlip('pays', id), onAmt:up('amount'), onAmtFocus:ev => { this._payFocus = { id, v:n(ev.target.value) }; },
-        onAmtBlur:ev => { const f = this._payFocus, v = n(ev.target.value); this._payFocus = null; if (f && f.id === id && v > 0 && v !== f.v) { const c = (this.state.pays || []).find(p => p.id === id) || q; this.fxIncome(v, c.name, c.type, this.curOf(c)); } },
+      s.pay = { amount:q1.amount, cs:this.cs(q), cc:() => this.curFlip('pays', id), onAmt:ev => this.payAmt(q, ev.target.value),
         name:q.name || '', onName:up('name'), date:q.date || '', onDate:ev => { if (ev.target.value) this.upd('pays', id, 'date', ev.target.value); },
         types:this.payTypeList().map(r => ({ label:r[1], on:q.type === r[0], cls:chip(q.type === r[0]), pick:() => set(q.type === r[0] ? '' : r[0]) })),
         draft:S.mQ || '', onDraft:ev => this.setState({ mQ:ev.target.value }),
