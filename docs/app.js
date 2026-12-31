@@ -609,10 +609,10 @@ class Component extends DCLogic {
       setTimeout(() => { try { t.blur(); } catch (err) {} }, 0);
     };
     document.addEventListener('keydown', this._onKey, true);
-    /* 图标的提示：在图标上面，上面放不下就放下面；按下、滚动、移开就收 */
+    /* 图标的提示：在图标上面，上面放不下就放下面；按下、滚动、移开就收。额度条的提示对着未报销的那一段 */
     this._tip = ev => { const b = ev.type === 'mouseover' && ev.target.closest ? ev.target.closest('[data-tip]') : null, t = b && b.getAttribute('data-tip'); let d = this._tipEl; if (!t) { if (d) d.hidden = true; return; }
       if (!d) { d = this._tipEl = document.createElement('div'); d.className = 'tn-tip'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); }
-      d.textContent = t; d.hidden = false; const r = b.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
+      d.textContent = t; d.hidden = false; const r = (b.querySelector('.tn-hold') || b).getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
       d.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; d.style.top = (r.top - h - 5 < 4 ? r.bottom + 5 : r.top - h - 5) + 'px'; };
     this._tipEv = ['mouseover', 'mousedown', 'scroll']; this._tipEv.forEach(k => document.addEventListener(k, this._tip, true)); document.documentElement.addEventListener('mouseleave', this._tip);
     this._envClose = ev => {
@@ -801,6 +801,12 @@ class Component extends DCLogic {
       no:set({ rbOn:undefined }), yes:() => { if (!o.rbOn) this.rbSet(id, { rbOn:this.isoLocal() }); }, onDay:ev => { const v = ev.target.value; if (v) this.rbSet(id, { rbOn:v }); } }; }
   /* 看到的账本里，这一笔当时付了多少 */
   paidV(e){ return this.n(e.amount) + this.n(e._rb); }
+  /* 还没报销的部分先占着额度，标成已报销就放出来。条上已用画到 barW，接着画浅色的一段，holdAt 是它从哪画到哪。没有额度的条，有支出就是满的，两段按比例分 */
+  rbHold(e){ return e._rbD ? 0 : this.n(e._rb); }
+  barW(used, hold, lim){ return used > 0 ? Math.min(100, used / (lim > 0 ? lim : used + hold) * 100) : 0; }
+  holdAt(used, hold, lim){ const a = this.barW(used, hold, lim), w = (lim > 0 ? Math.min(100, (used + hold) / lim * 100) : 100) - a; return hold > .005 && w > 0 ? 'left:' + a.toFixed(2) + '%;width:' + w.toFixed(2) + '%' : ''; }
+  /* 还剩多少额度：占着的也扣掉。一次付清的（one）看付出去多少，报销回来了也还是付过了 */
+  remOf(lim, one, used, paid, hold){ return lim - (one ? Math.max(used, Math.min(paid, lim)) : lim > 0 ? used + hold : used); }
   rbBook(S){
     const L = S.entries || []; if (!L.some(e => e && this.og(e).rb)) return S;
     const M = this._rbM = this._rbM || new WeakMap(), R = this._R || S; let c = M.get(L);
@@ -868,7 +874,7 @@ class Component extends DCLogic {
     try { return this.pageVals(slot); } finally { this.state = R; this._cv = this._R = null; }
   }
   /* 图表一次只画一个币种：这些名字照基准那份，不合成。图表区用到的值都要在这里，build.py 会检查 */
-  CVX = 'bal brDetail brNote brRows cum dashPaceTitle dowNote dowRows fActual fPaceTarget fPlanTotal heatDetail heatLabels heatNote heatRows impCols impNote kCols kLegend kNote kRows noVsRows pace paceNote sk skEmpty spanChartNote spanCols spanLegend sr stackCols stackLegend stackNote taxBar taxRows tmCards trend axMonGrid axMonBars axMonLeg axMonChart useDetail useFill usePaceMark usePct useStyle vsNote vsRows wf wi wiMax wiNote wiOn wiRows wiVal'.split(' ').reduce((o, k) => { o[k] = 1; return o; }, {});
+  CVX = 'bal brDetail brNote brRows cum dashPaceTitle dowNote dowRows fActual fPaceTarget fPlanTotal heatDetail heatLabels heatNote heatRows impCols impNote kCols kLegend kNote kRows noVsRows pace paceNote sk skEmpty spanChartNote spanCols spanLegend sr stackCols stackLegend stackNote taxBar taxRows tmCards trend axMonGrid axMonBars axMonLeg axMonChart useDetail useFill usePaceMark usePct useStyle useHold useHoldV vsHold vsNote vsRows wf wi wiMax wiNote wiOn wiRows wiVal'.split(' ').reduce((o, k) => { o[k] = 1; return o; }, {});
   MT = /[−+-]?[$¥][\d,]+(?:\.\d+)?k?/g;
   /* 同一处文字在两个币种下的样子合成一处：一边是 0 就用另一边，两边都有就都写 */
   cvMixS(a, b, flip, ca, cb){
@@ -1638,14 +1644,16 @@ class Component extends DCLogic {
     /* monthEntries：算在这个月的，本月的数都用它。dayEntries：这个月花出去的，日历用。monthRows：两种都列出来，明细用 */
     const inDay = e => (e.date || '').slice(0, 7) === S.month, monthEntries = S.entries.filter(e => this.bmOf(e) === S.month);
     const dayEntries = S.entries.filter(inDay), monthRows = S.entries.filter(e => inDay(e) || this.bmOf(e) === S.month);
-    const actualByEnv = {}, paidByEnv = {}, cntByEnv = {};
-    monthEntries.forEach(e => { const k = this.ek(e); actualByEnv[k] = (actualByEnv[k] || 0) + n(e.amount); paidByEnv[k] = (paidByEnv[k] || 0) + this.paidV(e); cntByEnv[k] = (cntByEnv[k] || 0) + 1; });
+    const actualByEnv = {}, paidByEnv = {}, holdByEnv = {}, cntByEnv = {}; let holdM = 0;
+    monthEntries.forEach(e => { const k = this.ek(e), h = this.rbHold(e); actualByEnv[k] = (actualByEnv[k] || 0) + n(e.amount); paidByEnv[k] = (paidByEnv[k] || 0) + this.paidV(e); holdByEnv[k] = (holdByEnv[k] || 0) + h; holdM += h; cntByEnv[k] = (cntByEnv[k] || 0) + 1; });
+    /* 额度条上未报销的那一段，和鼠标放上去的提示 */
+    const holdOf = (used, hold, lim) => hold > .005 ? { holdStyle:this.holdAt(used, hold, lim), holdTip:T.rbNo + ' ' + F(hold) } : {};
     /* 一次付清的（固定支出、单笔信封）付了多少额度：报销掉的不算支出，但那一笔已经付过了，不是还没付 */
     const fillOf = (used, paid, lim) => Math.max(used, Math.min(paid, lim));
     const actual = monthEntries.reduce((a, e) => a + n(e.amount), 0);
     const fixKey = id => 'fix:' + id;
-    const fixLogged = {}, fixPaid = {}; let fixLoggedTotal = 0, fixFill = 0, fixCnt = 0;
-    S.fixed.forEach(r => { const v = actualByEnv[fixKey(r.id)] || 0, p = paidByEnv[fixKey(r.id)] || 0; fixLogged[r.id] = v; fixPaid[r.id] = p; fixLoggedTotal += v; fixFill += fillOf(v, p, this.fixAmt(r, S.month));
+    const fixLogged = {}, fixPaid = {}; let fixLoggedTotal = 0, fixHold = 0, fixCnt = 0;
+    S.fixed.forEach(r => { const v = actualByEnv[fixKey(r.id)] || 0; fixLogged[r.id] = v; fixPaid[r.id] = paidByEnv[fixKey(r.id)] || 0; fixLoggedTotal += v; fixHold += holdByEnv[fixKey(r.id)] || 0;
       fixCnt += cntByEnv[fixKey(r.id)] || 0; });
     const fixIsDone = r => { const ti = this.fixTerm(r, S.month); return ti.term > 0 && ti.done && !(fixPaid[r.id] > 0); };
     const fixDone = S.fixed.filter(fixIsDone);
@@ -1767,21 +1775,24 @@ class Component extends DCLogic {
     const PJPAL = ['var(--orange)', 'var(--cyan)', 'var(--gold)', 'var(--rose)', 'var(--violet2)', 'var(--teal)'];
     const grp = k => { const q = this.pjParse(k); return q ? 'pj:' + q.pid : k; };
     const pjColor = {}; projs.forEach((p, i) => { pjColor[p.id] = PJPAL[i % PJPAL.length]; });
-    const pjUsed = {}, pjSubUsed = {}, pjCnt = {};
+    const pjUsed = {}, pjSubUsed = {}, pjCnt = {}, pjHold = {}, pjSubHold = {};
     S.entries.forEach(en => { const q = this.pjParse(en.env); if (!q) return;
-      const v = n(en.amount);
-      pjUsed[q.pid] = (pjUsed[q.pid] || 0) + v;
+      const v = n(en.amount), h = this.rbHold(en);
+      pjUsed[q.pid] = (pjUsed[q.pid] || 0) + v; pjHold[q.pid] = (pjHold[q.pid] || 0) + h;
       pjCnt[q.pid] = (pjCnt[q.pid] || 0) + 1;
       const sk = q.pid + '|' + (q.sid || '');
-      pjSubUsed[sk] = (pjSubUsed[sk] || 0) + v; });
+      pjSubUsed[sk] = (pjSubUsed[sk] || 0) + v; pjSubHold[sk] = (pjSubHold[sk] || 0) + h; });
     const todayISO = this.isoLocal();
     const pjStat = p => p.closed ? L('已结项','Closed') : (p.start && todayISO < p.start) ? L('未开始','Upcoming') : (p.end && todayISO > p.end) ? L('已结束','Finished') : L('进行中','Active');
     const pjRange = p => (p.start ? p.start.slice(5).replace('-', '/') : '—') + ' – ' + (p.end ? p.end.slice(5).replace('-', '/') : '—');
     const pjIn = (p, d) => !!d && (!p.start || d >= p.start) && (!p.end || d <= p.end);
+    /* 自己花超了是红的；只是未报销的把额度占满了，是黄的 */
+    const leftCol = v => v < -.005 ? 'var(--amber)' : 'var(--tx2)';
+    const envLeft = r => { const k = r.id; return this.remOf(pA(r), r.once || r.cat === 'repay', actualByEnv[k] || 0, paidByEnv[k] || 0, holdByEnv[k] || 0); };
     /* 已经还清、这个月也没再还的还款信封不列 */
     const envRows = S.plans.filter(r => cntByEnv[r.id] || !this.rpDone(r, S.month)).map(r => {
-      const lim = pA(r), used = actualByEnv[r.id] || 0, isRp = r.cat === 'repay', one = r.once || isRp, fill = one ? fillOf(used, paidByEnv[r.id] || 0, lim) : used;
-      const pct = lim > 0 ? fill / lim * 100 : (fill > 0 ? 100 : 0);
+      const lim = pA(r), used = actualByEnv[r.id] || 0, isRp = r.cat === 'repay', one = r.once || isRp, fill = one ? fillOf(used, paidByEnv[r.id] || 0, lim) : used, left = envLeft(r);
+      const pct = lim > 0 ? used / lim * 100 : (used > 0 ? 100 : 0);
       const paid = one && lim > 0 && fill >= lim - 0.005 && fill <= lim + 0.005;
       const over = lim - used < -0.005;
       /* 「确认」：任何已有支出、显示彩色的信封都可以确认，确认后变灰；之后有新支出（已用超过确认时的金额）会恢复颜色 */
@@ -1791,14 +1802,14 @@ class Component extends DCLogic {
       const setAck = v => ev => { ev.stopPropagation(); this.setState(s => ({ plans:s.plans.map(x => x.id === r.id ? Object.assign({}, x, { overAck:v, ackMon:s.month }) : x) })); };
       const col = acked ? 'rgba(143,161,189,.38)' : pct > 100.05 ? 'var(--red)' : one ? (paid ? 'rgba(143,161,189,.38)' : this.CAT[r.cat]) : pct > alert ? 'var(--amber)' : this.CAT[r.cat];
       const on = selCat === r.id;
-      return { kind:'env', key:r.id, rn:paid ? null : lim - fill, name:this.rowNm(r), usedLabel:F(used) + ' / ' + F(lim),
+      return { kind:'env', key:r.id, rn:paid ? null : left, name:this.rowNm(r), usedLabel:F(used) + ' / ' + F(lim), ...holdOf(used, holdByEnv[r.id] || 0, lim),
         onceTag:one ? (paid ? L('已付清','Paid') : fill > 0 && fill < lim ? L('部分','Partial') : r.once ? L('单笔','Single') : '') : '',
         cntLabel:cntByEnv[r.id] ? cntByEnv[r.id] + L(' 笔','') : '',
-        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pct) + '%;background:' + col,
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + this.barW(used, holdByEnv[r.id] || 0, lim) + '%;background:' + col,
         showPace:!one,
         paceStyle:'position:absolute;top:0;bottom:0;left:' + (pacePct * 100).toFixed(1) + '%;width:2px;background:var(--pace)',
-        remLabel:paid ? '✓' : F(lim - fill),
-        remStyle:'color:' + (acked ? 'var(--tx3)' : over ? 'var(--red)' : paid ? 'var(--tx3)' : 'var(--tx2)'),
+        remLabel:paid ? '✓' : F(left),
+        remStyle:'color:' + (acked ? 'var(--tx3)' : over ? 'var(--red)' : paid ? 'var(--tx3)' : leftCol(left)),
         ackBtn:ackable && !acked ? L('确认','OK') : '',
         ackTip:L('确认后变灰显示；有新支出会恢复颜色','Mark as seen (turns grey); colour returns on new spending'),
         onAck:setAck(Math.round(used * 100) / 100),
@@ -1838,34 +1849,34 @@ class Component extends DCLogic {
       : sid == null ? Object.assign({}, x, { overAck:v })
       : Object.assign({}, x, { subs:(x.subs || []).map(y => y.id === sid ? Object.assign({}, y, { overAck:v }) : y) })) }));
     pjLive.forEach(p => {
-      const bud = n(p.budget), used = pjUsed[p.id] || 0, col = pjColor[p.id];
+      const bud = n(p.budget), used = pjUsed[p.id] || 0, hold = pjHold[p.id] || 0, left = this.remOf(bud, false, used, 0, hold);
       const open = !mb && pjOpenMap[p.id] !== false;   /* 手机版点项目是看明细，不在列表里展开 */
       const pct = bud > 0 ? used / bud * 100 : (used > 0 ? 100 : 0);
       const pa = ackOf(p, used, bud, savePj(p.id));
-      envRows.push({ kind:'pj', key:'pj:' + p.id, rn:bud > 0 ? bud - used : null, name:p.name || L('项目','Project'), caret:'', caretStyle:'display:none',
+      envRows.push({ kind:'pj', key:'pj:' + p.id, rn:bud > 0 ? left : null, name:p.name || L('项目','Project'), caret:'', caretStyle:'display:none', ...holdOf(used, hold, bud),
         ackBtn:pa.ackBtn, ackTip:pa.ackTip, onAck:pa.onAck,
         cntLabel:(pjCnt[p.id] || 0) + L(' 笔',''),
         usedLabel:F(used) + ' / ' + F(bud),
-        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pct) + '%;background:' + (pa.acked ? 'rgba(143,161,189,.38)' : pct > 100 ? 'var(--red)' : 'rgba(143,161,189,.42)'),
-        paceStyle:'', remLabel:F(bud - used) + '  ' + (open ? '▾' : '▸'),
-        remStyle:'color:' + (pa.acked ? 'var(--tx3)' : bud - used < 0 ? 'var(--red)' : 'var(--tx2)'),
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + this.barW(used, hold, bud) + '%;background:' + (pa.acked ? 'rgba(143,161,189,.38)' : pct > 100 ? 'var(--red)' : 'rgba(143,161,189,.42)'),
+        paceStyle:'', remLabel:F(left) + '  ' + (open ? '▾' : '▸'),
+        remStyle:'color:' + (pa.acked ? 'var(--tx3)' : bud - used < 0 ? 'var(--red)' : leftCol(left)),
         nameStyle:'color:var(--tx2)', nameStyle2:'',
         rowStyle:GRP + 'rgba(143,161,189,.4);background:rgba(143,161,189,.05);cursor:pointer;border-bottom:'
           + (open ? 'none' : '1px solid var(--line2)') + ';border-radius:8px 8px ' + (open ? '0 0' : '8px 8px'),
         onRow:() => this.setState(s => ({ pjOpen:Object.assign({}, s.pjOpen, { [p.id]:!(((s.pjOpen || {})[p.id]) !== false) }) })) });
       if (!open) return;
-      const subs = (p.subs || []).map(sb => ({ id:sb.id, src:sb, name:sb.name || L('子项','Sub-item'), lim:n(sb.amount), used:pjSubUsed[p.id + '|' + sb.id] || 0 }));
-      const un = pjSubUsed[p.id + '|'] || 0;
-      if (un > 0) subs.push({ id:'', name:L('杂费','Misc'), lim:0, used:un });
+      const subs = (p.subs || []).map(sb => ({ id:sb.id, src:sb, name:sb.name || L('子项','Sub-item'), lim:n(sb.amount), used:pjSubUsed[p.id + '|' + sb.id] || 0, hold:pjSubHold[p.id + '|' + sb.id] || 0 }));
+      const un = pjSubUsed[p.id + '|'] || 0, unH = pjSubHold[p.id + '|'] || 0;
+      if (un > 0 || unH > 0) subs.push({ id:'', name:L('杂费','Misc'), lim:0, used:un, hold:unH });
       subs.forEach((r, i) => {
         const last = i === subs.length - 1, key = this.pjKey(p.id, r.id), on = selCat === key;
-        const pc = r.lim > 0 ? r.used / r.lim * 100 : (r.used > 0 ? 100 : 0);
+        const pc = r.lim > 0 ? r.used / r.lim * 100 : (r.used > 0 ? 100 : 0), left = this.remOf(r.lim, false, r.used, 0, r.hold);
         const sa = r.src ? ackOf(r.src, r.used, r.lim, savePj(p.id, r.id)) : { acked:false, ackBtn:'' };
-        envRows.push({ name:r.name, usedLabel:F(r.used) + (r.lim > 0 ? ' / ' + F(r.lim) : ''), cntLabel:'',
+        envRows.push({ name:r.name, usedLabel:F(r.used) + (r.lim > 0 ? ' / ' + F(r.lim) : ''), cntLabel:'', ...holdOf(r.used, r.hold, r.lim),
           ackBtn:sa.ackBtn, ackTip:sa.ackTip, onAck:sa.onAck,
-          fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pc) + '%;background:' + (sa.acked ? 'rgba(143,161,189,.38)' : pc > 100 ? 'var(--red)' : 'rgba(143,161,189,.2)'),
-          paceStyle:'', remLabel:r.lim > 0 ? F(r.lim - r.used) : '',
-          remStyle:'color:' + (sa.acked ? 'var(--tx3)' : r.lim > 0 && r.lim - r.used < 0 ? 'var(--red)' : 'var(--tx2)'),
+          fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + this.barW(r.used, r.hold, r.lim) + '%;background:' + (sa.acked ? 'rgba(143,161,189,.38)' : pc > 100 ? 'var(--red)' : 'rgba(143,161,189,.2)'),
+          paceStyle:'', remLabel:r.lim > 0 ? F(left) : '',
+          remStyle:'color:' + (sa.acked ? 'var(--tx3)' : r.lim > 0 && r.lim - r.used < 0 ? 'var(--red)' : r.lim > 0 ? leftCol(left) : 'var(--tx2)'),
           nameStyle:'color:var(--tx2);font-weight:500;padding-left:13px', nameStyle2:on ? 'color:var(--tx)' : '',
           rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (on ? 'rgba(90,162,255,.14)' : 'rgba(143,161,189,.03)')
             + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
@@ -1875,27 +1886,25 @@ class Component extends DCLogic {
     });
     if (pjShut.length){
       const arcOpen = mb ? !!(S.mOpen || {}).arch : !!S.pjArcOpen;
-      const arcUsed = pjShut.reduce((a, p) => a + (pjUsed[p.id] || 0), 0);
+      const arcUsed = pjShut.reduce((a, p) => a + (pjUsed[p.id] || 0), 0), arcHold = pjShut.reduce((a, p) => a + (pjHold[p.id] || 0), 0);
       const arcBud = pjShut.reduce((a, p) => a + n(p.budget), 0);
       const arcCnt = pjShut.reduce((a, p) => a + (pjCnt[p.id] || 0), 0);
-      const ap = arcBud > 0 ? arcUsed / arcBud * 100 : (arcUsed > 0 ? 100 : 0);
       envRows.push({ kind:'arch', name:L('已结项','Closed'), caret:'', caretStyle:'display:none',
         cntLabel:pjShut.length + L(' 个','') + (arcCnt ? ' · ' + arcCnt + L(' 笔','') : ''),
-        usedLabel:F(arcUsed) + ' / ' + F(arcBud),
-        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, ap) + '%;background:rgba(143,161,189,.22)',
+        usedLabel:F(arcUsed) + ' / ' + F(arcBud), ...holdOf(arcUsed, arcHold, arcBud),
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + this.barW(arcUsed, arcHold, arcBud) + '%;background:rgba(143,161,189,.22)',
         paceStyle:'', remLabel:arcOpen ? '▾' : '▸', remStyle:'color:var(--tx4);font-size:11px',
         nameStyle:'color:var(--tx3)', nameStyle2:'',
         rowStyle:GRP + 'rgba(143,161,189,.22);background:rgba(143,161,189,.03);cursor:pointer;border-bottom:'
           + (arcOpen ? 'none' : '1px solid var(--line2)') + ';border-radius:8px 8px ' + (arcOpen ? '0 0' : '8px 8px'),
         onRow:() => this.setState(s => ({ pjArcOpen:!s.pjArcOpen })) });
       if (arcOpen) pjShut.forEach((p, i) => {
-        const bud = n(p.budget), used = pjUsed[p.id] || 0, last = i === pjShut.length - 1;
+        const bud = n(p.budget), used = pjUsed[p.id] || 0, hold = pjHold[p.id] || 0, left = this.remOf(bud, false, used, 0, hold), last = i === pjShut.length - 1;
         const key = 'pj:' + p.id, on = selCat === key;
-        const pc = bud > 0 ? used / bud * 100 : (used > 0 ? 100 : 0);
-        envRows.push({ kind:'arc', key, rn:bud > 0 ? bud - used : null, name:p.name || L('项目','Project'), cntLabel:(pjCnt[p.id] || 0) + L(' 笔',''),
-          usedLabel:F(used) + ' / ' + F(bud),
-          fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pc) + '%;background:rgba(143,161,189,.2)',
-          paceStyle:'', remLabel:F(bud - used), remStyle:'color:var(--tx4)',
+        envRows.push({ kind:'arc', key, rn:bud > 0 ? left : null, name:p.name || L('项目','Project'), cntLabel:(pjCnt[p.id] || 0) + L(' 笔',''),
+          usedLabel:F(used) + ' / ' + F(bud), ...holdOf(used, hold, bud),
+          fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + this.barW(used, hold, bud) + '%;background:rgba(143,161,189,.2)',
+          paceStyle:'', remLabel:F(left), remStyle:'color:var(--tx4)',
           nameStyle:'color:var(--tx3);font-weight:500;padding-left:13px', nameStyle2:on ? 'color:var(--tx)' : '',
           rowStyle:GRP + 'rgba(143,161,189,.2);background:' + (on ? 'var(--sel3)' : 'rgba(143,161,189,.03)')
             + ';padding-top:5px;padding-bottom:5px;cursor:pointer;border-bottom:'
@@ -1904,10 +1913,10 @@ class Component extends DCLogic {
       });
     }
     const fixLive = S.fixed.filter(r => this.fixAmt(r, S.month) > 0 || (fixPaid[r.id] || 0) > 0);
-    const fixPct = M.fixedM > 0 ? fixFill / M.fixedM * 100 : (fixFill > 0 ? 100 : 0);
-    envRows.push({ kind:'fixh', name:L('固定支出','Fixed costs'), usedLabel:F(fixLoggedTotal) + ' / ' + F(M.fixedM),
+    const fixPct = M.fixedM > 0 ? fixLoggedTotal / M.fixedM * 100 : (fixLoggedTotal > 0 ? 100 : 0);
+    envRows.push({ kind:'fixh', name:L('固定支出','Fixed costs'), usedLabel:F(fixLoggedTotal) + ' / ' + F(M.fixedM), ...holdOf(fixLoggedTotal, fixHold, M.fixedM),
       cntLabel:fixLive.length + L(' 项',' items') + (fixCnt ? ' · ' + fixCnt + L(' 笔','') : ''),
-      fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, fixPct) + '%;background:' + (fixPct > 100 ? 'var(--red)' : 'rgba(143,161,189,.42)'),
+      fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + this.barW(fixLoggedTotal, fixHold, M.fixedM) + '%;background:' + (fixPct > 100 ? 'var(--red)' : 'rgba(143,161,189,.42)'),
       paceStyle:'', remLabel:fixOpen ? '▾' : '▸', remStyle:'color:var(--tx3);font-size:11px',
       nameStyle:'color:var(--tx2)', nameStyle2:'',
       rowStyle:GRP + 'rgba(143,161,189,.4);background:rgba(143,161,189,.05);border-bottom:'
@@ -1921,13 +1930,13 @@ class Component extends DCLogic {
     if (fixAllAcked && fixPct > 100) { const g = envRows[envRows.length - 1]; g.fillStyle = g.fillStyle.replace('background:var(--red)', 'background:rgba(143,161,189,.42)'); }
     if (fixOpen) fixLive.forEach((r, i) => {
       const v = this.fixAmt(r, S.month), last = i === fixLive.length - 1;
-      const used = fixLogged[r.id] || 0, pd = fixPaid[r.id] || 0, fill = fillOf(used, pd, v), fpc = v > 0 ? fill / v * 100 : (fill > 0 ? 100 : 0);
+      const used = fixLogged[r.id] || 0, pd = fixPaid[r.id] || 0, left = this.remOf(v, true, used, pd), fpc = v > 0 ? used / v * 100 : (used > 0 ? 100 : 0);
       const onF = selCat === fixKey(r.id), fa = fixAckOf(r);
-      envRows.push({ kind:'fix', key:fixKey(r.id), rn:pd > 0 ? v - fill : null, name:r.name || L('固定项','Fixed item'), usedLabel:F(used) + ' / ' + F(v), cntLabel:'',
+      envRows.push({ kind:'fix', key:fixKey(r.id), rn:pd > 0 ? left : null, name:r.name || L('固定项','Fixed item'), usedLabel:F(used) + ' / ' + F(v), cntLabel:'', ...holdOf(used, holdByEnv[fixKey(r.id)] || 0, v),
         ackBtn:fa.ackBtn, ackTip:fa.ackTip, onAck:fa.onAck,
-        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, fpc) + '%;background:' + (fa.acked ? 'rgba(143,161,189,.2)' : fpc > 100 ? 'rgba(255,107,107,.35)' : 'rgba(143,161,189,.2)'),
+        fillStyle:'position:absolute;left:0;top:0;bottom:0;width:' + this.barW(used, holdByEnv[fixKey(r.id)] || 0, v) + '%;background:' + (fa.acked ? 'rgba(143,161,189,.2)' : fpc > 100 ? 'rgba(255,107,107,.35)' : 'rgba(143,161,189,.2)'),
         paceStyle:'',
-        remLabel:pd > 0 ? F(v - fill) : L('未记','—'),
+        remLabel:pd > 0 ? F(left) : L('未记','—'),
         remStyle:'color:' + (fa.acked ? 'var(--tx3)' : used > v + 0.5 ? 'var(--red)' : pd > 0 ? 'var(--tx3)' : 'var(--tx4)'),
         onRow:() => this.setState(s => ({ selCat:s.selCat === fixKey(r.id) ? null : fixKey(r.id), selDay:null, rbF:null })),
         nameStyle:'color:var(--tx2);font-weight:500;padding-left:13px', nameStyle2:'',
@@ -2060,13 +2069,14 @@ class Component extends DCLogic {
       } else {
         const km = Math.min(Math.max(n(P.trendMonths) || 6, 3), 12);
         const ms = []; for (let q = km - 1; q >= 0; q--) ms.push(this.shiftMonth(S.month, -q));
-        const vals = ms.map(m => S.entries.filter(e => this.bmOf(e) === m && inSel(e))
-          .reduce((s2, e) => s2 + n(e.amount), 0));
+        const byM = f => ms.map(m => S.entries.reduce((s2, e) => s2 + (this.bmOf(e) === m && inSel(e) ? f(e) : 0), 0));
+        const vals = byM(e => n(e.amount)), pds = byM(e => this.paidV(e)), hds = byM(e => this.rbHold(e)), pl0 = S.plans.find(r => r.id === selCat2) || {};
+        const lefts = vals.map((v, i) => this.remOf(lim, pl0.once || pl0.cat === 'repay', v, pds[i], hds[i]));
         const mx = Math.max(1, ...vals);
         panelTitle = envName(selCat2) + L(' · 近 ',' · last ') + km + L(' 个月',' mo');
         panelSub = L('月均 ','Average ') + F(vals.reduce((s2, v) => s2 + v, 0) / km)
           + (lim > 0 ? L(' · 额度 ',' · limit ') + F(lim) + L('/月','/mo') : L(' · 无额度',' · no limit'));
-        panelRows = ms.map((m, i) => ({ k:m.slice(2).replace('-', '/'), note:lim > 0 ? (vals[i] > lim ? L('超 ','over ') + F(vals[i] - lim) : L('剩 ','left ') + F(lim - vals[i])) : '',
+        panelRows = ms.map((m, i) => ({ k:m.slice(2).replace('-', '/'), note:lim > 0 ? (lefts[i] < -.005 ? L('超 ','over ') + F(-lefts[i]) : L('剩 ','left ') + F(lefts[i])) : '',
           v:F(vals[i]), color:col, trackStyle:'', barStyle:'height:100%;width:' + (vals[i] / mx * 100).toFixed(1) + '%;background:' + col,
           rowStyle:'', hoverStyle:'', onClick:undefined }));
       }
@@ -2220,14 +2230,15 @@ class Component extends DCLogic {
       .filter(l => l.v > 0).sort((a, b) => b.v - a.v);
     const stackNote = months.length + L(' 个月 · 合计 ',' months · total ') + F(stackSum) + L(' · 不含固定支出',' · excludes fixed costs');
 
-    const vsMax = Math.max(1, ...S.plans.map(r => Math.max(pA(r), actualByEnv[r.id] || 0)));
+    const vsMax = Math.max(1, ...S.plans.map(r => Math.max(pA(r), (actualByEnv[r.id] || 0) + (holdByEnv[r.id] || 0))));
     const vsRows = S.plans.map((r, i) => {
-      const lim = pA(r), used = actualByEnv[r.id] || 0, d = lim - used;
+      const lim = pA(r), used = actualByEnv[r.id] || 0, d = envLeft(r), hd = this.holdAt(used, holdByEnv[r.id] || 0, vsMax), cap = used > 0;
       return { name:this.rowNm(r),
         planStyle:'height:7px;border-radius:4px;background:var(--lineH);width:' + Math.max(0, lim / vsMax * 100).toFixed(1) + '%',
-        actStyle:'height:7px;border-radius:4px;background:' + (used > lim ? 'var(--pink)' : PALC[i % PALC.length]) + ';width:' + Math.max(0, Math.min(100, used / vsMax * 100)).toFixed(1) + '%',
+        actStyle:'height:7px;border-radius:' + (hd ? '4px 0 0 4px' : '4px') + ';background:' + (used > lim ? 'var(--pink)' : PALC[i % PALC.length]) + ';width:' + Math.max(0, Math.min(100, used / vsMax * 100)).toFixed(1) + '%',
+        ...holdOf(used, holdByEnv[r.id] || 0, vsMax), holdStyle:hd && hd + ';border-radius:' + (cap ? '0 4px 4px 0' : '4px'),
         diffLabel:(d < 0 ? L('超 ','over ') : L('余 ','left ')) + F(Math.abs(d)),
-        diffStyle:'color:' + (d < 0 ? 'var(--red)' : 'var(--tx2)') };
+        diffStyle:'color:' + (used > lim ? 'var(--red)' : leftCol(d)) };
     });
     const vsNote = S.month.replace('-', ' / ') + L(' · 上条为规划额度，下条为实际支出',' · top bar = planned, bottom = actual');
 
@@ -3143,7 +3154,7 @@ class Component extends DCLogic {
       nameKey:e => { if ((e.nativeEvent || {}).isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); this.nameSet(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.nameSet(false); } },
       cloudOn:!!window.__tnWeb, cloudOff:!window.__tnWeb, cloudLive:!window.__tnCopy, hasKey:!!window.TruenetKey, cloudShort, cloudBad, cloudNow:() => this.cloudNow(),
       cloudAtL:S.cloudAt && !cpD ? T.cLast + ' ' + new Date(S.cloudAt).toTimeString().slice(0, 5) : '', syncTitleL:window.__tnWeb ? T.cloudL : T.syncTitle, vbL:mb ? '0 0 360 200' : '0 0 480 200', vbX:mb ? '354' : '474',
-      $x:{ F, L, E, envName, envNmAt, envOf, envColor, canon, optsAt, optsOf, monthEntries, dayEntries, monthRows, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, fixLogged, fixPaid,
+      $x:{ F, L, E, envName, envNmAt, envOf, envColor, canon, optsAt, optsOf, monthEntries, dayEntries, monthRows, dayTot, lead, days, dayNow, isCur, pjUsed, pjSubUsed, pjHold, pjSubHold, fixLogged, fixPaid,
         bud:{ net:M.netM, fixed:M.fixedM, spend:spendM, repay:repayM, save:saveM, invest:investM, rem } },
       fBalLiquid:F(balNow.liquid), balFltOn:balFltCnt > 0, balFltL:L('按当前筛选','With filter'),
       /* ---------- 对账面板 ---------- */
@@ -3829,7 +3840,7 @@ class Component extends DCLogic {
         ? projs.length + L(' 个项目 · 预算合计 ',' projects · budget ') + F(projs.reduce((a, p) => a + n(p.budget), 0)) + L(' · 已用 ',' · used ') + F(projs.reduce((a, p) => a + (pjUsed[p.id] || 0), 0))
         : L('一段时间的集中花销（自驾游、搬家）· 设起止日期与总预算，记账时和信封平级','Concentrated spending over a period (a road trip, a move) · set dates and a budget; it sits alongside envelopes when you record'),
       pjCards:projs.filter(p => !p.closed).map(p => {
-        const bud = n(p.budget), used = pjUsed[p.id] || 0, remB = bud - used;
+        const bud = n(p.budget), used = pjUsed[p.id] || 0, hold = pjHold[p.id] || 0, remB = this.remOf(bud, false, used, 0, hold);
         const subSum = (p.subs || []).reduce((a, sb) => a + n(sb.amount), 0);
         const cand = S.entries.filter(e => pjIn(p, e.date) && !this.pjParse(e.env) && this.rpTo(e) == null).length;
         const mine = pjCnt[p.id] || 0, stt = pjStat(p);
@@ -3842,8 +3853,8 @@ class Component extends DCLogic {
           onEnd:e => this.upd('projects', p.id, 'end', e.target.value),
           onBudget:e => this.upd('projects', p.id, 'budget', e.target.value),
           onDel:() => this.delProject(p.id),
-          fUsed:F(used), fBud:F(bud), fRem:F(remB),
-          remStyle:'color:' + (remB < 0 ? 'var(--red)' : 'var(--green)'),
+          fUsed:F(used), fBud:F(bud), fRem:F(remB), ...(bud > 0 ? holdOf(used, hold, bud) : {}),
+          remStyle:'color:' + (bud - used < 0 ? 'var(--red)' : remB < 0 ? 'var(--amber)' : 'var(--green)'),
           pctLabel:bud > 0 ? (used / bud * 100).toFixed(0) + '%' : L('未设预算','No budget'),
           barStyle:'height:100%;width:' + (bud > 0 ? Math.min(100, used / bud * 100) : 0) + '%;background:' + (bud > 0 && used > bud ? 'var(--red)' : 'rgba(143,161,189,.42)'),
           subs:(p.subs || []).map(sb => ({ id:sb.id, name:sb.name, amount:this.og(sb).amount,
@@ -4332,7 +4343,7 @@ class Component extends DCLogic {
       wealthNote:L('税优账户 ','Tax-advantaged ') + F(taxAdv) + (totalS > 0 ? L('（占到手合计 ',' (') + taxAdvPct.toFixed(0) + L('%）','% of total in)') : ''),
       usePct:usePctNum.toFixed(0) + '%', useStyle:'color:' + useCol,
       useDetail:L('已用 ','Used ') + F(actual) + L(' / 规划 ',' / planned ') + F(planTotal),
-      useFill:'height:100%;width:' + Math.min(100, usePctNum) + '%;background:' + useCol,
+      useFill:'height:100%;width:' + Math.min(100, usePctNum) + '%;background:' + useCol, useHold:this.holdAt(actual, holdM, planTotal), useHoldV:holdM > .005 ? F(holdM) : '',
       usePaceMark:'position:absolute;top:0;bottom:0;left:' + (pacePct * 100).toFixed(1) + '%;width:2px;background:var(--tx2)',
       fPaceTarget:F(planTotal * pacePct), trend, cum, pace, taxBar, taxRows,
       chartToggles, chartCountNote, toggleAllCharts,
@@ -4354,7 +4365,7 @@ class Component extends DCLogic {
       kCols, kRows, kNote, kLegend, brRows, brNote, brDetail,
       heatRows, heatLabels, heatNote, heatDetail,
       stackCols, stackLegend, stackNote, vsRows, vsNote, sr, dowRows, dowNote,
-      noVsRows:vsRows.length === 0,
+      noVsRows:vsRows.length === 0, vsHold:vsRows.some(r => r.holdStyle),
 
       ioOpen:!!S.io, ioImport:S.io === 'import', ioExport:!!S.io && S.io !== 'import',
       ioCanDl:!!S.io && S.io !== 'import' && (!!S.canDl || window.self === window.top), ioSave:() => this.ioSave(),
@@ -5433,13 +5444,13 @@ class Component extends DCLogic {
       const date = S.mDate || today, env = this.mEnvCur(date), x = S.mAmt || '', ex = x.replace(/[+−×÷.]+$/, ''), val = this.calcEval(ex), hasOp = /.[+−×÷]/.test(ex);
       const pj = this.pjParse(env), P0 = pj && PJ.find(p => p.id === pj.pid), sb = P0 && pj.sid ? (P0.subs || []).find(b => b.id === pj.sid) : null;
       const inM = this.qBmOf(date), shift = inM !== date.slice(0, 7), bk = this.bookAt(S, inM);   /* 算在哪个月，剩多少就看哪个月的 */
-      const ke = this.ekAt(env, inM), used = pj ? 0 : S.entries.reduce((a, e) => a + (this.bmOf(e) === inM && canon(this.ek(e)) === canon(ke) ? n(e.amount) : 0), 0);
+      const ke = this.ekAt(env, inM), inQ = pj ? [] : S.entries.filter(e => this.bmOf(e) === inM && canon(this.ek(e)) === canon(ke)), qSum = f => inQ.reduce((a, e) => a + f(e), 0), paid = qSum(e => this.paidV(e));
       const nb = x => x.replace(/ /g, '\u00a0'), left = v => nb(v < -0.005 ? L('超 ','over ') + F(-v) : L('剩 ','left ') + F(v));   /* 要换行时金额不拆开 */
       let hint = X.envNmAt(env, inM);
-      if (P0) { const lim = sb ? n(sb.amount) : n(P0.budget), u = sb ? (X.pjSubUsed[P0.id + '|' + sb.id] || 0) : (X.pjUsed[P0.id] || 0); if (lim > 0) hint += ' · ' + left(lim - u); }
+      if (P0) { const lim = sb ? n(sb.amount) : n(P0.budget), k = sb ? P0.id + '|' + sb.id : P0.id, u = (sb ? X.pjSubUsed : X.pjUsed)[k] || 0, h = (sb ? X.pjSubHold : X.pjHold)[k] || 0; if (lim > 0) hint += ' · ' + left(this.remOf(lim, false, u, 0, h)); }
       else if (this.rpLoan(env)) { const q0 = this.rpLoan(env); hint += ' · ' + nb(L('待还 ','due ') + this.fC(this.dueO(q0), this.cs(q0))); }
-      else if (env.indexOf('fix:') === 0) { const r = (bk.fixed || []).find(q => 'fix:' + q.id === env); if (r) hint += ' · ' + nb(L('已记 ','logged ') + F(used) + ' / ' + F(this.fixAmt(r, inM))); }
-      else { const r = bk.plans.find(q => canon(q.id) === canon(ke)), lim = r ? this.pAmt(r, inM) : 0; if (lim > 0) hint += ' · ' + left(lim - used); }
+      else if (env.indexOf('fix:') === 0) { const r = (bk.fixed || []).find(q => 'fix:' + q.id === env); if (r) hint += ' · ' + nb(L('已记 ','logged ') + F(paid) + ' / ' + F(this.fixAmt(r, inM))); }
+      else { const r = bk.plans.find(q => canon(q.id) === canon(ke)), lim = r ? this.pAmt(r, inM) : 0; if (lim > 0) hint += ' · ' + left(this.remOf(lim, r.once || r.cat === 'repay', qSum(e => n(e.amount)), paid, qSum(e => this.rbHold(e)))); }
       /* 常用分类：近 60 天记得多的排前面，本月信封补在后面，最多 8 个 */
       const since = this.isoLocal(new Date(Date.now() - 60 * 864e5)), cnt = {};
       S.entries.forEach(e => { if ((e.date || '') >= since) { const k = this.pjParse(e.env || '') ? e.env : canon(e.env || 'other'); cnt[k] = (cnt[k] || 0) + 1; } });
@@ -5543,7 +5554,7 @@ class Component extends DCLogic {
           lOpen:cal || !!S.mLst, lCar:S.mLst ? '▾' : '▸', lTog:cal ? null : () => this.setState(s => ({ mLst:!s.mLst })), lCnt:X.monthEntries.length + L(' 笔',' entries'), goRb:V.rbNL && !cal ? () => { this.setState({ flowView:'list', selCat:null, sq:T.rbNo, sqAll:true }); this.mOpenS({ k:'srch' }); } : null,
           rows:V.envProgress.map(r => { const grp = r.kind === 'arch' || r.kind === 'fixh', sub = r.kind === 'arc' || r.kind === 'fix';
             return { name:r.name, cnt:r.cntLabel, once:r.onceTag || '', rem:grp ? r.usedLabel : r.rn != null ? (r.rn < -0.005 ? L('超 ','over ') + F(-r.rn) : L('剩 ','left ') + F(r.rn)) : r.kind === 'pj' || r.kind === 'arc' ? '' : r.remLabel, remStyle:grp ? 'color:var(--tx3);font-size:12.5px' : r.remStyle, caret:grp ? (mo[r.kind] ? '▾' : '▸') : '', exp:grp ? !!mo[r.kind] : undefined,
-              bar:!grp, used:r.usedLabel, fillStyle:r.fillStyle, showPace:!!r.paceStyle && r.showPace !== false, paceStyle:r.paceStyle, cls:'m-u' + (grp ? ' grp' : (sub ? ' sub' : '') + (r.ackBtn ? ' a' : '')),
+              bar:!grp, used:r.usedLabel, hold:r.holdTip || '', holdStyle:r.holdStyle || '', fillStyle:r.fillStyle, showPace:!!r.paceStyle && r.showPace !== false, paceStyle:r.paceStyle, cls:'m-u' + (grp ? ' grp' : (sub ? ' sub' : '') + (r.ackBtn ? ' a' : '')),
               ack:grp ? '' : r.ackBtn || '', onAck:r.onAck, tap:grp ? togO(r.kind) : open({ k:'env', id:r.key }) }; }),
           days:days.map(g => ({ h:md(g.k) + ' ' + wk(g.k), sum:F(g.t), rows:g.rows })), hasDays:days.length > 0,
           none:days.length || (cal && !S.selDay) ? '' : cal ? L('这天没有记录','Nothing recorded that day') : L('本月还没有记录','No entries this month'),
@@ -5614,13 +5625,13 @@ class Component extends DCLogic {
       const list = byDate(S.entries.filter(e => hit(e) && inP(this.bd(e)))), used = list.reduce((a, e) => a + n(e.amount), 0);
       const fx = id.indexOf('fix:') === 0 ? S.fixed.find(r => 'fix:' + r.id === id) : null, pl = q || fx ? null : S.plans.find(r => canon(r.id) === canon(id));
       const lim = o.rng ? 0 : P0 ? (q.sid ? n(((P0.subs || []).find(b => b.id === q.sid) || {}).amount) : n(P0.budget)) : fx ? this.fixAmt(fx, S.month) : pl ? this.pAmt(pl, S.month) : 0, rp = this.rpId(id) != null || (!!pl && pl.cat === 'repay');
-      const pd = fx || (pl && pl.once) ? Math.max(used, Math.min(lim, list.reduce((a, e) => a + this.paidV(e), 0))) : used, rem = lim - pd, over = rem < -0.005, pc = lim > 0 ? Math.min(100, pd / lim * 100) : 0, c0 = q ? 'rgba(143,161,189,.5)' : rp ? this.CAT.repay : pl ? this.CAT[pl.cat] || 'var(--violet)' : 'var(--amber)';
+      const hold = lim > 0 ? list.reduce((a, e) => a + this.rbHold(e), 0) : 0, rem = this.remOf(lim, !!fx || !!(pl && pl.once), used, list.reduce((a, e) => a + this.paidV(e), 0), hold), over = lim - used < -0.005, pc = lim > 0 ? Math.max(0, Math.min(100, used / lim * 100)) : 0, c0 = q ? 'rgba(143,161,189,.5)' : rp ? this.CAT.repay : pl ? this.CAT[pl.cat] || 'var(--violet)' : 'var(--amber)';
       const ms = []; if (!q && !o.rng) for (let i = 5; i >= 0; i--) ms.push(this.shiftMonth(S.month, -i));
       const mv = ms.map(k => S.entries.reduce((a, e) => a + (hit(e) && this.bmOf(e) === k ? n(e.amount) : 0), 0)), mx = Math.max(1, ...mv);
       s.title = pl && !pl.name ? this.rowNm(pl) : envName(id);
       s.env = { usedL:o.rng ? o.rng.map(d => d.slice(2).replace(/-/g, '/')).join(' – ') : q ? T.used : S.month.replace('-', ' / ') + ' ' + T.used, used:F(used), lim:lim > 0 ? F(lim) : '', limL:q ? T.pjBudgetPh : T.mLimit,
-        rem:over ? L('超 ','over ') + F(-rem) : L('剩 ','left ') + F(rem), remSt:'color:' + (over ? 'var(--red)' : 'var(--tx2)'), fill:'height:100%;width:' + pc.toFixed(1) + '%;background:' + (over ? 'var(--red)' : c0),
-        subs:whole && !o.rng ? (P0.subs || []).map(b => { const u = X.pjSubUsed[P0.id + '|' + b.id] || 0, lm = n(b.amount); return { name:b.name || L('子项','Sub-item'), v:F(u) + (lm > 0 ? ' / ' + F(lm) : ''), fill:'height:100%;width:' + (lm > 0 ? Math.min(100, u / lm * 100) : u > 0 ? 100 : 0).toFixed(1) + '%;background:' + (lm > 0 && u > lm ? 'var(--red)' : 'rgba(143,161,189,.5)') }; }) : [],
+        rem:rem < -0.005 ? L('超 ','over ') + F(-rem) : L('剩 ','left ') + F(rem), remSt:'color:' + (over ? 'var(--red)' : rem < -0.005 ? 'var(--amber)' : 'var(--tx2)'), hold:hold > .005 ? T.rbNo + ' ' + F(hold) : '', holdStyle:this.holdAt(used, hold, lim), fill:'height:100%;width:' + pc.toFixed(1) + '%;background:' + (over ? 'var(--red)' : c0),
+        subs:whole && !o.rng ? (P0.subs || []).map(b => { const k = P0.id + '|' + b.id, u = X.pjSubUsed[k] || 0, lm = n(b.amount); return { name:b.name || L('子项','Sub-item'), v:F(u) + (lm > 0 ? ' / ' + F(lm) : ''), holdStyle:this.holdAt(u, X.pjSubHold[k] || 0, lm), fill:'height:100%;width:' + this.barW(u, X.pjSubHold[k] || 0, lm).toFixed(1) + '%;background:' + (lm > 0 && u > lm ? 'var(--red)' : 'rgba(143,161,189,.5)') }; }) : [],
         hist:ms.length ? ms.map((k, i) => ({ l:k.slice(2).replace('-', '/'), v:mv[i] > 0 ? this.fmtK(mv[i]).replace(this.sym(), '') : '', lst:'color:' + (k === S.month ? 'var(--tx);font-weight:700' : 'var(--tx3)'), st:'height:' + Math.max(mv[i] > 0 ? 3 : 1, mv[i] / mx * 56).toFixed(0) + 'px;background:' + (mv[i] > 0 ? c0 : 'var(--line)') + (k === S.month ? '' : ';opacity:.55') })) : null,
         listL:(o.rng || q ? '' : S.month.replace('-', '/') + ' · ') + list.length + L(' 笔',' entries'), rows:list.slice(0, 200).map(e => Object.assign(rowOf(e), { name:e.note || (whole || rp ? envOf(e) : '—') })), none:list.length ? '' : L('还没有记录','Nothing yet'),
         add:() => { const left0 = fx && rem > 0 ? String(Math.round(rem * 100) / 100) : ''; this.mGo('add'); this.setState({ qEnv:this.optId(id, S.month), mSheet:null, mAmt:left0, qCur:left0 ? 'USD' : null, qBm:q || o.rng ? null : this.qBmPre() }); },
