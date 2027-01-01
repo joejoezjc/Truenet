@@ -3436,7 +3436,7 @@ class Component extends DCLogic {
         return Object.assign(v, { close, off:() => { v.tog(); close(); }, key:ev => { if (ev.key === 'Enter') { ev.preventDefault(); close(); } },
           pos:'left:' + Math.max(8, Math.min(o.x - 116, window.innerWidth - 240)) + 'px;' + (o.up ? 'bottom:' + Math.round(window.innerHeight - o.y) + 'px' : 'top:' + o.y + 'px') }); })(),
       rbNL:rbWait.length ? T.rbDue + L(' ' + rbWait.length + ' 笔',' · ' + rbWait.length) : '', rbNSum:F(rbWait.reduce((a, e) => a + n(e._rb), 0)),
-      rbFOn:rbOnly, rbFTip:T.rbOnly + (rbWait.length ? ' · ' + rbWait.length + L(' 笔 ',' · ') + F(rbWait.reduce((a, e) => a + n(e._rb), 0)) : ''), rbFStyle:hdBtn(rbOnly, rbWait.length ? 'var(--amber)' : ''),
+      hasRbF:!!rbWait.length || rbOnly, rbFOn:rbOnly, rbFTip:T.rbOnly + (rbWait.length ? ' · ' + rbWait.length + L(' 笔 ',' · ') + F(rbWait.reduce((a, e) => a + n(e._rb), 0)) : ''), rbFStyle:hdBtn(rbOnly, 'var(--amber)'),   /* 有未报销的才有这个按钮；正点着的时候留着，不然回不去 */
       togRbF:() => this.setState(rbOnly ? { rbF:null } : { rbF:true, flowView:'list', srOpen:false, sq:'', selCat:null, selDay:null, selRange:null, selSub:null }),
       fxLabel:S.fx === false ? L('互动反馈：已关闭','Reactions: off') : L('互动反馈：已开启','Reactions: on'),
       fxBtnStyle:S.fx === false ? 'color:var(--tx3);opacity:.55' : 'color:var(--amber)',
