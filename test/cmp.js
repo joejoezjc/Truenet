@@ -50,6 +50,7 @@ const cmp = (p, o) => p.evaluate(o => window.__tnApp.setState({ cmp:o }), o).the
   /* 预期年度涨幅在表里填：默认 5%、北京 8%、华盛顿州 3%。每一年照涨了以后的工资算一遍，签字费只有第一年，再平均、再往后推 */
   const upOf = n => dlg.getByLabel(n + ' · 预期年度涨幅'); await upOf('默认').fill('5'); await upOf('北京').fill('8'); await upOf('华盛顿州').fill('3'); await wait(250); v = await look(p);
   ok('在对比表里填，各写进各的那一份', await p.evaluate(() => { const s = window.__tnApp.state; return [s.raise, s.scens[0].d.cn.raise, s.scens[0].d.raise, s.scens[1].d.raise].join(); }) === '5,8,,3');
+  const page = p.locator('#tn-raise'); ok('测算页是同一个数，在哪边改都一样', await page.inputValue() === '5' && (await page.fill('9'), await wait(200), await upOf('默认').inputValue()) === '9'); await upOf('默认').fill('5'); await wait(200);
   has('平均的是涨了以后的', v, { netM:[6352, 2333, 8881], netY:[79747, 27998, 109992], acct:[14008, 9270, 20395], gross:[112753, 38624, 161886], tax:[22231, 5991, 36206], worth:[93755, 37268, 130387] }); has('累计也是', v, { end:[307759, 114787, 454287], ends:'4' });
   ok('打平也照涨了以后的算：华盛顿州起薪 103,024，北京月薪 58,140', JSON.stringify(v.even) === '[100000,58140,103024]', v.even);
   /* ---- 几年后累计：年数自己填，和按几年平均分开 ---- */

@@ -136,7 +136,7 @@ class Component extends DCLogic {
     scT:["存档","Scenarios"], scAdd:["＋ 另存一份","＋ Save a copy"], scName:["名称","Name"], scNamePh:["存档名称","Scenario name"], scWhere:["地区","Where"], scGross:["税前 / 年","Gross / yr"], scNetM:["每月到手","Net / mo"], scNetY:["全年到手","Net / yr"], scDef:["默认","Default"], scUse:["用于规划","Use for plan"], scUsed:["规划用","Feeds the plan"],
     incRep:["多久一次","How often"], cmpGo:["对比","Compare"], cmpT:["存档对比","Compare scenarios"], cmpBack:["‹ 存档","‹ Scenarios"], cmpBase:["基准","Baseline"], cmpWith:["对比","Against"], cmpN1:["按","Averaged over"], cmpN2:["年平均","years"], cmpN:["按几年平均","Averaged over (years)"], cmpFx:["汇率","Exchange rate"], cmpFxL:["汇率 · 1 $ =","Rate · $1 ="], cmpCur:["折成","Shown in"], cmpEven:["开多少才打平","Break-even pay"], cmpByL:["打平看哪一项","Break even on"], cmpE1:["年后","years on"], cmpE2:["累计",""], raiseL:["预期年度涨幅","Yearly raise"],
     worth:["资产净值","Net worth"],
-    rgT:["粗算","Rough plan"], rgHint:["一年下来花多少、投多少、剩多少","Where a year of take-home goes"], rgNamePh:["花在哪","What for"], rgPerM:["每月","Per month"], rgPerY:["每年","Per year"], rgSpend:["支出","Spending"], rgInvest:["投资","Investing"], rgAddS:["＋ 支出","＋ Spending"], rgAddI:["＋ 投资","＋ Investing"], rgPlan:["从规划带入","Fill from the plan"], rgGain:["一年后多出","Up after a year"], rgYrs:["年后 · 投资年化","years on · investments grow"], rgRet:["%","% a year"], rgAmt:["金额","Amount"], rgKind:["算作","Counts as"], rgPer:["怎么填","Entered"], rgNameL:["名称","Name"], rgYrsL:["看几年后","Years ahead"], rgRetL:["投资年化 %","Investments grow % a year"], rgGrow:["其中投资收益","Of which growth"], rgRest:["剩下的","The rest"], rgMo:["/月","/mo"],
+    rgT:["粗算","Rough plan"], rgHint:["一年下来花多少、投多少、剩多少","Where a year of take-home goes"], rgNamePh:["花在哪","What for"], rgPerM:["每月","Per month"], rgPerY:["每年","Per year"], rgSpend:["支出","Spending"], rgInvest:["投资","Investing"], rgAddS:["＋ 支出","＋ Spending"], rgAddI:["＋ 投资","＋ Investing"], rgPlan:["从规划带入","Fill from the plan"], rgGain:["一年后多出","Up after a year"], rgYrs:["年后 · 投资年化","years on · investments grow"], rgRet:["%","% a year"], rgAmt:["金额","Amount"], rgKind:["算作","Counts as"], rgPer:["怎么填","Entered"], rgNameL:["名称","Name"], rgYrsL:["看几年后","Years ahead"], rgRetL:["投资年化 %","Investments grow % a year"], rgGrow:["其中投资收益","Of which growth"], rgUp:["其中涨薪","Of which raises"], rgRest:["剩下的","The rest"], rgMo:["/月","/mo"],
     ctrL:["国家","Country"], ctrUS:["美国","United States"], ctrCN:["中国","China"], cnCity:["城市","City"],
     cnPay:["薪资","Pay"], cnPayHint:["月薪按「月」填 · 其余按「年」填","Monthly pay · the rest per year"], cnWage:["月薪（税前）","Monthly pay (gross)"], cnBonus:["年终奖","Annual bonus"], cnBonusTax:["年终奖计税","Bonus is taxed"], cnBtAuto:["自动选少的","Whichever is lower"], cnBtSep:["单独计税","Separately"], cnBtIn:["并入综合所得","With annual income"],
     cnRsu:["股权激励","Equity"], cnRsuL:["股权激励（RSU、期权）","Equity (RSU, options)"], cnRsuM:["股权激励","Equity"], cnExtra:["其他现金收入","Other cash pay"], cnExtraL:["其他现金收入（签字费、季度奖）","Other cash (sign-on, quarterly bonus)"], cnExtraM:["其他现金","Other cash"], cnPaidR:["股权怎么发","Equity paid"], cnPaidE:["其他现金怎么发","Other cash paid"],
@@ -1529,19 +1529,20 @@ class Component extends DCLogic {
     const book = z && !dead ? this.cvBook(R0, 'split', 'USD', cg.r) : S, FU = v => dead ? F(0) : z ? this.fC(v, '$') : F(v), FY = v => this.fC(v, '¥');
     const modelOf = d => { const k0 = this.state, k1 = this._cv; this.state = Object.assign({}, book, this.scPick(d)); if (z) this._cv = { s:'$', k:1, X:'USD', sum:false };
       try { return this.model(); } finally { this.state = k0; this._cv = k1; } };
-    /* 一份输入的结果：gross 税前，netM 每月到手，netY 全年到手现金，acct 进入账户，nc 不是现金的补贴（只算进资产净值），pay 现在的工资（美国一年的，中国月薪），ys(N) 是往后 N 年每年的 [到手现金, 进入账户]；f 是它的金额怎么写 */
-    const sumOf = (d, m0) => { if (d.calcAt === 'cn') { const c = this.cnAvg(d.cn); return { cn:c, gross:c.gross, netM:c.netM, netY:c.netY, acct:c.acct, nc:c.nc, pay:c.w, ys:N => this.cnYears(d.cn, N).map(y => [y.netY, y.acct]), f:FY }; }
+    /* 一份输入的结果：gross 税前，netM 每月到手，netY 全年到手现金，acct 进入账户，nc 不是现金的补贴（只算进资产净值），pay 现在的工资（美国一年的，中国月薪），ys(N) 是往后 N 年每年的 [到手现金, 进入账户]，ys(N, true) 是不涨的话；f 是它的金额怎么写 */
+    const sumOf = (d, m0) => { if (d.calcAt === 'cn') { const c = this.cnAvg(d.cn); return { cn:c, gross:c.gross, netM:c.netM, netY:c.netY, acct:c.acct, nc:c.nc, pay:c.w, ys:(N, flat) => this.cnYears(flat ? Object.assign({}, d.cn, { raise:'' }) : d.cn, N).map(y => [y.netY, y.acct]), f:FY }; }
       if (dead) return { dead:true, gross:0, netM:0, netY:0, acct:0, eff:0, ys:() => [], f:FU }; const m = m0 || modelOf(d), inc = (Array.isArray(d.incomes) ? d.incomes : []).filter(Boolean);
-      return { gross:m.gross, netM:m.netCashM, netY:m.netCash, acct:m.intoAcct, eff:m.eff, pay:m.salary, f:FU, ys:N => this.usYears(inc, d.raise, N, q => q === inc ? m : modelOf(Object.assign({}, d, { incomes:q }))).map(q => [q.netCash, q.intoAcct]) }; };
-    /* 往后推只有正在看的那份（on）要算 */
-    const tag = v => n(v) ? L(' · 年涨 ',' · raise ') + n(v) + '%' : '', rgOf = (rg, s, on) => { const q = this.rgSum(s.dead ? null : rg), N = on ? this.cnN(rg && rg.yrs) : 0; return Object.assign(this.rgRun(q, n(rg && rg.ret) / 100, s.netY, s.acct, s.ys(N)), { rows:this.rgSum(rg).rows, rid:q.rid, N, has:this.rgSum(rg).rows.length > 0 }); };
+      return { gross:m.gross, netM:m.netCashM, netY:m.netCash, acct:m.intoAcct, eff:m.eff, pay:m.salary, f:FU, ys:(N, flat) => this.usYears(inc, flat ? '' : d.raise, N, q => q === inc ? m : modelOf(Object.assign({}, d, { incomes:q }))).map(q => [q.netCash, q.intoAcct]) }; };
+    /* 往后推只有正在看的那份（on）要算；up 是涨薪多出来的，不含它带来的投资收益 */
+    const tag = v => n(v) ? L(' · 年涨 ',' · raise ') + n(v) + '%' : '', rgOf = (rg, s, on, up) => { const q = this.rgSum(s.dead ? null : rg), N = on ? this.cnN(rg && rg.yrs) : 0; const run = flat => this.rgRun(q, n(rg && rg.ret) / 100, s.netY, s.acct, s.ys(N, flat)), g = run(), g0 = N > 1 && n(up) ? run(true) : g;
+      return Object.assign(g, { rows:this.rgSum(rg).rows, rid:q.rid, N, up:g.end - g.grow - g0.end + g0.grow, has:this.rgSum(rg).rows.length > 0 }); };
     /* 粗算的金额跟着这份测算的币种走，所以美国的记在 rough，中国的记在 cn.rough，来回切不会串 */
     const rgD = d => d.calcAt === 'cn' ? (d.cn || {}).rough : d.rough;
     const stN = id => { const s = this.STATES.find(x => x.id === id) || this.STATES[0]; return String((E && this.STATE_EN[s.id]) || s.name).replace(/\s*[（(].*$/, ''); };
     const all = [{ id:'cur', cur:true, name:real.scCur || '', d:real }].concat((S.scens || []).filter(x => x && x.id).map(x => ({ id:x.id, name:x.name || '', d:x.d || {} })));
     let A = null; const nar = (window.innerWidth || 1440) < 1160;   /* 窗口窄的时候，列表里的金额不写分，免得被切掉 */
     const cnW = q => (E ? q.C.en : q.C.zh) + (q.N > 1 ? L(' · ' + q.N + ' 年平均', ' · ' + q.N + '-yr avg') : '');
-    const scRows = all.map(x => { const on = act ? act.id === x.id : !!x.cur, s = sumOf(x.d, on && !z ? M : null), g = rgOf(rgD(x.d), s, on), up = this.raiseOf(x.d), arm = S.scArm === x.id, f = nar && !S.mob ? v => s.f(Math.round(v)) : s.f; if (on) A = { x, s, g };
+    const scRows = all.map(x => { const on = act ? act.id === x.id : !!x.cur, s = sumOf(x.d, on && !z ? M : null), up = this.raiseOf(x.d), g = rgOf(rgD(x.d), s, on, up), arm = S.scArm === x.id, f = nar && !S.mob ? v => s.f(Math.round(v)) : s.f; if (on) A = { x, s, g };
       return { id:x.id, name:x.name, shown:x.name || (x.cur ? T.scDef : L('未命名','Untitled')), namePh:x.cur ? T.scDef : T.scNamePh, use:!!x.cur, canUse:!x.cur && !s.cn, onUse:e => { e.stopPropagation(); this.scUse(x.id); }, where:s.cn ? cnW(s.cn) : stN(x.d.stateId),
         fGross:f(s.gross), fNetM:f(s.netM), fNetY:f(s.netY), fWorth:f(s.netY + s.acct + (s.nc || 0)), fGain:g.has ? f(g.gain) : '—', on, canDel:!x.cur, st:on ? 'background:var(--sel)' : '', nameSt:on ? 'color:var(--tx)' : 'color:var(--tx2)',
         sub:(s.cn ? cnW(s.cn) : stN(x.d.stateId)) + ' · ' + L('每月 ','') + f(s.netM) + L('','/mo') + tag(up), raise:up, onRaise:e => this.raiseSet(x.id, e.target.value), mark:on ? '●' : '○', markSt:on ? 'color:var(--blue)' : 'color:var(--tx3)',
@@ -1556,9 +1557,9 @@ class Component extends DCLogic {
       ctrUsSt:c ? 'color:var(--tx3)' : 'background:var(--sel);color:var(--tx)', ctrCnSt:c ? 'background:var(--sel);color:var(--tx)' : 'color:var(--tx3)', ctrUsC:c ? '' : 'on', ctrCnC:c ? 'on' : '',
       setUS:() => { if (act) this.setIn({ calcAt:'us' }); }, setCN:() => { if (act) this.setIn(s => ({ calcAt:'cn', cn:s.cn || this.cnDef() })); else this.scNew(e => ({ calcAt:'cn', cn:e.cn || this.cnDef() }), L('中国','China')); } };
 
-    /* 预期年度涨幅：在存档列表和对比里填，填了才在薪资卡里写一行 */
+    /* 预期年度涨幅：薪资卡里填，旁边写着第 2 年是多少；存档列表和对比表里改的是同一个 */
     const rs = this.raiseOf(D), rk = this.raiseK(rs, 2), rN = n(rs) && A.s.pay > 0 ? (c ? L('第 2 年月薪 ','Year 2 monthly pay ') : L('第 2 年薪资 ','Year 2 pay ')) + f(Math.round(A.s.pay * rk * 100) / 100) : '';
-    Object.assign(o, { raiseV:rs, onRaise:e => this.raiseSet(A.x.id, e.target.value), raiseNote:rN, raiseLine:n(rs) ? T.raiseL + ' ' + n(rs) + '%' + (rN && ' · ' + rN) : '', raiseTag:tag(rs) });
+    Object.assign(o, { raiseV:rs, onRaise:e => this.raiseSet(A.x.id, e.target.value), raiseNote:rN, raiseTag:tag(rs) });
 
     /* 对比：美国的一律照美元那份账本算，和币种怎么看无关 */
     const cmpOn = all.length > 1 && (S.mob ? ((S.mSheet || []).slice(-1)[0] || {}).k === 'sccmp' : !!S.scCmp && o.scOpen);
@@ -1593,7 +1594,7 @@ class Component extends DCLogic {
         g.left < -.005 ? { k:L('不够','Short by'), v:f(-g.left), m:f(-g.left / 12), p:'', dot:'background:var(--red)', vs:'color:var(--red)' } : { k:L('剩下现金','Cash left'), v:f(g.left), m:f(g.left / 12), p:pc(g.left), dot:'background:var(--cyan)', vs:'' }],
       fBase:f(base), gainL:c && c.N > 1 ? L('平均每年多出','Up per year, avg') : T.rgGain, fGain:f(g.gain), gainSt:g.gain < -.005 ? 'color:var(--red)' : 'color:var(--green)', gainNote:L('剩下的现金 + 投资 + 进入账户 ','Cash left + invested + into accounts ') + f(A.s.acct),
       yrs:RG.yrs == null ? '' : RG.yrs, ret:RG.ret == null ? '' : RG.ret, onYrs:e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { yrs:v })); }, onRet:e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { ret:v })); },
-      hasEnd:g.N > 0, fEnd:f(g.end), endL:g.N + L(' 年后累计',g.N === 1 ? ' year on' : ' years on'), hasGrow:g.N > 0 && Math.abs(g.grow) >= .005, fGrow:f(g.grow) };
+      hasEnd:g.N > 0, fEnd:f(g.end), endL:g.N + L(' 年后累计',g.N === 1 ? ' year on' : ' years on'), hasGrow:g.N > 0 && Math.abs(g.grow) >= .005, fGrow:f(g.grow), hasUp:Math.abs(g.up) >= .005, fUp:f(g.up) };
     /* 分币种时人民币那一遍的有效税率是 0：照美元那一遍的写，合起来才不会显示成 0 */
     if (!c) return z && !dead ? Object.assign(o, { fEff:(A.s.eff * 100).toFixed(1) + '%' }) : o;
 
@@ -1626,7 +1627,7 @@ class Component extends DCLogic {
       rsuFx:v('rsuFx'), onRsuFx:e => { const x = e.target.value; rsuSet(() => ({ rsuFx:x })); }, fxSt:noFx ? 'border-color:var(--amber)' : '', fxStM:noFx ? 'border-bottom-color:var(--amber)' : '',
       subs, subAdd, onSubAdd:e => subAdd(e.target.value), subNew:[['w', T.cnSubW], ['o', T.cnSubO], ['n', T.cnSubN], ['nc', T.cnNc]].map(g => ({ h:g[1], o:this.CNS.filter(x => g[0] === 'nc' ? x.nc : x.t === g[0] && !x.nc).map(x => ({ k:x.k, t:E ? x.en : x.zh })) })),
       subNote:c.sub > 0 ? (c.N > 1 ? L('平均每年 ','') : L('一年 ','')) + FY(c.sub) + (c.N > 1 ? L('',' a year on average') : L('',' a year')) + L(' · 个税 ',' · tax ') + FY(c.tS) + L(' · 到手 ',' · net ') + FY(c.sub - c.tS - c.nc) + (ncW && L(' · 非现金 ',' · non-cash ') + ncW) : '', subSub:subs.length ? subs.map(r => r.shown).join(L('、',', ')) + ' · ' + FY(c.sub) + L(' / 年',' / yr') : '',
-      onceNotes:[c1.bonus > 0 ? 'b' : '', c1.extra > 0 ? 'e' : '', c1.rsu > 0 || noFx ? 'r' : ''].filter(Boolean).map(k => ({ k, t:k === 'b' ? bonusNote : k === 'e' ? exNote : rsuNote, st:k === 'r' && noFx ? 'color:var(--amber)' : '' })),
+      onceNotes:[c1.bonus > 0 ? 'b' : '', c1.extra > 0 ? 'e' : '', c1.rsu > 0 || noFx ? 'r' : '', rN ? 'u' : ''].filter(Boolean).map(k => ({ k, t:k === 'b' ? bonusNote : k === 'e' ? exNote : k === 'u' ? rN : rsuNote, st:k === 'r' && noFx ? 'color:var(--amber)' : '' })),
       siBase:v('siBase'), onSiBase:up('siBase'), siPh:c.w ? String(Math.round(c.bp)) : '', hfBase:v('hfBase'), onHfBase:up('hfBase'), hfPh:c.w ? String(Math.round(c.bh)) : '', hfRate:v('hfRate'), onHfRate:up('hfRate'), hfRatePh:String(c.C.hr[2]),
       house:v('house') === 'rent' || v('house') === 'loan' ? v('house') : 'none', onHouse:up('house'), kids:v('kids'), onKids:up('kids'), elder:v('elder'), onElder:up('elder'), other:v('other'), onOther:up('other'),
       siNote:L('养老 8% × ','Pension 8% × ') + FY(c.bp) + L(' · 医疗 2% × ',' · medical 2% × ') + FY(c.bm) + (c.C.mx ? ' + ' + FY(c.C.mx) : '') + L(' · 失业 ',' · unemployment ') + c.C.ur + '% × ' + FY(c.bu) + L('，每月共 ',' · ') + FY(c1.si) + L('',' a month'),
