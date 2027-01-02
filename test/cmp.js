@@ -45,7 +45,8 @@ const cmp = (p, o) => p.evaluate(o => window.__tnApp.setState({ cmp:o }), o).the
 
   /* ---- 同样的年数 ---- */
   await cmp(p, {}); await p.fill('#tn-cmpn', '4'); await wait(250); v = await look(p);
-  has('按 4 年平均：一次性的签字费只算第一年', v, { netM:[5948, 2094, 8533], netY:[74898, 25127, 105809], gross:[105000, 34286, 155000], tax:[20103, 5045, 34192], worth:[87898, 33355, 125309] }); has('4 年后累计：投资每年年底投一次、按年化 6%', v, { end:[283186, 99136, 432830] });
+  has('按 4 年平均：一次性的签字费只算第一年', v, { netM:[5948, 2094, 8533], netY:[74898, 25127, 105809], gross:[105000, 34286, 155000], tax:[20103, 5045, 34192], worth:[87898, 33355, 125309] }); /* 投资每月月底投 800、年化 6%，一个月一个月滚四年是 43139.06 */
+  has('4 年后累计：投资平摊到每个月投、按年化 6%', v, { end:[284329, 99136, 433973] });
   await set({ incomes:BASE.incomes.map(i => i.id === 's' ? Object.assign({}, i, { rep:'yr' }) : i) }); v = await look(p); has('改成每年都有，4 年平均就不变', v, { netY:[85450, 25127, 105809] }); await set({ incomes:BASE.incomes });
   await set({ cmp:{}, scens:BASE.scens.map(x => x.id === 'cn1' ? Object.assign({}, x, { d:CN({ avg:'3', subs:[{ id:'k', k:'settle', amt:'50000', per:'y', once:true, tax:'w' }] }) }) : x) }); v = await look(p);
   /* 安家费 5 万第一年多到手 41,803.6，三年平均 13,934.53；默认那份三年平均 (85,450 + 71,380 × 2) ÷ 3 */

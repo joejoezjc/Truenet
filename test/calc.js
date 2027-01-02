@@ -7,7 +7,7 @@ const BASE = { firstRun:false, month:'2026-12', incView:'calc', stateId:'TX', st
 /* 页面上现在的数；金额去掉符号和逗号 */
 const look = p => p.evaluate(() => { const a = window.__tnApp, V = a.renderVals(), s = a.state, num = t => typeof t === 'string' ? +t.replace('−', '-').replace(/[^0-9.-]/g, '') : NaN;
   return { worth:num(V.fWorth), netM:num(V.fNetCashMEst), netY:num(V.fNetCash), acct:num(V.fIntoAcct), sym:String(V.fWorth)[0], us:V.calcUS, rows:V.scRows.map(r => r.shown + (r.on ? '*' : '')).join(), list:V.scRows.map(r => [num(r.fGross), num(r.fNetM), num(r.fWorth), r.fGain === '—' ? null : num(r.fGain), r.where]),
-    rg:V.rg.res.map(r => num(r.v)), pct:V.rg.res.map(r => r.p).join(), gain:num(V.rg.fGain), end:V.rg.hasEnd ? num(V.rg.fEnd) : null, canPlan:V.rg.canPlan, rgRows:V.rg.rows.map(r => r.name + ':' + r.amt + r.per + r.kind[0]).join(),
+    rg:V.rg.res.map(r => num(r.v)), pct:V.rg.res.map(r => r.p).join(), gain:num(V.rg.fGain), end:V.rg.hasEnd ? num(V.rg.fEnd) : null, grow:V.rg.hasGrow ? num(V.rg.fGrow) : null, canPlan:V.rg.canPlan, rgRows:V.rg.rows.map(r => r.name + ':' + r.amt + r.per + r.kind[0]).join(),
     root:{ inc:s.incomes.map(i => i.amount).join(), st:s.stateId, at:s.calcAt, rough:s.rough ? (s.rough.rows || []).length : null, view:s.scView || null, n:(s.scens || []).length, cur:s.scCur, file:s.fileAs, sp:s.spInc, k401:s.pretax.t401 }, plan:Math.round(a.model().netCashM * 100) / 100 }; });
 const act = (p, f) => p.evaluate('(async () => { const a = window.__tnApp, V = () => a.renderVals(), ev = v => ({ target:{ value:v } }); ' + f + ' })()').then(() => wait(250));
 const yrs = (p, o, N) => p.evaluate(([o, N]) => { const a = window.__tnApp, r = v => Math.round(v * 100) / 100, c = a.cnAvg(Object.assign({}, o, { avg:N })); return { each:a.cnYears(o, N).map(y => r(y.netY)).join(), N:c.N, netY:r(c.netY), sub:r(c.sub), nc:r(c.nc), tS:r(c.tS), gross:r(c.gross), acct:r(c.acct), rsu:r(c.rsu), tR:r(c.tR), eff:r(c.eff * 1e4) / 1e4, first:r(c.y1.netY) }; }, [o, N]);
@@ -90,8 +90,16 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   ok('花掉、投资、剩下现金', near({ a:v.rg[0], b:v.rg[1], c:v.rg[2] }, { a:26400, b:9600, c:35380 }) && v.pct === '37%,13%,50%', v);
   ok('一年后多出 = 资产净值 − 花掉', near(v, { gain:57980 }) && v.end === null, v);
   await act(p, 'V().rg.addSpend(); await 0; const r = V().rg.rows.pop(); r.onName(ev("旅行")); r.onAmt(ev("6000")); r.onPer(ev("y")); V().rg.onYrs(ev("3")); V().rg.onRet(ev("10"));'); v = await look(p);
-  /* 三年后：现金和账户每年 29380 + 13000，投资每年年底投 9600、年化 10%：9600 × (1 + 1.1 + 1.21) = 31776 */
-  ok('按年填的一项', near({ a:v.rg[0], c:v.rg[2] }, { a:32400, c:29380 }) && near(v, { gain:51980 }), v); ok('三年后', near(v, { end:158916 }), v.end);
+  /* 三年后：现金和账户每年 29380 + 13000；投资每月月底投 800、年化 10%，一个月一个月滚到第三年底是 33207.34，其中收益 4407.34。只看一年是 10032.43，收益 432.43 */
+  ok('按年填的一项', near({ a:v.rg[0], c:v.rg[2] }, { a:32400, c:29380 }) && near(v, { gain:51980 }), v); ok('三年后', near(v, { end:160347.34, grow:4407.34 }), [v.end, v.grow]);
+  const ahead = async (n, r) => { await act(p, 'V().rg.onYrs(ev("' + n + '")); await 0; V().rg.onRet(ev("' + r + '"));'); return look(p); };
+  v = await ahead(1, 10); ok('只看一年，年化也算进去', near(v, { gain:51980, end:52412.43, grow:432.43 }) && await p.getByText('其中投资收益').count() === 1, [v.end, v.grow]);
+  v = await ahead(1, ''); ok('没填年化：和一年后多出一样，不写收益', near(v, { end:51980 }) && v.grow === null && await p.getByText('其中投资收益').count() === 0, [v.end, v.grow]);
+  v = await ahead(1, -50); const lo = await ahead(1, -150); ok('年化是负的也算得出来', near(v, { end:49506.86, grow:-2473.14 }) && near(lo, { end:43180 }), [v.end, v.grow, lo.end]);
+  /* 加一笔一次性的签字费 2 万：到手多 14070，只有第一年有；改成每年就三年都有 */
+  v = await ahead(3, 10); const inc0 = await p.evaluate(() => window.__tnApp.state.incomes), lump = async rep => { await p.evaluate(x => window.__tnApp.setState({ incomes:x }), inc0.concat({ id:'s', name:'签字费', amount:20000, payout:'lump', rep })); await wait(250); return look(p); };
+  const l1 = await lump('once'), l3 = await lump('yr'); ok('一次性的单笔收入只算第一年，每年都有的年年算', near(l1, { netY:85450, end:174417.34 }) && near(l3, { netY:85450, end:202557.34 }), [l1.end, l3.end]);
+  await p.evaluate(x => window.__tnApp.setState({ incomes:x }), inc0); await wait(250);
   await act(p, 'const r = V().rg.rows[0]; r.onAmt(ev("9000"));'); v = await look(p); ok('花超了写成不够', near({ a:v.rg[2] }, { a:60620 }) && near(v, { gain:-38020 }), v);
   await act(p, 'const r = V().rg.rows[0]; r.onAmt(ev("1500"));');
 
