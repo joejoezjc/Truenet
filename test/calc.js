@@ -103,6 +103,18 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   await act(p, 'const r = V().rg.rows[0]; r.onAmt(ev("9000"));'); v = await look(p); ok('花超了写成不够', near({ a:v.rg[2] }, { a:60620 }) && near(v, { gain:-38020 }), v);
   await act(p, 'const r = V().rg.rows[0]; r.onAmt(ev("1500"));');
 
+  /* ---- 「剩下的」：到手减去别的几项。71380 − 32400 = 38980，每月 3248.33；三年后账户 13000 × 3，投资一个月一个月滚、年化 10% ---- */
+  const perOf = i => p.locator('select:has(option[value="rest"])').nth(i), rs = () => p.evaluate(() => { const a = window.__tnApp, V = a.renderVals(); return { on:V.rg.rows.filter(r => r.rest).map(r => [r.name, r.fRest, r.fYr, r.sub].join('|')).join(), kept:a.state.rough.rows.map(r => r.name + ':' + r.amt + r.per + ('rest' in r ? '*' : '')).join(), bars:V.rg.bar.length }; });
+  const r0 = await rs(); await perOf(2).selectOption('rest'); await wait(250); v = await look(p); let q = await rs();
+  ok('投资选「剩下的」：花剩的都投进去', near({ a:v.rg[0], b:v.rg[1], c:v.rg[2] }, { a:32400, b:38980, c:0 }) && near(v, { gain:51980 }) && q.on === '投资|3,248|$38,980|投资 · 剩下的' && q.bars === 2, [v, q]);
+  ok('往后推也跟着投', near(v, { end:173835.64, grow:17895.64 }), [v.end, v.grow]);
+  const box = p.getByLabel('剩下的', { exact:true }); ok('那一格写着算出来的数，不能填', await box.inputValue() === '3,248' && !await box.isEditable() && await perOf(2).inputValue() === 'rest');
+  await act(p, 'V().incomes[0].onAmt(ev("120000"));'); v = await look(p); ok('收入变了跟着变', v.netY > 80000 && near({ b:v.rg[1], c:v.rg[2] }, { b:v.netY - 32400, c:0 }), v); await act(p, 'V().incomes[0].onAmt(ev("100000"));');
+  await act(p, 'V().rg.rows[0].onAmt(ev("9000"));'); v = await look(p); q = await rs(); ok('花超了就没有剩下的，照样写不够', near({ b:v.rg[1], c:v.rg[2] }, { b:0, c:51020 }) && near(v, { gain:-38020 }) && /^投资\|0\|\$0\|/.test(q.on), [v, q]); await act(p, 'V().rg.rows[0].onAmt(ev("1500"));');
+  const l2 = await lump('once'); ok('每年的「剩下的」按那一年的到手算：签字费只多投第一年', near({ b:l2.rg[1] }, { b:53050 }) && near(l2, { end:191627.21, grow:21617.21 }), [l2.rg, l2.end, l2.grow]); await p.evaluate(x => window.__tnApp.setState({ incomes:x }), inc0); await wait(250);
+  await perOf(1).selectOption('rest'); await wait(250); v = await look(p); q = await rs(); ok('同一时间只有一项：改选日常支出，投资回到原来填的', near({ a:v.rg[0], b:v.rg[1], c:v.rg[2] }, { a:61780, b:9600, c:0 }) && q.kept === '固定支出:1500m,日常支出:700m*,投资:800m,旅行:6000y', [v.rg, q]);
+  await perOf(1).selectOption('m'); await wait(250); v = await look(p); q = await rs(); ok('改回每月，原来填的还在', near({ a:v.rg[0], b:v.rg[1], c:v.rg[2] }, { a:32400, b:9600, c:29380 }) && q.kept === r0.kept && q.on === '' && await box.count() === 0, [v.rg, q]);
+
   /* ---- 存档 ---- */
   await act(p, 'V().scAdd();'); v = await look(p); ok('另存一份：和当前一样，并切过去', v.rows === '默认,存档 1*' && near(v, { netY:71380, worth:84380, gain:51980 }) && v.root.n === 1, v);
   await act(p, 'V().incomes[0].onAmt(ev("150000")); V().onState(ev("CA")); V().onP401(ev("0")); V().scRows[1].onName(ev("涨薪"));'); v = await look(p);
@@ -119,6 +131,7 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   ok('中国的数是人民币', v.sym === '¥' && near(v, { netY:175887.6, netM:14657.3, acct:57600, worth:233487.6, gain:173487.6 }) && v.list[2][4] === '北京', v);
   await act(p, 'V().setUS();'); v = await look(p); ok('同一份切回美国：各记各的粗算', v.us && v.sym === '$' && v.rgRows === '固定支出:1500ms,日常支出:700ms,投资:800mi,旅行:6000ys', v.rgRows);
   await act(p, 'V().setCN();'); v = await look(p); ok('再切回中国，填过的还在', near(v, { netY:175887.6 }) && v.rgRows === '房租:5000ms' && v.root.n === 2, v);
+  await act(p, 'V().rg.addInvest(); await 0; V().rg.rows[1].setRest();'); v = await look(p); ok('中国的也能选「剩下的」', near({ a:v.rg[0], b:v.rg[1], c:v.rg[2] }, { a:60000, b:115887.6, c:0 }) && near(v, { gain:173487.6 }), v); await act(p, 'V().rg.rows[1].onDel();'); v = await look(p); ok('删掉那一项就回去了', v.rgRows === '房租:5000ms' && near({ c:v.rg[2] }, { c:115887.6 }), v);
   /* ---- 中国：页面上加补贴、股权切成美元 ---- */
   const cv = d => d.evaluate(() => { const a = window.__tnApp, c = a.renderVals().cn, x = a.state.scens.find(q => q.id === a.state.scView) || {}, q = (x.d || {}).cn || {}; return { note:c.subNote, names:c.subs.map(r => r.name + ':' + r.amt + r.per + r.tax).join(), once:c.onceNotes.map(z => z.t).join(' | '), shown:String(c.rsu), sym:c.rsuS, rsu:q.rsu, usd:q.rsuUsd, fx:q.rsuFx, cur:q.rsuCur, kept:(q.subs || []).map(z => z.k + (z.name == null ? '' : '=' + z.name)).join() }; });
   const add = p.locator('#tn-subadd'), last = i => add.locator('xpath=preceding-sibling::div[1]').locator('input').nth(i); let c;
@@ -191,6 +204,9 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   await wait(4500); const k0 = M.commits.length, B = await M.device('手机', { key:'good', now:'2026-12-24T10:02:00-06:00', vp:{ width:440, height:894 }, mobile:true }), m = B.p; await B.open(); await wait(3000);
   ok('手机收到存档和粗算', await m.evaluate(() => { const s = window.__tnApp.state; return (s.scens || []).map(x => x.name).join() === '涨薪' && s.scens[0].d.incomes[0].amount === '150000' && (s.rough.rows || []).length === 4 && s.scCur === ''; })); ok('手机打开只读不写', !M.commits.slice(k0).some(c => /^手机 /.test(c)), M.commits.slice(k0));
   await m.evaluate(() => window.__tnApp.setState({ mTab:'income', incView:'calc' })); await wait(400);
+  { const sh = m.locator('#m-sheet'), row = m.locator('.m-page .m-row', { hasText:/^投资投资 · / }); await row.tap(); await wait(600); await sh.locator('button', { hasText:/^剩下的$/ }).tap(); await wait(300);
+    ok('手机上也能选「剩下的」', /\$3,248\/月/.test((await sh.innerText()).replace(/\s/g, '')) && await sh.locator('input[type=number]').count() === 0 && /投资 · 剩下的/.test(await row.innerText()) && /\$38,980/.test(await row.innerText()), [await sh.innerText(), await row.innerText()]);
+    await sh.locator('button', { hasText:/^每月$/ }).tap(); await wait(300); ok('手机上改回每月', await sh.locator('input[type=number]').inputValue() === '800' && /每月 \$800/.test(await row.innerText()), await row.innerText()); await m.evaluate(() => window.__tnApp.mClose()); await wait(500); }
   const sheet = m.locator('#m-sheet'), openSc = async () => { await m.locator('.m-page .m-link').first().tap(); await wait(600); };
   ok('页面上不再摆着存档列表', await m.locator('.m-page .m-row', { hasText:'涨薪' }).count() === 0); await openSc();
   ok('点开存档，列着两份', await sheet.locator('.m-row').count() === 2 && await sheet.locator('.m-btn.on').count() === 0); await sheet.locator('.m-row').nth(1).tap(); await wait(400);

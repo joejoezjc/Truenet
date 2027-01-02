@@ -47,6 +47,12 @@ const cmp = (p, o) => p.evaluate(o => window.__tnApp.setState({ cmp:o }), o).the
   await cmp(p, {}); await p.fill('#tn-cmpn', '4'); await wait(250); v = await look(p);
   has('按 4 年平均：一次性的签字费只算第一年', v, { netM:[5948, 2094, 8533], netY:[74898, 25127, 105809], gross:[105000, 34286, 155000], tax:[20103, 5045, 34192], worth:[87898, 33355, 125309] }); /* 投资每月月底投 800、年化 6%，一个月一个月滚四年是 43139.06 */
   has('4 年后累计：投资平摊到每个月投、按年化 6%', v, { end:[284329, 99136, 433973] });
+  /* 「剩下的」：每年的到手减去花掉的 18000 都投进去，第一年 67450，以后每年 53380；账户 13000 × 4，投资一个月一个月滚、年化 6% */
+  const REST = (sp, kind, o) => Object.assign({ rows:[{ id:'r1', name:'房租', amt:sp, per:'m', kind:'spend' }, { id:'r2', name:'剩', amt:'', per:'m', kind, rest:true }], yrs:'', ret:'6' }, o);
+  await set({ rough:REST(1500, 'invest', { yrs:'4' }), scens:BASE.scens.map(x => x.id === 'cn1' ? Object.assign({}, x, { d:CN({ rough:REST(5000, 'spend') }) }) : x) }); v = await look(p);
+  has('「剩下的」按各自的到手算', v, { sp:[18000, 25127, 18000], iv:[56898, 0, 9600], left:[0, 0, 78209], gain:[69898, 8229, 107309], end:[309085, 32914, 433973] });
+  ok('和粗算卡片上的「4 年后累计」一样', await p.evaluate(() => { const V = window.__tnApp.renderVals(); return Math.round(+V.rg.fEnd.replace(/[^0-9.]/g, '')) === +V.cmp.rows.find(r => r.id === 'end').cells[0].v.replace(/[^0-9.]/g, ''); }));
+  await p.selectOption('#tn-cmpby', 'gain'); await wait(300); v = await look(p); ok('剩下的都花掉，开多少都打不平', v.even[1] === '—' && v.even[2] !== '—', v.even); await p.selectOption('#tn-cmpby', 'worth'); await set({ rough:BASE.rough, scens:BASE.scens });
   await set({ incomes:BASE.incomes.map(i => i.id === 's' ? Object.assign({}, i, { rep:'yr' }) : i) }); v = await look(p); has('改成每年都有，4 年平均就不变', v, { netY:[85450, 25127, 105809] }); await set({ incomes:BASE.incomes });
   await set({ cmp:{}, scens:BASE.scens.map(x => x.id === 'cn1' ? Object.assign({}, x, { d:CN({ avg:'3', subs:[{ id:'k', k:'settle', amt:'50000', per:'y', once:true, tax:'w' }] }) }) : x) }); v = await look(p);
   /* 安家费 5 万第一年多到手 41,803.6，三年平均 13,934.53；默认那份三年平均 (85,450 + 71,380 × 2) ÷ 3 */

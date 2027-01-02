@@ -136,7 +136,7 @@ class Component extends DCLogic {
     scT:["存档","Scenarios"], scAdd:["＋ 另存一份","＋ Save a copy"], scName:["名称","Name"], scNamePh:["存档名称","Scenario name"], scWhere:["地区","Where"], scGross:["税前 / 年","Gross / yr"], scNetM:["每月到手","Net / mo"], scNetY:["全年到手","Net / yr"], scDef:["默认","Default"], scUse:["用于规划","Use for plan"], scUsed:["规划用","Feeds the plan"],
     incRep:["多久一次","How often"], cmpGo:["对比","Compare"], cmpT:["存档对比","Compare scenarios"], cmpBack:["‹ 存档","‹ Scenarios"], cmpBase:["基准","Baseline"], cmpWith:["对比","Against"], cmpN1:["按","Averaged over"], cmpN2:["年平均","years"], cmpN:["按几年平均","Averaged over (years)"], cmpFx:["汇率","Exchange rate"], cmpFxL:["汇率 · 1 $ =","Rate · $1 ="], cmpCur:["折成","Shown in"], cmpEven:["开多少才打平","Break-even pay"], cmpByL:["打平看哪一项","Break even on"],
     worth:["资产净值","Net worth"],
-    rgT:["粗算","Rough plan"], rgHint:["一年下来花多少、投多少、剩多少","Where a year of take-home goes"], rgNamePh:["花在哪","What for"], rgPerM:["每月","Per month"], rgPerY:["每年","Per year"], rgSpend:["支出","Spending"], rgInvest:["投资","Investing"], rgAddS:["＋ 支出","＋ Spending"], rgAddI:["＋ 投资","＋ Investing"], rgPlan:["从规划带入","Fill from the plan"], rgGain:["一年后多出","Up after a year"], rgYrs:["年后 · 投资年化","years on · investments grow"], rgRet:["%","% a year"], rgAmt:["金额","Amount"], rgKind:["算作","Counts as"], rgPer:["怎么填","Entered"], rgNameL:["名称","Name"], rgYrsL:["看几年后","Years ahead"], rgRetL:["投资年化 %","Investments grow % a year"], rgGrow:["其中投资收益","Of which growth"],
+    rgT:["粗算","Rough plan"], rgHint:["一年下来花多少、投多少、剩多少","Where a year of take-home goes"], rgNamePh:["花在哪","What for"], rgPerM:["每月","Per month"], rgPerY:["每年","Per year"], rgSpend:["支出","Spending"], rgInvest:["投资","Investing"], rgAddS:["＋ 支出","＋ Spending"], rgAddI:["＋ 投资","＋ Investing"], rgPlan:["从规划带入","Fill from the plan"], rgGain:["一年后多出","Up after a year"], rgYrs:["年后 · 投资年化","years on · investments grow"], rgRet:["%","% a year"], rgAmt:["金额","Amount"], rgKind:["算作","Counts as"], rgPer:["怎么填","Entered"], rgNameL:["名称","Name"], rgYrsL:["看几年后","Years ahead"], rgRetL:["投资年化 %","Investments grow % a year"], rgGrow:["其中投资收益","Of which growth"], rgRest:["剩下的","The rest"], rgMo:["/月","/mo"],
     ctrL:["国家","Country"], ctrUS:["美国","United States"], ctrCN:["中国","China"], cnCity:["城市","City"],
     cnPay:["薪资","Pay"], cnPayHint:["月薪按「月」填 · 其余按「年」填","Monthly pay · the rest per year"], cnWage:["月薪（税前）","Monthly pay (gross)"], cnBonus:["年终奖","Annual bonus"], cnBonusTax:["年终奖计税","Bonus is taxed"], cnBtAuto:["自动选少的","Whichever is lower"], cnBtSep:["单独计税","Separately"], cnBtIn:["并入综合所得","With annual income"],
     cnRsu:["股权激励","Equity"], cnRsuL:["股权激励（RSU、期权）","Equity (RSU, options)"], cnRsuM:["股权激励","Equity"], cnExtra:["其他现金收入","Other cash pay"], cnExtraL:["其他现金收入（签字费、季度奖）","Other cash (sign-on, quarterly bonus)"], cnExtraM:["其他现金","Other cash"], cnPaidR:["股权怎么发","Equity paid"], cnPaidE:["其他现金怎么发","Other cash paid"],
@@ -1441,8 +1441,19 @@ class Component extends DCLogic {
           /* 手续费是跟着这次换汇记的，一起删 */
           onDel:() => arm ? this.setState(s => ({ swaps:(s.swaps || []).filter(x => x.id !== w.id), entries:w.fee ? s.entries.filter(x => x.id !== w.fee) : s.entries, swArm:null })) : this.setState({ swArm:w.id }) }; }) };
   }
-  /* 粗算往后推：一年投 iv，平摊到十二个月、每个月月底投一次，投进去以后按年化 g 复利，N 年后一共值多少。亏到 −100% 为止 */
-  rgFv(iv, g, N){ const q = Math.max(-1, g), m = Math.pow(1 + q, 1 / 12) - 1; return Math.abs(m) < 1e-9 ? iv * N : iv / 12 * (Math.pow(1 + q, N) - 1) / m; }
+  /* ---------- 粗算 ----------
+     几行支出和投资。填了数的按 amt、per 算；rest 是选了「剩下的」，只有一项能选，多出来的不算。
+     rgSum 把几行加起来：sp、iv 是填了数的一年一共花掉、投资多少，rest 是「剩下的」那一项算作哪一样（没有就是空的），rid 是它的 id */
+  rgYr(r){ return this.n(r.amt) * (r.per === 'y' ? 1 : 12); }
+  rgSum(rg){ const q = { rows:(rg && Array.isArray(rg.rows) ? rg.rows : []).filter(Boolean), sp:0, iv:0, rest:'', rid:'' };
+    q.rows.forEach(r => { const k = r.kind === 'invest' ? 'iv' : 'sp'; if (!r.rest) q[k] += this.rgYr(r); else if (!q.rest) { q.rest = k; q.rid = r.id; } }); return q; }
+  /* 一年到手 net 时，一共花掉 sp、投资 iv；x 是「剩下的」那一项：到手减掉填了数的，不够减就是 0 */
+  rgAt(q, net){ const o = { sp:q.sp, iv:q.iv, x:q.rest ? Math.max(0, net - q.sp - q.iv) : 0 }; if (q.rest) o[q.rest] += o.x; return o; }
+  /* 一年的结果，再往后推。left 剩下的现金，gain 一年后多出（剩下的现金 + 投资 + 进入账户）。
+     ys 是往后每一年的 [到手现金, 进入账户]：end 是最后一共多少，grow 是其中的投资收益。投资平摊到每个月月底投，投进去以后按年化 g 复利（亏到 −100% 为止），其余不计收益 */
+  rgRun(q, g, net, acct, ys){ const a = this.rgAt(q, net), G = Math.max(-1, g), m = Math.pow(1 + G, 1 / 12) - 1, k = Math.abs(m) < 1e-9 ? 1 : G / 12 / m; let cash = 0, put = 0, fv = 0;
+    ys.forEach(([c, b]) => { const y = this.rgAt(q, c); cash += c - y.sp - y.iv + b; put += y.iv; fv = fv * (1 + G) + y.iv * k; });
+    return Object.assign(a, { left:net - a.sp - a.iv, gain:net - a.sp + acct, grow:fv - put, end:cash + fv }); }
   /* 只有第一年才有的单笔收入 */
   incOnce(i){ return i.payout === 'lump' && i.rep !== 'yr'; }
   /* ---------- 存档对比 ----------
@@ -1460,13 +1471,13 @@ class Component extends DCLogic {
     const X = mixed && Q.cur ? Q.cur : cur(base), conv = (v, a, b) => a === b ? v : b === 'CNY' ? v * fx : v / fx, W = (v, c) => this.fC(Math.round(v), this.SY[c]);
     const once = i => this.incOnce(i);
     /* 一份存档平均每年的数，是它自己的币种；给了 pay 就把工资换成它再算 */
-    const calc = (x, pay) => { const d = x.d, r = rough(d); let o;
-      if (cny(x)) { const ys = this.cnYears(pay == null ? d.cn : Object.assign({}, d.cn, { wage:pay }), N), y1 = ys[0], a = k => ys.reduce((t, y) => t + y[k], 0) / N;
+    const calc = (x, pay) => { const d = x.d, r = rough(d); let o, each;
+      if (cny(x)) { const ys = this.cnYears(pay == null ? d.cn : Object.assign({}, d.cn, { wage:pay }), N), y1 = ys[0], a = k => ys.reduce((t, y) => t + y[k], 0) / N; each = ys.map(y => [y.netY, y1.acct]);
         o = { pay:y1.w, gross:a('gross'), tax:['tw', 'tS', 'tEx', 'tb', 'tR'].reduce((t, k) => t + a(k), 12 * y1.si), fsa:0, netM:y1.netM, netY:a('netY'), acct:y1.acct, nc:a('nc') }; }
-      else { const inc = (Array.isArray(d.incomes) ? d.incomes : []).filter(Boolean), m1 = run(d, inc, pay), m2 = N > 1 && inc.some(once) ? run(d, inc.filter(i => !once(i)), pay) : m1, a = k => (m1[k] + (N - 1) * m2[k]) / N;
+      else { const inc = (Array.isArray(d.incomes) ? d.incomes : []).filter(Boolean), m1 = run(d, inc, pay), m2 = N > 1 && inc.some(once) ? run(d, inc.filter(i => !once(i)), pay) : m1, a = k => (m1[k] + (N - 1) * m2[k]) / N; each = Array.from({ length:N }, (_, i) => i ? [m2.netCash, m2.intoAcct] : [m1.netCash, m1.intoAcct]);
         o = { pay:m1.salary, gross:a('gross'), tax:a('tax'), fsa:a('fsa'), netM:m1.netCashM, netY:a('netCash'), acct:a('intoAcct'), nc:0 }; }
       o.worth = o.netY + o.acct + o.nc;
-      if (r.has) Object.assign(o, { sp:r.sp, iv:r.iv, left:o.netY - r.sp - r.iv, gain:o.netY - r.sp + o.acct, end:N * (o.netY + o.acct - r.sp - r.iv) + this.rgFv(r.iv, r.g, N) });
+      if (r.has) { const t = this.rgRun(r.q, r.g, o.netY, o.acct, each); ['sp', 'iv', 'left', 'gain', 'end'].forEach(k => { o[k] = t[k]; }); }
       return o; };
     const R = on.map(x => ({ x, v:calc(x) })), B = R[0].v, any = k => R.some(r => r.v[k] > .5), see = (r, k) => ok ? conv(r.v[k], cur(r.x), X) : r.v[k], sc = r => ok ? X : cur(r.x), top = Math.max(1, ...R.map(r => see(r, 'worth')));
     const line = 'border-top:1px solid var(--line2);', pad = mb ? 'padding:8px 7px;' : 'padding:8px 12px;', bg = r => r === R[0] ? 'background:var(--card2);' : '', sm = mb ? 'font-size:12px;' : 'font-size:11.5px;';
@@ -1504,15 +1515,12 @@ class Component extends DCLogic {
     const book = z && !dead ? this.cvBook(R0, 'split', 'USD', cg.r) : S, FU = v => dead ? F(0) : z ? this.fC(v, '$') : F(v), FY = v => this.fC(v, '¥');
     const modelOf = d => { const k0 = this.state, k1 = this._cv; this.state = Object.assign({}, book, this.scPick(d)); if (z) this._cv = { s:'$', k:1, X:'USD', sum:false };
       try { return this.model(); } finally { this.state = k0; this._cv = k1; } };
-    /* 一份输入的结果：gross 税前，netM 每月到手，netY 全年到手现金，acct 进入账户，nc 不是现金的补贴（只算进资产净值），tot(N) 是前 N 年到手现金和进入账户一共多少（中国的每年可能不一样，美国的一次性单笔只有第一年有）；f 是它的金额怎么写 */
-    const sumOf = (d, m0) => { if (d.calcAt === 'cn') { const c = this.cnAvg(d.cn); return { cn:c, gross:c.gross, netM:c.netM, netY:c.netY, acct:c.acct, nc:c.nc, tot:N => this.cnYears(d.cn, N).reduce((a, y) => a + y.netY, N * c.acct), f:FY }; }
-      if (dead) return { dead:true, gross:0, netM:0, netY:0, acct:0, eff:0, tot:() => 0, f:FU }; const m = m0 || modelOf(d), all = q => q.netCash + q.intoAcct, inc = (Array.isArray(d.incomes) ? d.incomes : []).filter(Boolean);
-      return { gross:m.gross, netM:m.netCashM, netY:m.netCash, acct:m.intoAcct, eff:m.eff, tot:N => N > 1 && inc.some(i => this.incOnce(i)) ? all(m) + (N - 1) * all(modelOf(Object.assign({}, d, { incomes:inc.filter(i => !this.incOnce(i)) }))) : N * all(m), f:FU }; };
-    /* 粗算：sp 一年花掉，iv 一年投资，left 剩下的现金，gain 一年后多出（剩下的现金 + 投资 + 进入账户），end 是 N 年后一共多少：投资照 rgFv 算，grow 是其中的投资收益，其余不计收益，限年数的发完就没有了 */
-    const yr = r => n(r.amt) * (r.per === 'y' ? 1 : 12);
-    const rgOf = (rg, s) => { const rows = (rg && Array.isArray(rg.rows) ? rg.rows : []).filter(Boolean); let sp = 0, iv = 0; if (!s.dead) rows.forEach(r => { if (r.kind === 'invest') iv += yr(r); else sp += yr(r); });
-      const N = Math.min(60, Math.max(0, Math.round(n(rg && rg.yrs)))), g = n(rg && rg.ret) / 100, left = s.netY - sp - iv, grow = this.rgFv(iv, g, N) - N * iv;
-      return { rows, sp, iv, left, gain:left + iv + s.acct, N, grow, end:s.tot(N) - N * sp + grow, has:rows.length > 0 }; };
+    /* 一份输入的结果：gross 税前，netM 每月到手，netY 全年到手现金，acct 进入账户，nc 不是现金的补贴（只算进资产净值），ys(N) 是往后 N 年每年的 [到手现金, 进入账户]（中国的每年可能不一样，美国的一次性单笔只有第一年有）；f 是它的金额怎么写 */
+    const sumOf = (d, m0) => { if (d.calcAt === 'cn') { const c = this.cnAvg(d.cn); return { cn:c, gross:c.gross, netM:c.netM, netY:c.netY, acct:c.acct, nc:c.nc, ys:N => this.cnYears(d.cn, N).map(y => [y.netY, c.acct]), f:FY }; }
+      if (dead) return { dead:true, gross:0, netM:0, netY:0, acct:0, eff:0, ys:() => [], f:FU }; const m = m0 || modelOf(d), inc = (Array.isArray(d.incomes) ? d.incomes : []).filter(Boolean);
+      return { gross:m.gross, netM:m.netCashM, netY:m.netCash, acct:m.intoAcct, eff:m.eff, f:FU,
+        ys:N => { const m2 = N > 1 && inc.some(i => this.incOnce(i)) ? modelOf(Object.assign({}, d, { incomes:inc.filter(i => !this.incOnce(i)) })) : m; return Array.from({ length:N }, (_, i) => i ? [m2.netCash, m2.intoAcct] : [m.netCash, m.intoAcct]); } }; };
+    const rgOf = (rg, s) => { const q = this.rgSum(s.dead ? null : rg), N = Math.min(60, Math.max(0, Math.round(n(rg && rg.yrs)))); return Object.assign(this.rgRun(q, n(rg && rg.ret) / 100, s.netY, s.acct, s.ys(N)), { rows:this.rgSum(rg).rows, rid:q.rid, N, has:this.rgSum(rg).rows.length > 0 }); };
     /* 粗算的金额跟着这份测算的币种走，所以美国的记在 rough，中国的记在 cn.rough，来回切不会串 */
     const rgD = d => d.calcAt === 'cn' ? (d.cn || {}).rough : d.rough;
     const stN = id => { const s = this.STATES.find(x => x.id === id) || this.STATES[0]; return String((E && this.STATE_EN[s.id]) || s.name).replace(/\s*[（(].*$/, ''); };
@@ -1541,25 +1549,28 @@ class Component extends DCLogic {
       const usd = c0 ? this.cvBook(R0, 'split', 'USD', this.cvGet(R0).r) : S;
       const run = (d, inc, pay) => { const k0 = this.state, k1 = this._cv; this.state = Object.assign({}, usd, this.scPick(d), { incomes:inc }); if (c0) this._cv = { s:'$', k:1, X:'USD', sum:false };
         try { if (pay != null) this.state.incomes = inc.concat({ id:'_pay', payout:'monthly', amount:pay - inc.reduce((a, i) => a + (i.payout === 'lump' ? 0 : this.incAmt(i)), 0) }); return this.model(); } finally { this.state = k0; this._cv = k1; } };
-      const rough = d => { const q = rgD(d) || {}, rs = (Array.isArray(q.rows) ? q.rows : []).filter(Boolean), sum = k => rs.reduce((a, r) => a + ((r.kind === 'invest') === k ? yr(r) : 0), 0); return { has:rs.length > 0, sp:sum(false), iv:sum(true), g:n(q.ret) / 100 }; };
+      const rough = d => { const q = this.rgSum(rgD(d)); return { has:q.rows.length > 0, q, g:n((rgD(d) || {}).ret) / 100 }; };
       o.cmp = this.cmpVals(S, all, run, rough, d => d.calcAt === 'cn' ? (x => E ? x.en : x.zh)(this.CNC.find(x => x.id === (d.cn || {}).city) || this.CNC[0]) : stN(d.stateId), L, T); o.scWide = o.cmp.wide; }
 
     /* ---------- 粗算 ---------- */
     const pc = v => base > 0 ? Math.round(v / base * 100) + '%' : '', tot = Math.max(base, g.sp + g.iv, 1), wd = v => 'width:' + (Math.max(0, v) / tot * 100).toFixed(2) + '%;background:';
     const rgSet = fn => this.setIn(s => s.calcAt === 'cn' ? { cn:Object.assign(this.cnDef(), s.cn, { rough:fn((s.cn || {}).rough || {}) }) } : { rough:fn(s.rough || {}) }), RG = rgD(D) || {}, rowSet = (id, k) => e => { const v = e.target.value; rgSet(r => Object.assign({}, r, { rows:(r.rows || []).map(x => x && x.id === id ? Object.assign({}, x, { [k]:v }) : x) })); };
+    /* 选了「剩下的」，原来填的数留着，改回每月、每年时接着用；别的一项原来选着的就让出来 */
+    const perSet = (id, v) => rgSet(r => Object.assign({}, r, { rows:(r.rows || []).map(x => { const me = !!x && x.id === id; if (!x || !me && !(v === 'rest' && x.rest)) return x; const o = Object.assign({}, x); delete o.rest; return Object.assign(o, !me ? {} : v === 'rest' ? { rest:true } : { per:v }); }) }));
     const rgAdd = kind => then => { const id = this.uid(); rgSet(r => Object.assign({}, r, { rows:(r.rows || []).concat({ id, name:'', amt:'', per:'m', kind }) })); if (typeof then === 'function') then(id); };
     const KC = { spend:'var(--violet)', invest:'var(--green)' }, KL = { spend:T.rgSpend, invest:T.rgInvest };
     const plan = c || dead ? [] : [[L('固定支出','Fixed costs'), this.fixSum(book), 'spend'], [L('日常支出','Everyday spending'), (book.plans || []).reduce((a, p) => a + (p.cat === 'spend' ? n(p.amount) : 0), 0), 'spend'],
       [L('投资','Investing'), (book.plans || []).reduce((a, p) => a + (p.cat === 'invest' ? n(p.amount) : 0), 0), 'invest']].filter(r => r[1] > .005);
     o.rg = { sym:c ? '¥' : '$', has:g.has, none:!g.has,
-      rows:g.rows.map(r => { const kind = r.kind === 'invest' ? 'invest' : 'spend', per = r.per === 'y' ? 'y' : 'm';
-        return { id:r.id, name:r.name || '', shown:r.name || L('未命名','Untitled'), amt:r.amt == null ? '' : r.amt, per, kind, dot:'background:' + KC[kind], fYr:f(yr(r)), sub:KL[kind] + ' · ' + (per === 'y' ? T.rgPerY : T.rgPerM) + ' ' + f(n(r.amt)),
-          onName:rowSet(r.id, 'name'), onAmt:rowSet(r.id, 'amt'), onPer:rowSet(r.id, 'per'), onKind:rowSet(r.id, 'kind'), c1:kind === 'spend' ? 'on' : '', c2:kind === 'invest' ? 'on' : '', p1:per === 'm' ? 'on' : '', p2:per === 'y' ? 'on' : '',
-          setSpend:() => rowSet(r.id, 'kind')({ target:{ value:'spend' } }), setInvest:() => rowSet(r.id, 'kind')({ target:{ value:'invest' } }), setM:() => rowSet(r.id, 'per')({ target:{ value:'m' } }), setY:() => rowSet(r.id, 'per')({ target:{ value:'y' } }),
+      rows:g.rows.map(r => { const kind = r.kind === 'invest' ? 'invest' : 'spend', per = r.per === 'y' ? 'y' : 'm', rest = !!r.rest, x = r.id === g.rid ? g.x : 0;
+        return { id:r.id, name:r.name || '', shown:r.name || L('未命名','Untitled'), amt:r.amt == null ? '' : r.amt, per, kind, dot:'background:' + KC[kind], fYr:f(rest ? x : this.rgYr(r)), sub:KL[kind] + ' · ' + (rest ? T.rgRest : (per === 'y' ? T.rgPerY : T.rgPerM) + ' ' + f(n(r.amt))),
+          rest, typed:!rest, perV:rest ? 'rest' : per, fRest:this.fC(Math.round(x / 12), ''),
+          onName:rowSet(r.id, 'name'), onAmt:rowSet(r.id, 'amt'), onPer:e => perSet(r.id, e.target.value), onKind:rowSet(r.id, 'kind'), c1:kind === 'spend' ? 'on' : '', c2:kind === 'invest' ? 'on' : '', p1:!rest && per === 'm' ? 'on' : '', p2:!rest && per === 'y' ? 'on' : '', p3:rest ? 'on' : '',
+          setSpend:() => rowSet(r.id, 'kind')({ target:{ value:'spend' } }), setInvest:() => rowSet(r.id, 'kind')({ target:{ value:'invest' } }), setM:() => perSet(r.id, 'm'), setY:() => perSet(r.id, 'y'), setRest:() => perSet(r.id, 'rest'),
           onDel:() => rgSet(q => Object.assign({}, q, { rows:(q.rows || []).filter(x => x && x.id !== r.id) })) }; }),
       addSpend:rgAdd('spend'), addInvest:rgAdd('invest'), canPlan:!g.has && plan.length > 0,
       fromPlan:() => rgSet(r => Object.assign({}, r, { rows:plan.map(p => ({ id:this.uid(), name:p[0], amt:String(Math.round(p[1] * 100) / 100), per:'m', kind:p[2] })) })),
-      bar:[{ st:wd(g.sp) + KC.spend }, { st:wd(g.iv) + KC.invest }, { st:wd(g.left) + 'var(--cyan)' }],
+      bar:[[g.sp, KC.spend], [g.iv, KC.invest], [g.left, 'var(--cyan)']].filter(b => b[0] > .005).map(b => ({ st:wd(b[0]) + b[1] })),
       res:[{ k:L('花掉','Spent'), v:f(g.sp), m:f(g.sp / 12), p:pc(g.sp), dot:'background:' + KC.spend, vs:'' }, { k:L('投资','Invested'), v:f(g.iv), m:f(g.iv / 12), p:pc(g.iv), dot:'background:' + KC.invest, vs:'' },
         g.left < -.005 ? { k:L('不够','Short by'), v:f(-g.left), m:f(-g.left / 12), p:'', dot:'background:var(--red)', vs:'color:var(--red)' } : { k:L('剩下现金','Cash left'), v:f(g.left), m:f(g.left / 12), p:pc(g.left), dot:'background:var(--cyan)', vs:'' }],
       fBase:f(base), gainL:c && c.N > 1 ? L('平均每年多出','Up per year, avg') : T.rgGain, fGain:f(g.gain), gainSt:g.gain < -.005 ? 'color:var(--red)' : 'color:var(--green)', gainNote:L('剩下的现金 + 投资 + 进入账户 ','Cash left + invested + into accounts ') + f(A.s.acct),
