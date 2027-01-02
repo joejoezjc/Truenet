@@ -10,7 +10,7 @@ const CN = (cn, o) => Object.assign({}, US(), { calcAt:'cn', cn:Object.assign({ 
 const BASE = Object.assign({ firstRun:false, month:'2026-12', tab:'income', mTab:'income', incView:'calc', cvM:'split', cvC:'USD', cvB:'USD', entries:[], fixed:[], plans:[], lumps:[], rough:RG(1500, 800),
   scens:[{ id:'cn1', name:'北京', d:CN() }, { id:'us2', name:'华盛顿州', d:US({ stateId:'WA', incomes:[{ id:'w', name:'工资', amount:150000, payout:'monthly' }, { id:'s', name:'签字费', amount:20000, payout:'lump' }], rough:RG(1500, 800) }) }] }, US());
 /* 对比表里的数：每行每份一个 [数, 差多少, 第二行] */
-const look = p => p.evaluate(() => { const c = window.__tnApp.renderVals().cmp; if (!c) return null; const num = t => t == null || t === '' ? null : t === '—' ? '—' : +String(t).split(' · ')[0].replace('−', '-').replace(/[^0-9.-]/g, ''), o = { cols:c.cols.map(x => x.name).join(), n:c.nPh, noFx:c.noFx, mixed:c.mixed, cur:c.cur, by:c.bys.map(b => b.id).join(), sym:c.rows[0].cells.map(x => x.v[0]).join('') };
+const look = p => p.evaluate(() => { const c = window.__tnApp.renderVals().cmp; if (!c) return null; const num = t => t == null || t === '' ? null : t === '—' ? '—' : +String(t).split(' · ')[0].replace('−', '-').replace(/[^0-9.-]/g, ''), o = { cols:c.cols.map(x => x.name).join(), n:c.nPh, noFx:c.noFx, mixed:c.mixed, cur:c.cur, ends:c.ePh, by:c.bys.map(b => b.id).join(), sym:c.rows[0].cells.map(x => x.v[0]).join('') };
   c.rows.forEach(r => { o[r.id] = r.cells.map(x => num(x.v)); o[r.id + 'D'] = r.cells.map(x => r.id === 'even' ? x.d2 : x.d ? num(x.d) || x.d : ''); }); return o; });
 const cmp = (p, o) => p.evaluate(o => window.__tnApp.setState({ cmp:o }), o).then(() => wait(120));
 (async () => {
@@ -47,6 +47,16 @@ const cmp = (p, o) => p.evaluate(o => window.__tnApp.setState({ cmp:o }), o).the
   await cmp(p, {}); await p.fill('#tn-cmpn', '4'); await wait(250); v = await look(p);
   has('按 4 年平均：一次性的签字费只算第一年', v, { netM:[5948, 2094, 8533], netY:[74898, 25127, 105809], gross:[105000, 34286, 155000], tax:[20103, 5045, 34192], worth:[87898, 33355, 125309] }); /* 投资每月月底投 800、年化 6%，一个月一个月滚四年是 43139.06 */
   has('4 年后累计：投资平摊到每个月投、按年化 6%', v, { end:[284329, 99136, 433973] });
+  /* 预期年度涨幅在表里填：默认 5%、北京 8%、华盛顿州 3%。每一年照涨了以后的工资算一遍，签字费只有第一年，再平均、再往后推 */
+  const upOf = n => dlg.getByLabel(n + ' · 预期年度涨幅'); await upOf('默认').fill('5'); await upOf('北京').fill('8'); await upOf('华盛顿州').fill('3'); await wait(250); v = await look(p);
+  ok('在对比表里填，各写进各的那一份', await p.evaluate(() => { const s = window.__tnApp.state; return [s.raise, s.scens[0].d.cn.raise, s.scens[0].d.raise, s.scens[1].d.raise].join(); }) === '5,8,,3');
+  has('平均的是涨了以后的', v, { netM:[6352, 2333, 8881], netY:[79747, 27998, 109992], acct:[14008, 9270, 20395], gross:[112753, 38624, 161886], tax:[22231, 5991, 36206], worth:[93755, 37268, 130387] }); has('累计也是', v, { end:[307759, 114787, 454287], ends:'4' });
+  ok('打平也照涨了以后的算：华盛顿州起薪 103,024，北京月薪 58,140', JSON.stringify(v.even) === '[100000,58140,103024]', v.even);
+  /* ---- 几年后累计：年数自己填，和按几年平均分开 ---- */
+  await p.fill('#tn-cmpe', '6'); await wait(250); v = await look(p); has('累计看 6 年后，平均还是 4 年', v, { end:[484120, 189338, 700019], netY:[79747, 27998, 109992], ends:'4' }); ok('标签写着年后累计', await p.locator('#tn-cmpe').locator('xpath=..').innerText() === '年后累计');
+  await set({ rough:RG(1500, 800) }); await set({ rough:Object.assign(RG(1500, 800), { yrs:'6' }) }); ok('和粗算卡片上的「6 年后累计」一样', await p.evaluate(() => { const V = window.__tnApp.renderVals(); return Math.round(+V.rg.fEnd.replace(/[^0-9.]/g, '')); }) === 484120); v = null;
+  await cmp(p, {}); v = await look(p); has('只看一年：累计默认照粗算里填过的年数', v, { netY:[85450, 25127, 116061], ends:'6', end:[484120, 189338, 700019] }); await p.fill('#tn-cmpe', '1'); await wait(200); v = await look(p); has('填 1 就是一年后', v, { end:[80711, 24784, 117822] });
+  await set({ rough:BASE.rough, scens:BASE.scens, raise:'' }); await cmp(p, { n:'4' });
   /* 「剩下的」：每年的到手减去花掉的 18000 都投进去，第一年 67450，以后每年 53380；账户 13000 × 4，投资一个月一个月滚、年化 6% */
   const REST = (sp, kind, o) => Object.assign({ rows:[{ id:'r1', name:'房租', amt:sp, per:'m', kind:'spend' }, { id:'r2', name:'剩', amt:'', per:'m', kind, rest:true }], yrs:'', ret:'6' }, o);
   await set({ rough:REST(1500, 'invest', { yrs:'4' }), scens:BASE.scens.map(x => x.id === 'cn1' ? Object.assign({}, x, { d:CN({ rough:REST(5000, 'spend') }) }) : x) }); v = await look(p);
@@ -56,7 +66,7 @@ const cmp = (p, o) => p.evaluate(o => window.__tnApp.setState({ cmp:o }), o).the
   await set({ incomes:BASE.incomes.map(i => i.id === 's' ? Object.assign({}, i, { rep:'yr' }) : i) }); v = await look(p); has('改成每年都有，4 年平均就不变', v, { netY:[85450, 25127, 105809] }); await set({ incomes:BASE.incomes });
   await set({ cmp:{}, scens:BASE.scens.map(x => x.id === 'cn1' ? Object.assign({}, x, { d:CN({ avg:'3', subs:[{ id:'k', k:'settle', amt:'50000', per:'y', once:true, tax:'w' }] }) }) : x) }); v = await look(p);
   /* 安家费 5 万第一年多到手 41,803.6，三年平均 13,934.53；默认那份三年平均 (85,450 + 71,380 × 2) ÷ 3 */
-  has('没填年数就照中国那份填过的均摊', v, { n:'3', netY:[76070, 27117, 106948] }); await p.fill('#tn-cmpn', '1'); await wait(200); v = await look(p); has('自己填 1 就只看第一年', v, { netY:[85450, 31099, 116061] });
+  has('没填年数就照中国那份填过的均摊', v, { n:'3', netY:[76070, 27117, 106948] }); await p.fill('#tn-cmpn', '1'); await wait(200); v = await look(p); has('自己填 1 就只看第一年', v, { netY:[85450, 31099, 116061], ends:'1' });
 
   /* ---- 汇率：没填过就借中国那份股权里的；怎么看币种都不影响 ---- */
   await set({ cmp:{}, fxr:'', scens:BASE.scens.map(x => x.id === 'cn1' ? Object.assign({}, x, { d:CN({ rsuCur:'usd', rsuUsd:'', rsuFx:'7' }) }) : x) }); v = await look(p); has('借股权那格的汇率', v, { noFx:false, worth:[98450, 33355, 135561] }); ok('借来的写成灰字，不算填过', await p.evaluate(() => { const e = document.getElementById('tn-cmpfx'); return e.placeholder === '7' && e.value === '' && !window.__tnApp.state.fxr; }));
@@ -78,6 +88,7 @@ const cmp = (p, o) => p.evaluate(o => window.__tnApp.setState({ cmp:o }), o).the
   await wait(3500); const B = await M.device('手机', { vp:{ width:440, height:894 }, mobile:true, key:'good', now:'2026-12-24T10:05:00-06:00' }), m = B.p; m.setDefaultTimeout(8000); await B.open(); await wait(1500); await m.evaluate(() => window.__tnApp.setState({ mTab:'income', incView:'calc' })); await wait(400);
   const sheet = m.locator('#m-sheet'); await m.locator('.m-page .m-link', { hasText:'存档' }).tap(); await wait(500); await sheet.locator('button', { hasText:/^对比$/ }).tap(); await wait(500); v = await look(m); has('手机上一样（签字费已经改成每年）', v, { cols:'默认,北京,华盛顿州', worth:[98450, 33355, 135561] });
   ok('标题和表都在', /存档对比/.test(await sheet.innerText()) && /开多少才打平/.test(await sheet.innerText())); await sheet.locator('select').first().selectOption('us2'); await wait(300); await sheet.locator('.m-chip', { hasText:'北京' }).tap(); await wait(300); v = await look(m); has('手机上换基准、点掉一份', v, { cols:'华盛顿州,默认', mixed:false });
+  await sheet.getByLabel('默认 · 预期年度涨幅').fill('5'); await sheet.getByLabel('看几年后').fill('2'); await wait(300); v = await look(m); ok('手机上也能在表里填涨幅和年数', v.end[1] === 166495 && await m.evaluate(() => window.__tnApp.state.raise) === '5', v.end);
   ok('没有横着撑出屏幕', await m.evaluate(() => document.documentElement.scrollWidth) === 440); await sheet.locator('.ok').tap(); await wait(400); ok('完成后回到存档列表', await sheet.locator('.m-row').count() === 3); await sheet.locator('.ok').tap(); await wait(300);
   await m.locator('.m-page .m-row', { hasText:'薪资构成' }).tap(); await wait(500); ok('手机上单笔收入也能选', /多久一次/.test(await sheet.innerText()) && await sheet.locator('select').filter({ has:m.locator('option[value="yr"]') }).inputValue() === 'yr');
   ok('没有报错', !A.bad().length && !B.bad().length, [...A.bad(), ...B.bad()].slice(0, 6)); await M.done(); console.log(bad ? bad + ' 项没过' : '全部通过'); process.exit(bad ? 1 : 0);

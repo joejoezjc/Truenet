@@ -8,7 +8,7 @@ const BASE = { firstRun:false, month:'2026-12', incView:'calc', stateId:'TX', st
 const look = p => p.evaluate(() => { const a = window.__tnApp, V = a.renderVals(), s = a.state, num = t => typeof t === 'string' ? +t.replace('−', '-').replace(/[^0-9.-]/g, '') : NaN;
   return { worth:num(V.fWorth), netM:num(V.fNetCashMEst), netY:num(V.fNetCash), acct:num(V.fIntoAcct), sym:String(V.fWorth)[0], us:V.calcUS, rows:V.scRows.map(r => r.shown + (r.on ? '*' : '')).join(), list:V.scRows.map(r => [num(r.fGross), num(r.fNetM), num(r.fWorth), r.fGain === '—' ? null : num(r.fGain), r.where]),
     rg:V.rg.res.map(r => num(r.v)), pct:V.rg.res.map(r => r.p).join(), gain:num(V.rg.fGain), end:V.rg.hasEnd ? num(V.rg.fEnd) : null, grow:V.rg.hasGrow ? num(V.rg.fGrow) : null, canPlan:V.rg.canPlan, rgRows:V.rg.rows.map(r => r.name + ':' + r.amt + r.per + r.kind[0]).join(),
-    root:{ inc:s.incomes.map(i => i.amount).join(), st:s.stateId, at:s.calcAt, rough:s.rough ? (s.rough.rows || []).length : null, view:s.scView || null, n:(s.scens || []).length, cur:s.scCur, file:s.fileAs, sp:s.spInc, k401:s.pretax.t401 }, plan:Math.round(a.model().netCashM * 100) / 100 }; });
+    root:{ inc:s.incomes.map(i => i.amount).join(), st:s.stateId, at:s.calcAt, rough:s.rough ? (s.rough.rows || []).length : null, view:s.scView || null, n:(s.scens || []).length, cur:s.scCur, up:s.raise, file:s.fileAs, sp:s.spInc, k401:s.pretax.t401 }, plan:Math.round(a.model().netCashM * 100) / 100 }; });
 const act = (p, f) => p.evaluate('(async () => { const a = window.__tnApp, V = () => a.renderVals(), ev = v => ({ target:{ value:v } }); ' + f + ' })()').then(() => wait(250));
 const yrs = (p, o, N) => p.evaluate(([o, N]) => { const a = window.__tnApp, r = v => Math.round(v * 100) / 100, c = a.cnAvg(Object.assign({}, o, { avg:N })); return { each:a.cnYears(o, N).map(y => r(y.netY)).join(), N:c.N, netY:r(c.netY), sub:r(c.sub), nc:r(c.nc), tS:r(c.tS), gross:r(c.gross), acct:r(c.acct), rsu:r(c.rsu), tR:r(c.tR), eff:r(c.eff * 1e4) / 1e4, first:r(c.y1.netY) }; }, [o, N]);
 const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v => Math.round(v * 100) / 100; return { pen:r(c.pen), med:r(c.med), une:r(c.une), hf:r(c.hf), spec:c.spec, tw:r(c.tw), tb:r(c.tb), mode:c.mode, tS:r(c.tS), tSy:r(c.tSy), tSo:r(c.tSo), tEx:r(c.tEx), tR:r(c.tR), tIn:r(c.tIn), rsu:r(c.rsu), sub:r(c.sub), nc:r(c.nc), bp:c.bp, gross:r(c.gross), netY:r(c.netY), netM:r(c.netM), acct:r(c.acct), pkg:r(c.pkg), eff:r(c.eff * 1e4) / 1e4, jan:r(c.months[0].net), apr:r(c.months[3].tax), dec:r(c.months[11].net), sum:r(c.months.reduce((t, m) => t + m.tax, 0)) }; }, o);
@@ -65,6 +65,9 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   await eqY('每年都有的，均摊了也不变', Object.assign({ rsu:100000, bonus:36000, subs:[sub(1000, 'm', 'w'), sub(3000, 'y', 'n')] }, BJ), 4, { netY:184257.6 + 92520 + 34920 + 3000, first:184257.6 + 92520 + 34920 + 3000 });
   /* 上海那份：400,764.84 + 12,000 还是 25%，+ 8,000 跨过 42 万（7,235.16 × 25% + 764.84 × 30%），后面的其他现金收入、年终奖都在 30% 这一档 */
   /* 非现金：照样计税，价值不算进到手，另外记在 nc。购车补贴 2.4 万并入工资：125,964 + 24,000 = 149,964，× 20% − 16,920 = 13,072.8，多 2,996.4 */
+  /* 涨 10%：月薪、年终奖、每年都有的其他现金收入跟着涨，按年的补贴和股权不涨。第一年 243,597.6 + 股权 47,520；第二年月薪 22,000：个税 11,992.8 + 补贴 1,000 + 其他现金 2,200 + 年终奖 6,390 */
+  const UP = { city:'bj', wage:20000, bonus:60000, extra:10000, rsu:50000, subs:[sub(5000, 'y', 'w')], raise:'10' };
+  await eqY('预期年度涨幅：哪些涨、哪些不涨', UP, 2, { each:'291117.6,312501.2', gross:380500, acct:60480, rsu:50000, sub:5000, first:291117.6 }); await eqY('一次性的其他现金收入第二年没有，也不涨', Object.assign({}, UP, { exN:'1' }), 2, { each:'291117.6,303701.2' });
   const kind = r => Object.assign({ nc:true }, r);
   await eq('购车补贴 2.4 万不是现金：到手少掉税，价值另外记', Object.assign({ subs:[kind(once(24000, 'w'))] }, BJ), { tw:10076.4, tSo:2996.4, sub:24000, nc:24000, gross:264000, netY:172891.2, netM:14657.3 });
   await eq('非现金按 20%、免税也一样', Object.assign({ subs:[kind(once(24000, 'o')), kind(sub(3000, 'y', 'n'))] }, BJ), { tS:4800, nc:27000, netY:171087.6 });
@@ -115,6 +118,18 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   await perOf(1).selectOption('rest'); await wait(250); v = await look(p); q = await rs(); ok('同一时间只有一项：改选日常支出，投资回到原来填的', near({ a:v.rg[0], b:v.rg[1], c:v.rg[2] }, { a:61780, b:9600, c:0 }) && q.kept === '固定支出:1500m,日常支出:700m*,投资:800m,旅行:6000y', [v.rg, q]);
   await perOf(1).selectOption('m'); await wait(250); v = await look(p); q = await rs(); ok('改回每月，原来填的还在', near({ a:v.rg[0], b:v.rg[1], c:v.rg[2] }, { a:32400, b:9600, c:29380 }) && q.kept === r0.kept && q.on === '' && await box.count() === 0, [v.rg, q]);
 
+  /* ---- 预期年度涨幅：第一年照现在的，第二年起每年涨。涨 5%：到手 71,380、74,507.5、77,791.38，账户 13,000、13,650、14,332.5；花 32,400、投 9,600，年化 10%，三年后 171,868.72 ---- */
+  const dl = p.locator('.tn-dlg'), openList = async () => { await p.locator('button', { hasText:/^存档.*▼$/ }).click(); await wait(250); }, shut = async () => { await dl.locator('button', { hasText:/^×$/ }).first().click(); await wait(200); }, line = p.getByRole('button', { name:/^预期年度涨幅 / });
+  const pays = async x => { await p.evaluate(x => window.__tnApp.setState({ incomes:x }), x); await wait(250); return look(p); }, raise = async x => { await act(p, 'V().onRaise(ev("' + x + '"));'); return look(p); };
+  ok('没填涨幅，页面上不提', await p.getByText('预期年度涨幅').count() === 0); await openList(); await dl.locator('input.tn-up').fill('5'); await wait(250); v = await look(p);
+  ok('在存档列表里填：今年的数不变，三年后跟着涨', near(v, { netY:71380, worth:84380, gain:51980, end:171868.72, grow:4407.34 }) && v.root.up === '5' && v.plan === 5948.33 && await dl.count() === 1, v); await shut();
+  ok('填了才在薪资构成里写一行', await line.innerText() === '预期年度涨幅 5% · 第 2 年薪资 $105,000', await line.allInnerTexts()); await line.click(); await wait(250); ok('点那一行打开存档列表', await dl.locator('input.tn-up').inputValue() === '5'); await shut();
+  await perOf(2).selectOption('rest'); await wait(250); v = await look(p); ok('「剩下的」也按涨了以后的到手算', near({ b:v.rg[1] }, { b:38980 }) && near(v, { end:186113.53, grow:18652.15 }), [v.rg, v.end, v.grow]); await perOf(2).selectOption('m'); await wait(200);
+  v = await pays(inc0.concat({ id:'b', name:'奖金', amount:10000, payout:'lump', rep:'yr' }, { id:'s', name:'签字费', amount:20000, payout:'lump', rep:'once' })); ok('每年都有的奖金跟着涨，一次性的只有第一年', near(v, { netY:92485, end:208116.55 }), [v.netY, v.end]);
+  v = await pays([{ id:'w', name:'时薪', payout:'hourly', rate:50, hpw:40, wpy:50 }]); ok('按时薪填的一样涨', near(v, { netY:71380, end:171868.72 }), [v.netY, v.end]); v = await pays(inc0);
+  v = await raise(-20); const dn = await raise(-150); ok('填负数就每年降，最多降到没有', near(v, { end:117149.34 }) && near(dn, { netY:71380, end:-8412.66 }), [v.end, dn.end]); v = await raise('');
+  ok('清掉就和没填一样，也没有多存东西', near(v, { end:160347.34 }) && await line.count() === 0 && await p.evaluate(() => !/"_k"/.test(JSON.stringify(window.__tnApp.snapshot()))), v.end);
+
   /* ---- 存档 ---- */
   await act(p, 'V().scAdd();'); v = await look(p); ok('另存一份：和当前一样，并切过去', v.rows === '默认,存档 1*' && near(v, { netY:71380, worth:84380, gain:51980 }) && v.root.n === 1, v);
   await act(p, 'V().incomes[0].onAmt(ev("150000")); V().onState(ev("CA")); V().onP401(ev("0")); V().scRows[1].onName(ev("涨薪"));'); v = await look(p);
@@ -132,6 +147,11 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   await act(p, 'V().setUS();'); v = await look(p); ok('同一份切回美国：各记各的粗算', v.us && v.sym === '$' && v.rgRows === '固定支出:1500ms,日常支出:700ms,投资:800mi,旅行:6000ys', v.rgRows);
   await act(p, 'V().setCN();'); v = await look(p); ok('再切回中国，填过的还在', near(v, { netY:175887.6 }) && v.rgRows === '房租:5000ms' && v.root.n === 2, v);
   await act(p, 'V().rg.addInvest(); await 0; V().rg.rows[1].setRest();'); v = await look(p); ok('中国的也能选「剩下的」', near({ a:v.rg[0], b:v.rg[1], c:v.rg[2] }, { a:60000, b:115887.6, c:0 }) && near(v, { gain:173487.6 }), v); await act(p, 'V().rg.rows[1].onDel();'); v = await look(p); ok('删掉那一项就回去了', v.rgRows === '房租:5000ms' && near({ c:v.rg[2] }, { c:115887.6 }), v);
+  /* 涨 10%，三年到手 175,887.6、192,571.2、208,939.2，公积金 57,600、63,360、69,696；每年花 60,000 */
+  await raise(10); await act(p, 'V().rg.onYrs(ev("3"));'); v = await look(p); ok('中国的涨幅：今年不变，往后推照涨', near(v, { netY:175887.6, acct:57600, end:588054 }) && await line.innerText() === '预期年度涨幅 10% · 第 2 年月薪 ¥22,000' && v.root.up === '', [v, await line.allInnerTexts()]);
+  await p.locator('#tn-cnavg').fill('3'); await wait(250); v = await look(p); ok('均摊到 3 年：每个数都是涨了以后平均的', near(v, { netY:192466, acct:63552, netM:16038.83, worth:256018, gain:196018, end:588054 }), v);
+  ok('各月也是平均的，算式还是第一年的', await p.evaluate(() => { const V = window.__tnApp.renderVals(), n = t => +t.replace(/[^0-9.]/g, ''), M = V.cn.months; return [V.netMoNote, Math.round(M.reduce((a, m) => a + n(m.fNet), 0)), V.cn.siNote.split('，')[1], V.cn.hfNote.split(' / ')[0]].join(' | '); }) === '1 月 ¥16,735.71 · 12 月 ¥15,411.60 | 192466 | 每月共 ¥2,103 | 公积金 12% × ¥20,000 = ¥2,400', await p.evaluate(() => { const V = window.__tnApp.renderVals(); return [V.netMoNote, V.cn.siNote, V.cn.hfNote]; }));
+  await p.locator('#tn-cnavg').fill(''); await raise(''); await act(p, 'V().rg.onYrs(ev(""));'); v = await look(p); ok('清掉涨幅就回去了', near(v, { netY:175887.6, acct:57600 }) && v.end === null && await line.count() === 0, v);
   /* ---- 中国：页面上加补贴、股权切成美元 ---- */
   const cv = d => d.evaluate(() => { const a = window.__tnApp, c = a.renderVals().cn, x = a.state.scens.find(q => q.id === a.state.scView) || {}, q = (x.d || {}).cn || {}; return { note:c.subNote, names:c.subs.map(r => r.name + ':' + r.amt + r.per + r.tax).join(), once:c.onceNotes.map(z => z.t).join(' | '), shown:String(c.rsu), sym:c.rsuS, rsu:q.rsu, usd:q.rsuUsd, fx:q.rsuFx, cur:q.rsuCur, kept:(q.subs || []).map(z => z.k + (z.name == null ? '' : '=' + z.name)).join() }; });
   const add = p.locator('#tn-subadd'), last = i => add.locator('xpath=preceding-sibling::div[1]').locator('input').nth(i); let c;
@@ -181,17 +201,17 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   await act(p, 'V().scRows[2].onDel({ stopPropagation() {} });'); ok('删除要点两次', (await look(p)).root.n === 2); await act(p, 'V().scRows[2].onDel({ stopPropagation() {} });'); v = await look(p); ok('删掉后回到规划用的那份', v.rows === '默认*,涨薪' && v.root.view === null, v);
 
   /* ---- 用于规划：存档和账本里的那份对调 ---- */
-  await act(p, 'a.setState({ fileAs:"joint", spInc:"40000" });'); const was = await look(p);   /* 账本里的这份后来选了合报；存档是之前存的，里面没有这一项 */
+  await act(p, 'a.setState({ fileAs:"joint", spInc:"40000", raise:"3" }); V().scRows[1].onRaise(ev("6"));'); const was = await look(p);   /* 账本里的这份后来选了合报；存档是之前存的，里面没有这一项 */
   await act(p, 'V().openSc(); V().scRows[1].onUse({ stopPropagation() {} });'); v = await look(p);
-  ok('存档换进账本，名字跟着走', v.rows === '涨薪*,默认' && v.root.inc === '150000' && v.root.st === 'CA' && +v.root.k401 === 0 && v.root.cur === '涨薪' && v.root.view === null && v.root.rough === 3, v.root);
+  ok('存档换进账本，名字跟着走', v.rows === '涨薪*,默认' && v.root.inc === '150000' && v.root.st === 'CA' && +v.root.k401 === 0 && v.root.cur === '涨薪' && v.root.view === null && v.root.rough === 3 && v.root.up === '6', v.root);
   ok('规划从此按它算', v.plan === Math.round(v.netM * 100) / 100 && v.plan > 8000 && v.plan !== was.plan, [v.plan, v.netM, was.plan]);
   ok('存档里没有的那一项，写成没选过的样子', v.root.file === 'single' && v.root.sp === '', v.root);
-  ok('原来那份收进存档，一样不少', await p.evaluate(() => { const x = window.__tnApp.state.scens[0], d = x.d; return x.name === '默认' && window.__tnApp.state.scens.length === 1 && d.incomes[0].amount === 100000 && d.stateId === 'TX' && d.pretax.t401 === 10 && d.fileAs === 'joint' && d.spInc === '40000' && d.rough.rows.length === 4 && !('calcAt' in d); }));
+  ok('原来那份收进存档，一样不少', await p.evaluate(() => { const x = window.__tnApp.state.scens[0], d = x.d; return x.name === '默认' && window.__tnApp.state.scens.length === 1 && d.incomes[0].amount === 100000 && d.stateId === 'TX' && d.pretax.t401 === 10 && d.fileAs === 'joint' && d.spInc === '40000' && d.raise === '3' && d.rough.rows.length === 4 && !('calcAt' in d); }));
   await p.evaluate(() => window.__tnApp.setState({ tab:'plan', scOpen:false })); await wait(300);
   ok('规划页用的是换进来的这份', await p.evaluate(p0 => { const a = window.__tnApp, V = a.renderVals(); return Math.round(V.$x.bud.net * 100) / 100 === p0 && V.incomes[0].amount === '150000'; }, v.plan));
   await p.evaluate(() => window.__tnApp.setState({ tab:'income' })); await wait(300);
   await act(p, 'V().scRows[1].onUse({ stopPropagation() {} });'); v = await look(p);
-  ok('再换回来，和原来一模一样', v.rows === '默认*,涨薪' && v.root.inc === '100000' && v.root.st === 'TX' && v.root.k401 === 10 && v.root.file === 'joint' && v.root.sp === '40000' && v.root.rough === 4 && v.root.cur === '' && v.plan === was.plan && v.root.n === 1, [v.root, v.plan, was.plan]);
+  ok('再换回来，和原来一模一样', v.rows === '默认*,涨薪' && v.root.inc === '100000' && v.root.st === 'TX' && v.root.k401 === 10 && v.root.file === 'joint' && v.root.sp === '40000' && v.root.up === '3' && v.root.rough === 4 && v.root.cur === '' && v.plan === was.plan && v.root.n === 1, [v.root, v.plan, was.plan]);
   await act(p, 'a.setState({ fileAs:"single", spInc:"" });');
 
   /* ---- 分币种：记账里有人民币时，测算页的数不变样 ---- */
@@ -202,7 +222,7 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
 
   /* ---- 另一台设备：存档跟着同步，打开不乱写 ---- */
   await wait(4500); const k0 = M.commits.length, B = await M.device('手机', { key:'good', now:'2026-12-24T10:02:00-06:00', vp:{ width:440, height:894 }, mobile:true }), m = B.p; await B.open(); await wait(3000);
-  ok('手机收到存档和粗算', await m.evaluate(() => { const s = window.__tnApp.state; return (s.scens || []).map(x => x.name).join() === '涨薪' && s.scens[0].d.incomes[0].amount === '150000' && (s.rough.rows || []).length === 4 && s.scCur === ''; })); ok('手机打开只读不写', !M.commits.slice(k0).some(c => /^手机 /.test(c)), M.commits.slice(k0));
+  ok('手机收到存档和粗算', await m.evaluate(() => { const s = window.__tnApp.state; return (s.scens || []).map(x => x.name).join() === '涨薪' && s.scens[0].d.incomes[0].amount === '150000' && (s.rough.rows || []).length === 4 && s.scCur === '' && s.raise === '3' && s.scens[0].d.raise === '6'; })); ok('手机打开只读不写', !M.commits.slice(k0).some(c => /^手机 /.test(c)), M.commits.slice(k0));
   await m.evaluate(() => window.__tnApp.setState({ mTab:'income', incView:'calc' })); await wait(400);
   { const sh = m.locator('#m-sheet'), row = m.locator('.m-page .m-row', { hasText:/^投资投资 · / }); await row.tap(); await wait(600); await sh.locator('button', { hasText:/^剩下的$/ }).tap(); await wait(300);
     ok('手机上也能选「剩下的」', /\$3,248\/月/.test((await sh.innerText()).replace(/\s/g, '')) && await sh.locator('input[type=number]').count() === 0 && /投资 · 剩下的/.test(await row.innerText()) && /\$38,980/.test(await row.innerText()), [await sh.innerText(), await row.innerText()]);
@@ -214,8 +234,9 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   const h1 = await m.locator('.m-page .m-card').first().locator('.m-num').innerText(); ok('页面按这份算', /^\$[\d,.]+$/.test(h1) && /涨薪/.test(await m.locator('.m-page .m-link').first().innerText()), h1);
   await m.locator('.m-new', { hasText:'支出' }).tap(); await wait(600); await m.keyboard.type('250'); await wait(200); await sheet.locator('input').nth(1).fill('健身'); await sheet.locator('.ok').tap(); await wait(500);
   ok('手机上加一项支出', await m.evaluate(() => { const s = window.__tnApp.state, r = s.scens[0].d.rough.rows; return r.length === 4 && r[3].name === '健身' && r[3].amt === '250' && s.rough.rows.length === 4; }));
-  await openSc(); await sheet.locator('input').first().fill('涨薪后'); await sheet.locator('.ok').tap(); await wait(3500); await A.look(); await wait(2500);
-  v = await look(p); ok('电脑收到手机改的', v.rows === '默认*,涨薪后' && await p.evaluate(() => window.__tnApp.state.scens[0].d.rough.rows.length) === 4, v.rows);
+  await openSc(); await sheet.getByLabel('预期年度涨幅').fill('4'); await wait(300); ok('手机上在名称下面填涨幅，改的是选中的那一份', await m.evaluate(() => { const s = window.__tnApp.state; return s.raise + '|' + s.scens[0].d.raise; }) === '3|4' && /第 2 年薪资 \$156,000/.test(await sheet.innerText()) && /年涨 3%/.test(await sheet.locator('.m-row').nth(0).innerText()) && /年涨 4%/.test(await sheet.locator('.m-row').nth(1).innerText()), await sheet.innerText());
+  await sheet.locator('input').first().fill('涨薪后'); await sheet.locator('.ok').tap(); await wait(3500); await A.look(); await wait(2500);
+  v = await look(p); ok('电脑收到手机改的', v.rows === '默认*,涨薪后' && await p.evaluate(() => { const d = window.__tnApp.state.scens[0].d; return d.rough.rows.length + '|' + d.raise; }) === '4|4', v.rows);
   await openSc(); await sheet.locator('.m-btn.on').tap(); await wait(500);
   ok('手机上点用于规划', await m.evaluate(() => { const s = window.__tnApp.state; return s.incomes[0].amount === '150000' && s.scCur === '涨薪后' && !s.scView && s.scens.map(x => x.name).join() === '默认'; }) && await sheet.locator('.m-btn.on').count() === 0);
   await sheet.locator('.ok').tap(); await wait(3500); await A.look(); await wait(2500); v = await look(p);
@@ -241,6 +262,6 @@ const cn = (p, o) => p.evaluate(o => { const c = window.__tnApp.cnCalc(o), r = v
   await m.locator('.m-page .m-card').first().locator('input').fill('2'); await wait(300); ok('手机上均摊到 2 年', /平均每年到手/.test(await m.locator('.m-page .m-card').first().innerText())); await wait(3500); await A.look(); await wait(2500);
   /* 餐补 1,200；过节费 3,000 × 10% = 300；安家费和购车补贴叠在 138,264 上面：212,264 × 20% − 16,920 − 11,306.4 = 14,226.4 */
   ok('电脑收到补贴和美元股权，算出来一样', await p.evaluate(() => { const a = window.__tnApp, x = a.state.scens.find(q => (q.d || {}).calcAt === 'cn'), c = x && a.cnCalc(x.d.cn); return !!c && c.rsuAll === 296100 && c.rsu === 74025 && c.tR === 4882.5 && Math.abs(c.tS - 15726.4) < .006 && Math.abs(c.tSo - 14226.4) < .006 && c.nc === 24000 && x.d.cn.subs.length === 4 && a.cnAvg(x.d.cn).N === 2; }));
-  ok('清空全部也清掉存档', await p.evaluate(() => { const a = window.__tnApp; a.setState({ wipe:{ scope:'all' } }); a.doWipe(); const s = a.state; return s.scens.length === 0 && (s.rough.rows || []).length === 0 && !s.scView && s.scCur === ''; }));
+  ok('清空全部也清掉存档', await p.evaluate(() => { const a = window.__tnApp; a.setState({ wipe:{ scope:'all' } }); a.doWipe(); const s = a.state; return s.scens.length === 0 && (s.rough.rows || []).length === 0 && !s.scView && s.scCur === '' && s.raise === ''; }));
   ok('没有报错', !A.bad().length && !B.bad().length, [...A.bad(), ...B.bad()].slice(0, 6)); await M.done(); console.log(bad ? bad + ' 项没过' : '全部通过'); process.exit(bad ? 1 : 0);
 })().catch(async e => { console.log('CRASH', e.stack.slice(0, 900)); await M.done(); process.exit(1); });

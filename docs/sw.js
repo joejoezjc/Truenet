@@ -1,5 +1,5 @@
 /* 断网也能打开。V 和 FILES 由 build.py 填。页面总是先问网络，问不到才用存下来的；其他文件带着版本号，存下来的就能一直用 */
-const V = 'truenet-32346cdf0f', FILES = ["./", "manifest.webmanifest", "icons/icon-192.png?i=11ef8aeb", "icons/icon-228.png?i=11ef8aeb", "boot.js?v=32346cdf0f", "config.js?v=32346cdf0f", "gh.js?v=32346cdf0f", "lib/react.js?v=32346cdf0f", "lib/react-dom.js?v=32346cdf0f", "lib/pinyin-pro.js?v=32346cdf0f", "fx-copy.js?v=32346cdf0f", "app.js?v=32346cdf0f", "support.js?v=32346cdf0f"];
+const V = 'truenet-27fddcc39f', FILES = ["./", "manifest.webmanifest", "icons/icon-192.png?i=11ef8aeb", "icons/icon-228.png?i=11ef8aeb", "boot.js?v=27fddcc39f", "config.js?v=27fddcc39f", "gh.js?v=27fddcc39f", "lib/react.js?v=27fddcc39f", "lib/react-dom.js?v=27fddcc39f", "lib/pinyin-pro.js?v=27fddcc39f", "fx-copy.js?v=27fddcc39f", "app.js?v=27fddcc39f", "support.js?v=27fddcc39f"];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(u => new Request(u, { cache:'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k.indexOf('truenet-') === 0).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
